@@ -94,7 +94,7 @@ theorem exists_positive_eigenmatrix_of_boundary_block (hkn : k < n) {A : Weight 
     simp only [Matrix.vecMulVec_apply, Matrix.smul_apply, Pi.smul_apply, smul_eq_mul]
     ring
 
-private theorem hasDerivAt_mul_apply {a b c : ℕ}
+theorem hasDerivAt_mul_apply {a b c : ℕ}
     {X : ℝ → Weight a b} {Y : ℝ → Weight b c} {X' : Weight a b} {Y' : Weight b c} {t : ℝ}
     (hX : ∀ i j, HasDerivAt (fun s => X s i j) (X' i j) t)
     (hY : ∀ i j, HasDerivAt (fun s => Y s i j) (Y' i j) t) (i : Fin a) (j : Fin c) :
