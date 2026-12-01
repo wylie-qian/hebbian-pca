@@ -64,3 +64,6 @@ import HebbianPCA
 #print axioms HebbianPCA.null_basin_of_local_traps
 #print axioms HebbianPCA.null_trap_of_derivative_gap
 #print axioms HebbianPCA.pullback_null_trap
+#print axioms HebbianPCA.flow_pair_remainder
+#print axioms HebbianPCA.hasStrictFDerivAt_timeMap
+#print axioms HebbianPCA.timeMap_derivative_eq_exp

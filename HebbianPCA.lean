@@ -8,3 +8,4 @@ import HebbianPCA.FiniteLength
 import HebbianPCA.Instability
 import HebbianPCA.ConeEscape
 import HebbianPCA.NullSlice
+import HebbianPCA.FlowLinearization
