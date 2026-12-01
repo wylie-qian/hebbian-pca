@@ -61,3 +61,4 @@ import HebbianPCA
 #print axioms HebbianPCA.cone_survivors_null
 #print axioms HebbianPCA.local_expanding_cone
 #print axioms HebbianPCA.null_of_interval_fibers
+#print axioms HebbianPCA.null_basin_of_local_traps

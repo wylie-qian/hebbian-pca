@@ -2,6 +2,7 @@ import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Basic
 import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.MeasureTheory.Measure.Typeclasses.NoAtoms
+import Mathlib.Topology.Compactness.Lindelof
 
 open Filter MeasureTheory Set
 
@@ -82,5 +83,33 @@ theorem local_expanding_cone {E U : Type*} [NormedAddCommGroup E] [NormedSpace �
       mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg _)
     linarith
   · linarith
+
+/-- A countable subcover handles the union over a possibly uncountable set of bad
+limits. Pulling the trapped tails back only uses preservation of null preimages. -/
+theorem null_basin_of_local_traps {X : Type*} [TopologicalSpace X] [SecondCountableTopology X]
+    [MeasurableSpace X] (μ : Measure X) (f : X → X) (S : Set X)
+    (hpre : ∀ N : Set X, μ N = 0 → μ (f ⁻¹' N) = 0)
+    (hlocal : ∀ p ∈ S, ∃ B : Set X, IsOpen B ∧ p ∈ B ∧ μ (⋂ n : ℕ, f^[n] ⁻¹' B) = 0) :
+    μ {x | ∃ p ∈ S, Tendsto (fun n : ℕ => f^[n] x) atTop (nhds p)} = 0 := by
+  classical
+  choose B ho hp hzero using fun p : S => hlocal p p.2
+  obtain ⟨I, hI, hcover⟩ := (HereditarilyLindelof_LindelofSets S).elim_countable_subcover B ho
+    (fun x hx => mem_iUnion.mpr ⟨⟨x,hx⟩, hp ⟨x,hx⟩⟩)
+  let T := fun i : S => ⋂ n : ℕ, f^[n] ⁻¹' B i
+  have hn (i : S) (n : ℕ) : μ (f^[n] ⁻¹' T i) = 0 := by
+    induction n with
+    | zero => exact hzero i
+    | succ n ih => exact hpre _ ih
+  apply measure_mono_null (t := ⋃ i ∈ I, ⋃ n : ℕ, f^[n] ⁻¹' T i)
+  · rintro x ⟨p, hps, hlim⟩
+    obtain ⟨i, hi⟩ := mem_iUnion.mp (hcover hps)
+    obtain ⟨hiI, hpi⟩ := mem_iUnion.mp hi
+    obtain ⟨n, htail⟩ := eventually_atTop.mp (hlim ((ho i).mem_nhds hpi))
+    refine mem_iUnion.mpr ⟨i, mem_iUnion.mpr ⟨hiI, mem_iUnion.mpr ⟨n, ?_⟩⟩⟩
+    exact mem_iInter.mpr fun m => by
+      change f^[m] (f^[n] x) ∈ B i
+      rw [← Function.iterate_add_apply]
+      exact htail _ (Nat.le_add_left _ _)
+  · exact (measure_biUnion_null_iff hI).mpr fun i _ => measure_iUnion_null_iff.mpr (hn i)
 
 end HebbianPCA
