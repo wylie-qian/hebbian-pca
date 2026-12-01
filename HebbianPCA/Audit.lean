@@ -141,3 +141,162 @@ import HebbianPCA
 #print axioms HebbianPCA.compressedGramRoot_sq_in_coordinates
 #print axioms HebbianPCA.exists_expanding_boundary_flow
 #print axioms HebbianPCA.exists_expanding_nonprincipal_flow
+#print axioms HebbianPCA.triangular_timeMap_cone
+#print axioms HebbianPCA.cone_of_diagonal_generator
+#print axioms HebbianPCA.exp_conjugate_apply
+#print axioms HebbianPCA.boundary_linear_cone
+#print axioms HebbianPCA.null_local_flow_trap
+#print axioms HebbianPCA.singular_boundary_null_trap
+#print axioms HebbianPCA.square_weighted_mean_defect
+#print axioms HebbianPCA.polar_rectangular_gram
+#print axioms HebbianPCA.endpoint_potential_square
+#print axioms HebbianPCA.exists_nat_trace_rounding
+#print axioms HebbianPCA.abs_trace_gap_le_trace_defect
+#print axioms HebbianPCA.trace_submatrix_projection_defect
+#print axioms HebbianPCA.eventually_trace_diag_gap_le_commutator
+#print axioms HebbianPCA.eventually_trace_gap_le_commutator
+#print axioms HebbianPCA.eventually_endpoint_energy_gap_le_residual
+#print axioms HebbianPCA.strict_polar_error_bounds
+#print axioms HebbianPCA.eventually_strict_energy_gap_le_residual
+#print axioms HebbianPCA.idealSlowLateral_eq_compressedGramRoot
+#print axioms HebbianPCA.IsSolution.hasDerivWithinAt_projected_feedforward
+#print axioms HebbianPCA.IsSolution.hasDerivWithinAt_projected_normalizedDefect
+#print axioms HebbianPCA.IsSolution.eventually_slowDynamics
+#print axioms HebbianPCA.IsSolution.endpoint_defect_eq
+#print axioms HebbianPCA.IsSolution.eventually_endpointSlowDynamics
+#print axioms HebbianPCA.coordinateField_jacobian_apply
+#print axioms HebbianPCA.coordinateField_jacobian_invariant_blocks
+#print axioms HebbianPCA.selectedBlock_rates_in_diagonal_basis
+#print axioms HebbianPCA.selectedBlock_rates_under_orthogonal_change
+#print axioms HebbianPCA.complementaryBlock_rates_under_orthogonal_changes
+#print axioms HebbianPCA.diagonalSelectedBlock_det_factors
+#print axioms HebbianPCA.offDiagonalSelectedBlock_det_factors
+#print axioms HebbianPCA.diagonalSelectedBlock_has_eigenbasis
+#print axioms HebbianPCA.offDiagonalSelectedBlock_has_eigenbasis
+
+#print axioms HebbianPCA.original_boundary_basin_null
+#print axioms HebbianPCA.almostEvery_excludes_bad_point_limits
+
+#print axioms HebbianPCA.extendedField_scaleClock
+#print axioms HebbianPCA.scaleClock_preserves_boundary
+#print axioms HebbianPCA.scaled_initial_mem_singularBoundaryBasin
+
+#print axioms HebbianPCA.energy_limit_and_residual_zero
+#print axioms HebbianPCA.uniform_tail_gap_of_compact
+#print axioms HebbianPCA.finiteLength_of_compact_gradient
+#print axioms HebbianPCA.critical_limit_of_compact_gradient
+
+#print axioms HebbianPCA.strictSlowVelocity_norm_le
+#print axioms HebbianPCA.inverse_difference_smul_frobenius_sq_le
+
+#print axioms HebbianPCA.antitone_descendingEigenvalues
+#print axioms HebbianPCA.finrank_topSpace_at_eigengap
+
+#print axioms HebbianPCA.idealEndpointLateral_eq_psdSquareRoot
+#print axioms HebbianPCA.hasDerivWithinAt_endpointEnergy
+#print axioms HebbianPCA.IsSolution.projected_endpoint_converges
+#print axioms HebbianPCA.IsSolution.endpoint_limit_equilibrium_or_boundary
+
+#print axioms HebbianPCA.span_above_eigenbasis
+
+#print axioms HebbianPCA.isOpen_positiveClockCoordinates
+#print axioms HebbianPCA.extendedInitialCoordinates_lateral
+#print axioms HebbianPCA.extendedInitialCoordinates_mapsTo
+#print axioms HebbianPCA.decode_extendedInitialCoordinates
+#print axioms HebbianPCA.contDiffAt_extendedInitialCoordinates
+#print axioms HebbianPCA.contDiffAt_decodeExtendedInitial
+#print axioms HebbianPCA.extendedInitialCoordinates_locally_inverse_lipschitz
+#print axioms HebbianPCA.extendedInitialCoordinates_null_preimage
+
+#print axioms HebbianPCA.null_basin_continuous_flow
+#print axioms HebbianPCA.singularBoundaryBasin_null
+
+#print axioms HebbianPCA.synapticFlow_zero
+#print axioms HebbianPCA.synapticFlow_solves
+#print axioms HebbianPCA.synapticFlow_add
+#print axioms HebbianPCA.synapticFlow_iterate
+#print axioms HebbianPCA.IsSolution.encode_eq_synapticFlow
+#print axioms HebbianPCA.finite_time_flow_dist_bounds_near
+#print axioms HebbianPCA.finite_time_family_timeMap_hasStrictFDerivAt
+#print axioms HebbianPCA.isOpen_admissibleCoordinates
+#print axioms HebbianPCA.synapticFlow_dist_bounds_near
+#print axioms HebbianPCA.synapticFlow_stationary
+#print axioms HebbianPCA.synapticFlow_timeMap_hasStrictFDerivAt
+#print axioms HebbianPCA.synapticFlow_continuousOn
+#print axioms HebbianPCA.synapticFlow_measurable
+#print axioms HebbianPCA.synapticFlow_null_preimage
+#print axioms HebbianPCA.synapticFlow_preimage_null
+
+#print axioms HebbianPCA.nonprincipal_equilibrium_synapticFlow_null_trap
+#print axioms HebbianPCA.nonprincipal_interior_basin_null
+
+#print axioms HebbianPCA.diagonal_coordinates_of_separating_eigenfunctionals
+#print axioms HebbianPCA.cone_of_real_diagonal_coordinates
+#print axioms HebbianPCA.interior_jacobian_has_real_diagonal_coordinates
+#print axioms HebbianPCA.nonprincipal_equilibrium_exponential_cone
+
+#print axioms HebbianPCA.IsSolution.full_collapse_of_scaledInverse_limit_posDef
+#print axioms HebbianPCA.IsSolution.reconstruct_limits_of_projected_gram_limit
+#print axioms HebbianPCA.lift_isEquilibrium
+#print axioms HebbianPCA.IsSolution.limit_equilibrium_or_boundary_of_projected_gram_limit
+#print axioms HebbianPCA.IsSolution.projected_gram_limit_of_slow_coordinates
+#print axioms HebbianPCA.IsSolution.projected_gram_limit_at_endpoint
+#print axioms HebbianPCA.IsSolution.full_collapse_of_empty_kernel_frame
+
+#print axioms HebbianPCA.principal_limit_of_classification
+#print axioms HebbianPCA.endpoint_principal_limit
+
+#print axioms HebbianPCA.isClosed_posSemidef_matrices
+#print axioms HebbianPCA.posDef_of_positive_matrix_floor
+#print axioms HebbianPCA.IsSolution.exists_original_weight_compact
+#print axioms HebbianPCA.continuousOn_psdSquareRoot_posDef
+#print axioms HebbianPCA.continuousAt_matrix_inverse_posDef
+#print axioms HebbianPCA.continuousOn_matrix_inverse_posDef
+#print axioms HebbianPCA.continuousAt_psdSquareRoot_gram
+#print axioms HebbianPCA.IsSolution.exists_endpoint_slow_compact
+#print axioms HebbianPCA.idealSlowLateral_eq_psdSquareRoot
+#print axioms HebbianPCA.continuous_slowLateralSquare
+#print axioms HebbianPCA.isClosed_strictSlowDomain
+#print axioms HebbianPCA.slowLateralSquare_combination
+#print axioms HebbianPCA.slowLateralSquare_eq_compressed_square
+#print axioms HebbianPCA.IsSolution.original_weights_continuousOn
+#print axioms HebbianPCA.IsSolution.projected_slowCoordinates_continuousOn
+#print axioms HebbianPCA.IsSolution.projected_feedforward_continuousOn
+#print axioms HebbianPCA.strictSlowDomain_root_data
+#print axioms HebbianPCA.continuousOn_strictSlow_root_functions
+#print axioms HebbianPCA.continuous_frobenius_sq
+#print axioms HebbianPCA.compact_frobenius_sq_bound
+#print axioms HebbianPCA.strictSlow_frobenius_bounds_on_compact
+#print axioms HebbianPCA.IsSolution.exists_strict_slow_compact
+
+#print axioms HebbianPCA.IsSolution.eventually_compressed_square_floor
+#print axioms HebbianPCA.IsSolution.eventually_strict_slow_floors
+#print axioms HebbianPCA.hasDerivWithinAt_strictSlowEnergy
+#print axioms HebbianPCA.idealSlowFeedforward_eq_neg_gradient
+#print axioms HebbianPCA.inverse_floor_of_cap
+#print axioms HebbianPCA.strictSlowEnergyRate_le
+#print axioms HebbianPCA.posDef_of_positive_floor
+#print axioms HebbianPCA.strictSquareArgument_eq_compressed_square
+#print axioms HebbianPCA.IsSolution.eventually_strict_slow_energy_rate
+
+#print axioms HebbianPCA.psdSquareRoot_posSemidef
+#print axioms HebbianPCA.psdSquareRoot_sq
+#print axioms HebbianPCA.psdSquareRoot_posDef
+#print axioms HebbianPCA.root_floor_of_square_floor
+#print axioms HebbianPCA.tendsto_psdSquareRoot_of_posDef
+#print axioms HebbianPCA.trace_root_sub_linear
+#print axioms HebbianPCA.hasDerivWithinAt_trace_psdSquareRoot
+#print axioms HebbianPCA.tendsto_strictSlowResidual
+#print axioms HebbianPCA.strictSlowLimit_critical
+#print axioms HebbianPCA.IsSolution.limit_equilibrium_or_boundary_of_strict_slow_limit
+#print axioms HebbianPCA.IsSolution.limit_equilibrium_or_boundary_of_strict_projected_convergence
+#print axioms HebbianPCA.strictSlowResidual_sq
+#print axioms HebbianPCA.strictSlow_local_energy_gap
+#print axioms HebbianPCA.strictSlow_energy_gap_along_tail
+#print axioms HebbianPCA.IsSolution.strict_projected_finite_length
+#print axioms HebbianPCA.IsSolution.strict_projected_converges
+#print axioms HebbianPCA.strict_principal_limit
+#print axioms HebbianPCA.leaderboardPointConvergence
+#print axioms HebbianPCA.paperSetConvergence
+#print axioms HebbianPCA.paper_eigengap_convergence
+#print axioms OMA.S_aist_hebbian_antihebbian_global_stability.main

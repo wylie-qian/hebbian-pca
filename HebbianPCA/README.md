@@ -8,10 +8,8 @@ lake build
 lake env lean HebbianPCA/Audit.lean
 ```
 
-`PaperSetConvergenceTarget` 声明严格区间内每个合法初值的全局解存在且在非负时间上唯一，并且几乎处处按 Frobenius 乘积距离趋向主平衡集。`LeaderboardPointTarget` 声明含端点的单点收敛目标。`StrictTimescaleSetConvergence` 和 `StrictTimescaleConvergence` 声明严格区间内给定全局解的两种收敛性质。这些目标均为 `Prop`。
+论文有序谱隙原命题见 `HebbianPCA.paper_eigengap_convergence`。它给出全部合法初值的全局存在唯一性与原初值空间几乎处处的集合距离收敛。更强的严格区间单点结论为 `HebbianPCA.strict_principal_limit`，端点为 `HebbianPCA.endpoint_principal_limit`。[GlobalConvergence.lean](GlobalConvergence.lean)
 
-`StrictTimescaleConvergence.setConvergence` 证明单点收敛目标蕴含集合距离目标。`principalEquilibria_nonempty` 在协方差正定和谱阈值维数等于 `k` 的条件下构造主平衡点。
+榜单含端点的完整单点结论为 `OMA.S_aist_hebbian_antihebbian_global_stability.main`。在官方文件中只替换导入和证明体，命名空间、辅助定义和主定理类型全部保留。[Official.lean](Official.lean) · [官方原件](../sources/leaderboard-module.lean.txt)
 
-`Catalogue.Statement` 按原声明录入榜单的命题和辅助定义。`Catalogue.statement_iff_leaderboardPointTarget` 核验两种 Lean 表达的规格等价性。
-
-已证明的声明还包括矩阵缺陷导数和比较下界，权矩阵的全时 Frobenius 上界，正定可微平方根条件下的势函数导数，非交换矩阵迹的严格耗散，慢时钟变换及缩放逆矩阵的收敛，边界线性化的正方向，以及从给定的能量估计推出有限轨长和点收敛。`Audit.lean` 列出所有公开定理的公理依赖。
+`Audit.lean` 对关键结论及其证明链逐条运行 `#print axioms`。原始榜单文本位于 `sources/` 中，扩展名为 `.txt`。

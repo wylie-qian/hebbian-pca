@@ -37,16 +37,13 @@ theorem mem_principalEquilibria_of_eigenfilters (τ : ℝ) {A : Weight n n} {c :
   · simpa only [hF] using hGram
   · simpa only [hF] using hSpan
 
-/-- A cutoff of dimension `k` selects exactly enough orthonormal eigenvectors to give a
-principal equilibrium. This works even when eigenvalues within the selected group repeat. -/
-theorem principalEquilibria_nonempty (τ : ℝ) {A : Weight n n} (hA : A.PosDef) {c : ℝ}
-    (hk : Module.finrank ℝ (topSpace A c) = k) :
-    (principalEquilibria τ A c : Set (State k n)).Nonempty := by
+/-- In any eigenbasis the span of the selected basis vectors is the whole
+eigenspace sum above the threshold, including all multiplicities. -/
+theorem span_above_eigenbasis (A : Weight n n) (c : ℝ)
+    (b : Basis (Fin n) ℝ (Fin n → ℝ)) (e : Fin n → ℝ)
+    (hEigen : ∀ i, A *ᵥ b i = e i • b i) :
+    Submodule.span ℝ (range fun i : {i : Fin n // c < e i} => b i.1) = topSpace A c := by
   classical
-  let e := hA.isHermitian.eigenvalues
-  let b := hA.isHermitian.eigenvectorBasis.toBasis.map (WithLp.linearEquiv 2 ℝ (Fin n → ℝ))
-  have hEigen (i : Fin n) : A *ᵥ b i = e i • b i :=
-    hA.isHermitian.mulVec_eigenvectorBasis i
   have hCoord (i : Fin n) : (b.coord i).comp (Matrix.toLin' A) = e i • b.coord i := by
     apply b.ext
     intro j
@@ -77,6 +74,20 @@ theorem principalEquilibria_nonempty (τ : ℝ) {A : Weight n n} (hA : A.PosDef)
           by_contra hn
           exact hi ((mul_right_cancel₀ hn hcoeff) ▸ a.2)
         simp [hz]
+  exact hSpan
+
+/-- A cutoff of dimension `k` selects exactly enough orthonormal eigenvectors to give a
+principal equilibrium. This works even when eigenvalues within the selected group repeat. -/
+theorem principalEquilibria_nonempty (τ : ℝ) {A : Weight n n} (hA : A.PosDef) {c : ℝ}
+    (hk : Module.finrank ℝ (topSpace A c) = k) :
+    (principalEquilibria τ A c : Set (State k n)).Nonempty := by
+  classical
+  let e := hA.isHermitian.eigenvalues
+  let b := hA.isHermitian.eigenvectorBasis.toBasis.map (WithLp.linearEquiv 2 ℝ (Fin n → ℝ))
+  have hEigen (i : Fin n) : A *ᵥ b i = e i • b i :=
+    hA.isHermitian.mulVec_eigenvectorBasis i
+  let Above := {i : Fin n // c < e i}
+  have hSpan := span_above_eigenbasis A c b e hEigen
   have hCard : Fintype.card Above = k := by
     have hLI : LinearIndependent ℝ (fun i : Above => b i.1) :=
       b.linearIndependent.comp _ Subtype.val_injective

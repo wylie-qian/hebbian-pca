@@ -41,7 +41,7 @@ $$
 
 ## Lean 验证记录
 
-书面证明覆盖 $0<\tau\le1/2$ 的完整点收敛定理。Lean 4.19.0 / mathlib `c44e0c8ee63ca166450922a373c7409c5d26b00b` 当前验证了下列部分。`lake build` 通过，审计清单中 133 条定理均经 `#print axioms` 检查，公理依赖的并集为 `propext`、`Classical.choice`、`Quot.sound`。另有 5 项命题类型检查。闭合的全局收敛定理仍是形式化缺项。[本地构建与公理审计命令](HebbianPCA/README.md) · [逐条审计清单](HebbianPCA/Audit.lean)
+Lean 4.19.0 / mathlib `c44e0c8ee63ca166450922a373c7409c5d26b00b`。论文有序谱隙版本由 `paper_eigengap_convergence` 给出，同时断言每个合法初值的全局存在唯一性。严格区间的单点极限为 `strict_principal_limit`，端点单独复现为 `endpoint_principal_limit`。榜单原命名空间的 `main` 直接应用这两个结果。官方模块与原件只在导入和证明体处不同。[论文主定理](HebbianPCA/GlobalConvergence.lean) · [官方声明的闭合证明](HebbianPCA/Official.lean) · [构建与公理审计命令](HebbianPCA/README.md)
 
 | 环节 | 已验证范围 |
 | --- | --- |
@@ -68,4 +68,4 @@ $$
 
 边界 Jacobian 在任意切向量上的公式已验证。滤波器块在两个实正交谱基中对角化，侧向和时钟坐标的导数为零；它们对滤波器块的一阶影响保留在完整公式中。已验证三角形线性系统的指数坐标公式，允许零特征值处出现与时间成线性关系的项。[边界导数和谱坐标](HebbianPCA/BoundarySpectrum.lean)
 
-下一步仍需从全部谱块得到适用于实际时间映射的锥间隙，将局部吸引域零测传到原初值空间，并从压缩系统的误差和梯度不等式推出原轨迹有限轨长与点收敛。论文的 `PaperSetConvergenceTarget` 和官方规格的 `Catalogue.Statement` 均有精确类型。
+对每个固定的严格区间参数，缩放逆矩阵的极限确定压缩子空间。轨迹在压缩坐标中最终进入紧集，局部能量差由残差平方控制，能量耗散与指数可积误差给出有限轨长和单点极限。重建得到两个可能的极限。扩展系统的奇异点吸引域经时钟缩放和 Fubini 切回原初值空间，内部错误平衡点的吸引域经有限时流的局部逆 Lipschitz 性回拉。二者都在原初值空间中零测。[压缩收敛](HebbianPCA/StrictConvergence.lean) · [极限重建](HebbianPCA/StrictLimit.lean) · [坏吸引域](HebbianPCA/BadBasins.lean) · [端点](HebbianPCA/EndpointConvergence.lean)
