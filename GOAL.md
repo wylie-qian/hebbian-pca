@@ -38,3 +38,20 @@ $$
 1. 数学证明需覆盖所有固定 $0<\tau<1/2$ 和原初值空间。反例需给出合法 $A,k,\tau$ 及正测度的失败初值。证明稿逐项处理长期控制、点极限、边界吸引域及内部错误平衡点的吸引域。[数学证明](research/proof.md)
 2. 榜单的数学结论另需单点收敛及 $\tau=1/2$。官方 Lean 验收另需同型 `main` 的闭合证明。构建了模型或证明了其中引理，只按实际声明计入验证。
 3. 项目 Lean 代码使用锁定版本。机器验证范围以实际构建和 `#print axioms` 清单为准。论文的连续时间结果与随机离散算法的长期行为分别论述。
+
+## Lean 验证记录
+
+书面证明覆盖 $0<\tau\le1/2$ 的完整点收敛定理。Lean 4.19.0 / mathlib `c44e0c8ee63ca166450922a373c7409c5d26b00b` 当前验证了下列部分。`lake build` 通过，全部 50 条公开定理均经 `#print axioms` 检查，公理依赖的并集为 `propext`、`Classical.choice`、`Quot.sound`。另有 5 项命题类型检查。闭合的全局收敛定理仍是形式化缺项。[本地构建与公理审计命令](HebbianPCA/README.md) · [逐条审计清单](HebbianPCA/Audit.lean)
+
+| 环节 | 已验证范围 |
+| --- | --- |
+| 规格与非空性 | 逐字保留官方声明的类型及辅助定义，将其作为 `Catalogue.Statement : Prop` 编译，证明与 `LeaderboardPointTarget` 等价。`principalEquilibria_nonempty` 从正定性和阈值子空间维数构造主平衡点。`StrictTimescaleConvergence.setConvergence` 证明单点收敛蕴含到非空主平衡集的 Frobenius 乘积距离趋零。 |
+| 原始 ODE 的全时上界 | `IsSolution.uniform_frobenius_sq_bound` 对任意 $0<\tau\le1/2$、$A\succeq0$ 和原方程的每个全局解，给出 $\sup_{t\ge0}(\|W\|_F^2+\|M\|_F^2)<\infty$。编译证明使用 $\tau\operatorname{tr}(M^3)+b\operatorname{tr}D$ 的标量比较。 |
+| 原始 ODE 的缺陷与下界 | 证明 $D$ 和 $X=D/(1-2\tau)$ 的导数、$e^{4t}D$ 与 $e^{2t/\tau}D$ 的半正定序单调、含任意不定 $D_0$ 的全时矩阵下界。若 $D_0\succeq0,\ A\succeq aI$，$a\ge0$，另得 $M(t)\succeq e^{-t/\tau}M_0+(1-e^{-t/\tau})\,2\tau aI$。 |
+| 时间变换与逆矩阵极限 | 从原 `IsSolution` 推出证明稿式 (4)，包括取逆与乘积的导数。证明 $K$ 的负 Gram 导数、迹耗散及 `IsSolution.scaledInverse_tendsto`，即存在 $K_\infty\succeq0$，$K(u)\to K_\infty$ 且 $K(u)\succeq K_\infty$。 |
+| 势函数和有限轨长 | 证明式 (9) 的等式、非正性与严格性。`IsSolution.hasDerivWithinAt_potential` 在给定正定可微平方根轨迹时给出势函数导数。`finiteLength_of_exponential_error` 从能量极限、沿轨梯度不等式、耗散和速度界推出速度可积与单点收敛。 |
+| 奇异平衡点线性化 | `boundary_linearization_on_G` 验证扩展系统在 $(0,\delta G,0)$ 方向上的真实导数。`exists_positive_eigenmatrix_of_boundary_block` 利用 $k<n,\ A\succ0,\ q>0,\ K_\infty\succeq0,\ K_\infty\ne0$ 构造其正特征方向。 |
+
+全时上界的机器证明可用一个标量检查。取 $b>0$ 使 $A\preceq bI$，记 $E=\tau\operatorname{tr}(M^3)+b\operatorname{tr}D$。利用迹的循环性，$\tau\frac d{dt}\operatorname{tr}(M^3)=3[\operatorname{tr}(WAW^\top)-\operatorname{tr}(M^3)]$。与缺陷导数相加得 $E'+E\le b(4-2\tau)\operatorname{tr}(M^2)-(3-\tau)\operatorname{tr}(M^3)\le k(4b)^3$。最后一步对 $M$ 的正特征值逐项应用 $4b x^2-x^3\le(4b)^3$。积分控制 $E$，再用 $\operatorname{tr}D(t)\ge e^{-2t/\tau}\operatorname{tr}D(0)$ 控制 $\operatorname{tr}(M^3)$ 和 $\operatorname{tr}(WW^\top)$。[Bounds.lean](HebbianPCA/Bounds.lean)
+
+尚待 Lean 闭合的是将这些引理组合到原轨迹上。具体包括 $G$ 的统一上界与 $K_\infty G\to0$、在 $\ker K_\infty$ 上的压缩和沿轨解析梯度不等式、第 6 节两次中心稳定流形及切片零测集论证、全局解存在唯一性。`PaperSetConvergenceTarget` 和官方规格的 `Catalogue.Statement` 都已有精确类型。两者都没有被当作公理或当作已验证的主定理使用。

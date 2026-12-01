@@ -1,0 +1,60 @@
+import HebbianPCA
+
+#check HebbianPCA.StrictTimescaleConvergence
+#check HebbianPCA.StrictTimescaleSetConvergence
+#check HebbianPCA.PaperSetConvergenceTarget
+#check HebbianPCA.LeaderboardPointTarget
+#check HebbianPCA.Catalogue.Statement
+
+#print axioms HebbianPCA.symOf_isSymm
+#print axioms HebbianPCA.symOf_restrict_upper
+#print axioms HebbianPCA.isSolution_iff_product_derivatives
+#print axioms HebbianPCA.topSpace_eq_iSup
+#print axioms HebbianPCA.mem_principalEquilibria_of_eigenfilters
+#print axioms HebbianPCA.principalEquilibria_nonempty
+#print axioms HebbianPCA.ConvergesToPrincipalEquilibrium.approachesPrincipalEquilibria
+#print axioms HebbianPCA.StrictTimescaleConvergence.setConvergence
+#print axioms HebbianPCA.Catalogue.statement_iff_leaderboardPointTarget
+
+#print axioms HebbianPCA.defect_leibniz
+#print axioms HebbianPCA.hasDerivWithinAt_matrix_mul_apply
+#print axioms HebbianPCA.IsSolution.hasDerivWithinAt_defect
+#print axioms HebbianPCA.smul_normalizedDefect
+#print axioms HebbianPCA.IsSolution.hasDerivWithinAt_normalizedDefect
+#print axioms HebbianPCA.IsSolution.defect_exp_four_comparison
+#print axioms HebbianPCA.IsSolution.defect_exp_two_div_comparison
+#print axioms HebbianPCA.IsSolution.defect_lower_bound
+#print axioms HebbianPCA.IsSolution.lateral_lower_of_initial_defect
+#print axioms HebbianPCA.IsSolution.lateral_rhs_lower_bound
+#print axioms HebbianPCA.IsSolution.hasDerivWithinAt_trace_lateral_cube
+#print axioms HebbianPCA.IsSolution.hasDerivWithinAt_trace_bound_energy
+#print axioms HebbianPCA.trace_bound_rate_add_energy_le
+#print axioms HebbianPCA.IsSolution.uniform_gram_trace_bound_of_cap
+#print axioms HebbianPCA.IsSolution.uniform_frobenius_sq_bound
+#print axioms HebbianPCA.trace_inv_sub_mul_sq_sub
+#print axioms HebbianPCA.trace_inv_sub_mul_sq_sub_nonpos
+#print axioms HebbianPCA.trace_inv_sub_mul_sq_sub_neg
+#print axioms HebbianPCA.dissipation_rate
+#print axioms HebbianPCA.dissipation_rate_nonpos
+#print axioms HebbianPCA.dissipation_rate_eq_zero_iff
+#print axioms HebbianPCA.isEquilibrium_of_rhsW_zero_of_normalizedDefect_eq
+#print axioms HebbianPCA.IsSolution.hasDerivWithinAt_potential
+
+#print axioms HebbianPCA.originalTime_exp
+#print axioms HebbianPCA.exp_originalTime
+#print axioms HebbianPCA.IsSolution.hasDerivWithinAt_compactification
+#print axioms HebbianPCA.hasDerivWithinAt_reciprocalTime
+#print axioms HebbianPCA.covariance_sqrt_factor
+#print axioms HebbianPCA.IsSolution.scaledInverse_isSymm
+#print axioms HebbianPCA.IsSolution.scaledInverse_posDef
+#print axioms HebbianPCA.IsSolution.scaledInverse_mul_lateral
+#print axioms HebbianPCA.scaledInverse_gram_posSemidef
+#print axioms HebbianPCA.trace_scaledInverse_rhs
+#print axioms HebbianPCA.IsSolution.hasDerivWithinAt_trace_scaledInverse
+#print axioms HebbianPCA.IsSolution.scaledInverse_decreasing
+#print axioms HebbianPCA.IsSolution.scaledInverse_tendsto
+#print axioms HebbianPCA.exists_positive_eigenvector_of_gram_sub
+#print axioms HebbianPCA.exists_positive_eigenmatrix_of_boundary_block
+#print axioms HebbianPCA.boundary_linearization_on_G
+#print axioms HebbianPCA.finiteLength_of_corrected_energy
+#print axioms HebbianPCA.finiteLength_of_exponential_error
