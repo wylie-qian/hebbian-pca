@@ -70,3 +70,14 @@ import HebbianPCA
 #print axioms HebbianPCA.IsSolution.hasDerivWithinAt_filter_potential
 #print axioms HebbianPCA.IsSolution.uniform_weightedFilters_sq_bound
 #print axioms HebbianPCA.IsSolution.scaledInverse_mul_weightedFilters_tendsto_zero
+#print axioms HebbianPCA.compress_posSemidef
+#print axioms HebbianPCA.exists_posSemidef_sub_smul_one_of_posDef
+#print axioms HebbianPCA.exists_posSemidef_add_smul_one_of_isSymm
+#print axioms HebbianPCA.exists_kernel_range_frames
+#print axioms HebbianPCA.compress_le_of_scaledInverse_lower
+#print axioms HebbianPCA.IsSolution.compress_range_le
+#print axioms HebbianPCA.cross_block_entry_sq_le
+#print axioms HebbianPCA.IsSolution.cross_block_entry_sq_le
+#print axioms HebbianPCA.gram_le_frobenius_sq
+#print axioms HebbianPCA.IsSolution.compressed_lateral_rhs_lower
+#print axioms HebbianPCA.IsSolution.eventually_compress_kernel_lower

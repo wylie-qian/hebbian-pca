@@ -41,7 +41,7 @@ $$
 
 ## Lean 验证记录
 
-书面证明覆盖 $0<\tau\le1/2$ 的完整点收敛定理。Lean 4.19.0 / mathlib `c44e0c8ee63ca166450922a373c7409c5d26b00b` 当前验证了下列部分。`lake build` 通过，全部 50 条公开定理均经 `#print axioms` 检查，公理依赖的并集为 `propext`、`Classical.choice`、`Quot.sound`。另有 5 项命题类型检查。闭合的全局收敛定理仍是形式化缺项。[本地构建与公理审计命令](HebbianPCA/README.md) · [逐条审计清单](HebbianPCA/Audit.lean)
+书面证明覆盖 $0<\tau\le1/2$ 的完整点收敛定理。Lean 4.19.0 / mathlib `c44e0c8ee63ca166450922a373c7409c5d26b00b` 当前验证了下列部分。`lake build` 通过，审计清单中 73 条定理均经 `#print axioms` 检查，公理依赖的并集为 `propext`、`Classical.choice`、`Quot.sound`。另有 5 项命题类型检查。闭合的全局收敛定理仍是形式化缺项。[本地构建与公理审计命令](HebbianPCA/README.md) · [逐条审计清单](HebbianPCA/Audit.lean)
 
 | 环节 | 已验证范围 |
 | --- | --- |
@@ -54,4 +54,8 @@ $$
 
 全时上界的机器证明可用一个标量检查。取 $b>0$ 使 $A\preceq bI$，记 $E=\tau\operatorname{tr}(M^3)+b\operatorname{tr}D$。利用迹的循环性，$\tau\frac d{dt}\operatorname{tr}(M^3)=3[\operatorname{tr}(WAW^\top)-\operatorname{tr}(M^3)]$。与缺陷导数相加得 $E'+E\le b(4-2\tau)\operatorname{tr}(M^2)-(3-\tau)\operatorname{tr}(M^3)\le k(4b)^3$。最后一步对 $M$ 的正特征值逐项应用 $4b x^2-x^3\le(4b)^3$。积分控制 $E$，再用 $\operatorname{tr}D(t)\ge e^{-2t/\tau}\operatorname{tr}D(0)$ 控制 $\operatorname{tr}(M^3)$ 和 $\operatorname{tr}(WW^\top)$。[Bounds.lean](HebbianPCA/Bounds.lean)
 
-尚待 Lean 闭合的是将这些引理组合到原轨迹上。具体包括 $G$ 的统一上界与 $K_\infty G\to0$、在 $\ker K_\infty$ 上的压缩和沿轨解析梯度不等式、第 6 节两次中心稳定流形及切片零测集论证、全局解存在唯一性。`PaperSetConvergenceTarget` 和官方规格的 `Catalogue.Statement` 都已有精确类型。两者都没有被当作公理或当作已验证的主定理使用。
+对每个给定全局解，若 $0<\tau\le1/2$、$A\succeq0$ 且 $C=C^\top,\ C^2=A$，则在慢时钟 $u\ge1$ 上有 $\sup_u\|G(u)\|_F<\infty$ 和 $K(u)G(u)\to0$。压缩估计给出 $M$ 在 $\operatorname{ran}K_\infty$ 上的指数衰减上界。若 $A\succeq aI$，对每个 $c<2\tau a$，在 $\ker K_\infty$ 上尾部有 $V^\top M(t)V\succeq cI$。谱框架构造允许零维块。[滤波器控制](HebbianPCA/FilterBounds.lean) · [压缩估计](HebbianPCA/Compression.lean)
+
+零测集论证已验证局部膨胀锥、可数邻域覆盖和时间切片引理。在平衡轨迹附近，若局部流联合连续且满足向量场方程，已从双轨道 Grönwall 估计推出时间 $T$ 映射的严格导数 $\exp(TDf(p))$。[时间映射导数](HebbianPCA/FlowLinearization.lean) · [膨胀锥和零测性](HebbianPCA/ConeEscape.lean)
+
+原方程的全局解存在唯一性、压缩方程的全部误差界与沿轨梯度不等式，以及两类坏平衡点的实际时间映射满足膨胀锥并可零测回拉，仍待 Lean 闭合。论文的 `PaperSetConvergenceTarget` 和官方规格的 `Catalogue.Statement` 均已有精确类型。
