@@ -15,3 +15,6 @@ import HebbianPCA.BoundaryField
 import HebbianPCA.FilterLimit
 import HebbianPCA.NullPullback
 import HebbianPCA.InteriorInstability
+import HebbianPCA.BoundarySpectrum
+import HebbianPCA.CompressedError
+import HebbianPCA.EquilibriumFlows

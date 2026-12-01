@@ -41,7 +41,7 @@ $$
 
 ## Lean 验证记录
 
-书面证明覆盖 $0<\tau\le1/2$ 的完整点收敛定理。Lean 4.19.0 / mathlib `c44e0c8ee63ca166450922a373c7409c5d26b00b` 当前验证了下列部分。`lake build` 通过，审计清单中 102 条定理均经 `#print axioms` 检查，公理依赖的并集为 `propext`、`Classical.choice`、`Quot.sound`。另有 5 项命题类型检查。闭合的全局收敛定理仍是形式化缺项。[本地构建与公理审计命令](HebbianPCA/README.md) · [逐条审计清单](HebbianPCA/Audit.lean)
+书面证明覆盖 $0<\tau\le1/2$ 的完整点收敛定理。Lean 4.19.0 / mathlib `c44e0c8ee63ca166450922a373c7409c5d26b00b` 当前验证了下列部分。`lake build` 通过，审计清单中 133 条定理均经 `#print axioms` 检查，公理依赖的并集为 `propext`、`Classical.choice`、`Quot.sound`。另有 5 项命题类型检查。闭合的全局收敛定理仍是形式化缺项。[本地构建与公理审计命令](HebbianPCA/README.md) · [逐条审计清单](HebbianPCA/Audit.lean)
 
 | 环节 | 已验证范围 |
 | --- | --- |
@@ -62,4 +62,10 @@ $$
 
 原解还满足 $K_\infty G(u)\to0$。若 $U,V$ 是谱分块中的正交标架，原时间下有 $U^\top F(t)\to0$，且 $(V^\top M V)(V^\top F)-V^\top W$ 的各分量为 $O(\exp(-t/(2\tau)))$。常数可依赖初值和标架。[投影与误差](HebbianPCA/FilterLimit.lean)
 
-已验证原轨迹经换元后在上三角独立坐标中满足扩展向量场。奇异边界平衡点和内部错误平衡点均具有实际 Jacobian 的正特征方向；对满足局部流条件的时间映射，Lean 验证该方向的乘子大于 1。局部逆 Lipschitz 估计蕴含零测集的回拉为零测。各点实际局部流的构造、完整谱分裂和锥间隙，以及原轨迹的有限长度和单点收敛仍待接通。论文的 `PaperSetConvergenceTarget` 和官方规格的 `Catalogue.Statement` 均有精确类型。[边界向量场](HebbianPCA/BoundaryField.lean) · [内部错误平衡点](HebbianPCA/InteriorInstability.lean) · [局部零测回拉](HebbianPCA/NullPullback.lean)
+记 $N=(V^\top M^2 V)^{1/2}$。在上述谱标架上，已从原方程给出 $N$ 最终正定，以及 $V^\top F-N^{-1}V^\top W$ 每项为 $O(\exp(-t/(2\tau)))$，涵盖 $0<\tau\le1/2$。[压缩滤波误差](HebbianPCA/CompressedError.lean)
+
+已验证原轨迹在扩展的上三角独立坐标中满足换时后的方程。对每个奇异边界平衡点和每个内部错误平衡点，已构造球内的正时间局部流。其各正时间映射在共同方向上的乘子为 $\exp(ct)>1$，其中 $c>0$ 由该点的 Jacobian 决定。局部流也给出了逆 Lipschitz 界和球内的 Haar 零测回拉。[局部流构造](HebbianPCA/LocalFlow.lean) · [两类平衡点的实际局部流](HebbianPCA/EquilibriumFlows.lean)
+
+边界 Jacobian 在任意切向量上的公式已验证。滤波器块在两个实正交谱基中对角化，侧向和时钟坐标的导数为零；它们对滤波器块的一阶影响保留在完整公式中。已验证三角形线性系统的指数坐标公式，允许零特征值处出现与时间成线性关系的项。[边界导数和谱坐标](HebbianPCA/BoundarySpectrum.lean)
+
+下一步仍需从全部谱块得到适用于实际时间映射的锥间隙，将局部吸引域零测传到原初值空间，并从压缩系统的误差和梯度不等式推出原轨迹有限轨长与点收敛。论文的 `PaperSetConvergenceTarget` 和官方规格的 `Catalogue.Statement` 均有精确类型。

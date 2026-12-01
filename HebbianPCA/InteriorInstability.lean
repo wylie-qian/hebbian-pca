@@ -10,7 +10,7 @@ namespace HebbianPCA
 
 variable {k n : ℕ}
 
-private theorem equilibrium_filter_identities {τ : ℝ} (hτ : 0 < τ) {A : Weight n n}
+theorem equilibrium_filter_identities {τ : ℝ} (hτ : 0 < τ) {A : Weight n n}
     {W : Weight k n} {M : Weight k k} (heq : IsEquilibrium τ A (W, M)) :
     filters W M * A = M * filters W M ∧ filters W M * (filters W M)ᵀ = 1 := by
   let F := filters W M
