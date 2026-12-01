@@ -112,4 +112,42 @@ theorem null_basin_of_local_traps {X : Type*} [TopologicalSpace X] [SecondCounta
       exact htail _ (Nat.le_add_left _ _)
   · exact (measure_biUnion_null_iff hI).mpr fun i _ => measure_iUnion_null_iff.mpr (hn i)
 
+/-- In coordinates adapted to the unstable directions, a strict derivative with a
+cone gap suffices for a null local survivor set. -/
+theorem null_trap_of_derivative_gap {E U : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup U] [NormedSpace ℝ U] [MeasurableSpace E] [MeasurableSpace U]
+    [OpensMeasurableSpace (E × U)] (μ : Measure E) (ν : Measure U) [SFinite ν] [NoAtoms ν]
+    {p : E × U} {f : E × U → E × U} (hmeas : Measurable f) {D : (E × U) →L[ℝ] (E × U)}
+    (hf : HasStrictFDerivAt f D p) {a b : ℝ} (hab : a < b) (hb : 1 < b)
+    (hlin : ∀ v : E × U, ‖v.1‖ ≤ ‖v.2‖ →
+      ‖(D v).1‖ ≤ a * ‖v.2‖ ∧ b * ‖v.2‖ ≤ ‖(D v).2‖) :
+    ∃ B : Set (E × U), IsOpen B ∧ p ∈ B ∧ μ.prod ν (⋂ n : ℕ, f^[n] ⁻¹' B) = 0 := by
+  obtain ⟨B, hB, hp, L, hL, hcone⟩ := local_expanding_cone hf hab hb hlin
+  let V := B ∩ Prod.snd ⁻¹' Metric.ball p.2 1
+  have hV : IsOpen V := hB.inter (Metric.isOpen_ball.preimage continuous_snd)
+  refine ⟨V, hV, ⟨hp, Metric.mem_ball_self zero_lt_one⟩, ?_⟩
+  apply cone_survivors_null μ ν hmeas hV.measurableSet (R := 1 + 1) hL
+  · intro x hx y hy
+    have hx' : dist x.2 p.2 < 1 := hx.2
+    have hy' : dist y.2 p.2 < 1 := hy.2
+    exact (dist_triangle_right _ _ _).trans (add_le_add hx'.le hy'.le)
+  · exact fun x hx y hy => hcone x hx.1 y hy.1
+
+/-- Each limiting point may use different unstable coordinates. Pulling a null trap
+back through a continuous change of variables preserves the local trapping property. -/
+theorem pullback_null_trap {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y}
+    {φ : X → Y} (hφ : Continuous φ) (hnull : Measure.QuasiMeasurePreserving φ μ ν)
+    {f : X → X} {g : Y → Y} (hfg : Function.Semiconj φ f g) {p : X}
+    (htrap : ∃ B : Set Y, IsOpen B ∧ φ p ∈ B ∧ ν (⋂ n : ℕ, g^[n] ⁻¹' B) = 0) :
+    ∃ B : Set X, IsOpen B ∧ p ∈ B ∧ μ (⋂ n : ℕ, f^[n] ⁻¹' B) = 0 := by
+  obtain ⟨B, hB, hp, hzero⟩ := htrap
+  refine ⟨φ ⁻¹' B, hB.preimage hφ, hp, measure_mono_null ?_ (hnull.preimage_null hzero)⟩
+  intro x hx
+  apply mem_iInter.mpr
+  intro n
+  change g^[n] (φ x) ∈ B
+  rw [← hfg.iterate_right n x]
+  exact mem_iInter.mp hx n
+
 end HebbianPCA

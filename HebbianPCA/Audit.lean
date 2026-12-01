@@ -62,3 +62,5 @@ import HebbianPCA
 #print axioms HebbianPCA.local_expanding_cone
 #print axioms HebbianPCA.null_of_interval_fibers
 #print axioms HebbianPCA.null_basin_of_local_traps
+#print axioms HebbianPCA.null_trap_of_derivative_gap
+#print axioms HebbianPCA.pullback_null_trap
