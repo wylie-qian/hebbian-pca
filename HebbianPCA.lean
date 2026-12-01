@@ -9,3 +9,4 @@ import HebbianPCA.Instability
 import HebbianPCA.ConeEscape
 import HebbianPCA.NullSlice
 import HebbianPCA.FlowLinearization
+import HebbianPCA.FilterBounds

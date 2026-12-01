@@ -67,3 +67,6 @@ import HebbianPCA
 #print axioms HebbianPCA.flow_pair_remainder
 #print axioms HebbianPCA.hasStrictFDerivAt_timeMap
 #print axioms HebbianPCA.timeMap_derivative_eq_exp
+#print axioms HebbianPCA.IsSolution.hasDerivWithinAt_filter_potential
+#print axioms HebbianPCA.IsSolution.uniform_weightedFilters_sq_bound
+#print axioms HebbianPCA.IsSolution.scaledInverse_mul_weightedFilters_tendsto_zero
