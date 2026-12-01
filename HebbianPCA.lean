@@ -6,3 +6,5 @@ import HebbianPCA.Convergence
 import HebbianPCA.Dissipation
 import HebbianPCA.FiniteLength
 import HebbianPCA.Instability
+import HebbianPCA.ConeEscape
+import HebbianPCA.NullSlice

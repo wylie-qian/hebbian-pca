@@ -58,3 +58,6 @@ import HebbianPCA
 #print axioms HebbianPCA.boundary_linearization_on_G
 #print axioms HebbianPCA.finiteLength_of_corrected_energy
 #print axioms HebbianPCA.finiteLength_of_exponential_error
+#print axioms HebbianPCA.cone_survivors_null
+#print axioms HebbianPCA.local_expanding_cone
+#print axioms HebbianPCA.null_of_interval_fibers
