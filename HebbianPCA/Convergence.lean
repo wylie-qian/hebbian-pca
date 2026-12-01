@@ -1,4 +1,5 @@
 import HebbianPCA.Equilibria
+import HebbianPCA.WellPosed
 import Mathlib.Analysis.Matrix
 import Mathlib.Analysis.Normed.Lp.ProdLp
 import Mathlib.Topology.MetricSpace.HausdorffDistance
@@ -64,5 +65,14 @@ theorem StrictTimescaleConvergence.setConvergence (h : StrictTimescaleConvergenc
   refine ⟨Z, hZ, ?_⟩
   intro x hx hM W M hsol hW₀ hM₀
   exact (hconverges x hx hM W M hsol hW₀ hM₀).approachesPrincipalEquilibria
+
+/-- Global well-posedness closes the existence and uniqueness part of the paper
+specification for every admissible initial state. -/
+theorem paperSetConvergenceTarget_iff : PaperSetConvergenceTarget ↔ StrictTimescaleSetConvergence := by
+  constructor
+  · intro h n k hk hkn A hA c hc τ hτ hhalf
+    exact (h n k hk hkn A hA c hc τ hτ hhalf).2
+  · intro h n k hk hkn A hA c hc τ hτ hhalf
+    exact ⟨globalExistenceAndUniqueness hτ hA.posSemidef k, h n k hk hkn A hA c hc τ hτ hhalf⟩
 
 end HebbianPCA
