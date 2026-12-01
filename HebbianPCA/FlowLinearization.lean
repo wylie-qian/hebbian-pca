@@ -109,4 +109,23 @@ theorem timeMap_derivative_eq_exp [CompleteSpace E] {T : ℝ} (hT : 0 ≤ T)
   · exact fun v t _ => (hd v t).continuousAt.continuousWithinAt
   · exact fun v t _ => (hd v t).hasDerivWithinAt
 
+/-- A real eigenvector of a Jacobian is an eigenvector of the linearized
+time map with the exponential multiplier. -/
+theorem exp_apply_eigenvector [CompleteSpace E] (D : E →L[ℝ] E) {c : ℝ} {v : E}
+    (hv : D v = c • v) (t : ℝ) :
+    NormedSpace.exp ℝ (t • D) v = Real.exp (t*c) • v := by
+  have pow_apply (n : ℕ) : ((t • D)^n) v = ((t*c)^n) • v := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [pow_succ', ContinuousLinearMap.mul_apply, ih]
+      simp only [ContinuousLinearMap.smul_apply, map_smul, hv, smul_smul, pow_succ]
+  have hop := (ContinuousLinearMap.apply ℝ E v).hasSum
+    (NormedSpace.exp_series_hasSum_exp' (𝕂 := ℝ) (t • D))
+  have hscalar := (NormedSpace.exp_series_hasSum_exp' (𝕂 := ℝ) (t*c)).smul_const v
+  rw [Real.exp_eq_exp_ℝ]
+  apply HasSum.unique _ hscalar
+  simpa only [ContinuousLinearMap.apply_apply, ContinuousLinearMap.smul_apply, pow_apply,
+    smul_smul, smul_eq_mul] using hop
+
 end HebbianPCA

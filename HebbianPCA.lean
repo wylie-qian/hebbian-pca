@@ -11,3 +11,7 @@ import HebbianPCA.NullSlice
 import HebbianPCA.FlowLinearization
 import HebbianPCA.FilterBounds
 import HebbianPCA.Compression
+import HebbianPCA.BoundaryField
+import HebbianPCA.FilterLimit
+import HebbianPCA.NullPullback
+import HebbianPCA.InteriorInstability

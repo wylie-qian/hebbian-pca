@@ -41,7 +41,7 @@ $$
 
 ## Lean 验证记录
 
-书面证明覆盖 $0<\tau\le1/2$ 的完整点收敛定理。Lean 4.19.0 / mathlib `c44e0c8ee63ca166450922a373c7409c5d26b00b` 当前验证了下列部分。`lake build` 通过，审计清单中 73 条定理均经 `#print axioms` 检查，公理依赖的并集为 `propext`、`Classical.choice`、`Quot.sound`。另有 5 项命题类型检查。闭合的全局收敛定理仍是形式化缺项。[本地构建与公理审计命令](HebbianPCA/README.md) · [逐条审计清单](HebbianPCA/Audit.lean)
+书面证明覆盖 $0<\tau\le1/2$ 的完整点收敛定理。Lean 4.19.0 / mathlib `c44e0c8ee63ca166450922a373c7409c5d26b00b` 当前验证了下列部分。`lake build` 通过，审计清单中 102 条定理均经 `#print axioms` 检查，公理依赖的并集为 `propext`、`Classical.choice`、`Quot.sound`。另有 5 项命题类型检查。闭合的全局收敛定理仍是形式化缺项。[本地构建与公理审计命令](HebbianPCA/README.md) · [逐条审计清单](HebbianPCA/Audit.lean)
 
 | 环节 | 已验证范围 |
 | --- | --- |
@@ -58,4 +58,8 @@ $$
 
 零测集论证已验证局部膨胀锥、可数邻域覆盖和时间切片引理。在平衡轨迹附近，若局部流联合连续且满足向量场方程，已从双轨道 Grönwall 估计推出时间 $T$ 映射的严格导数 $\exp(TDf(p))$。[时间映射导数](HebbianPCA/FlowLinearization.lean) · [膨胀锥和零测性](HebbianPCA/ConeEscape.lean)
 
-原方程的全局解存在唯一性、压缩方程的全部误差界与沿轨梯度不等式，以及两类坏平衡点的实际时间映射满足膨胀锥并可零测回拉，仍待 Lean 闭合。论文的 `PaperSetConvergenceTarget` 和官方规格的 `Catalogue.Statement` 均已有精确类型。
+原方程在所有 $\tau>0$、$A\succeq0$ 下，对每个合法初值有全局解，且在 $[0,\infty)$ 上唯一。证明在任意有限时段用正定性比较控制逆矩阵，构造紧域后延拓。已将该结果接入论文规格，得到 `paperSetConvergenceTarget_iff`。[全局适定性](HebbianPCA/WellPosed.lean) · [论文规格](HebbianPCA/Convergence.lean)
+
+原解还满足 $K_\infty G(u)\to0$。若 $U,V$ 是谱分块中的正交标架，原时间下有 $U^\top F(t)\to0$，且 $(V^\top M V)(V^\top F)-V^\top W$ 的各分量为 $O(\exp(-t/(2\tau)))$。常数可依赖初值和标架。[投影与误差](HebbianPCA/FilterLimit.lean)
+
+已验证原轨迹经换元后在上三角独立坐标中满足扩展向量场。奇异边界平衡点和内部错误平衡点均具有实际 Jacobian 的正特征方向；对满足局部流条件的时间映射，Lean 验证该方向的乘子大于 1。局部逆 Lipschitz 估计蕴含零测集的回拉为零测。各点实际局部流的构造、完整谱分裂和锥间隙，以及原轨迹的有限长度和单点收敛仍待接通。论文的 `PaperSetConvergenceTarget` 和官方规格的 `Catalogue.Statement` 均有精确类型。[边界向量场](HebbianPCA/BoundaryField.lean) · [内部错误平衡点](HebbianPCA/InteriorInstability.lean) · [局部零测回拉](HebbianPCA/NullPullback.lean)
