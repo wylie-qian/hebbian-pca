@@ -1,5 +1,33 @@
 import OMAStatements.S_aist_hebbian_antihebbian_global_stability
 
+open ContinuousLinearMap (fst snd)
+open Finset (abs_sum_le_sum_abs card_univ exists_min_image mem_filter mul_sum single_le_sum
+    sum_add_distrib sum_comm sum_congr sum_const sum_filter sum_le_sum sum_mul
+    sum_mul_sq_le_sq_mul_sq sum_nonneg sum_sub_distrib)
+open Fintype (card card_fin equivFin)
+open Function (Injective comp_def invFunOn iterate_succ_apply' ne_iff)
+open HasDerivWithinAt (fun_sum prodMk)
+open LinearMap (ker mem_ker pi)
+open Matrix (IsHermitian IsSymm PosDef PosSemidef conjTranspose_eq_transpose_of_trivial det det_mul
+    diag_apply diagonal diagonal_mul diagonal_pow dotProduct_mulVec frobenius_norm_mul
+    isHermitian_iff_isSymm isSymm_one le_iff mulVec mulVec_mulVec mulVec_single_one mulVec_smul
+    mulVec_sub mulVec_zero mul_apply mul_diagonal mul_nonsing_inv mul_nonsing_inv_cancel_left
+    mul_nonsing_inv_cancel_right neg_mulVec nonsing_inv_eq_ringInverse nonsing_inv_mul
+    nonsing_inv_mul_cancel_left nonsing_inv_mul_cancel_right normedSpace of of_apply one_apply
+    one_mulVec posSemidef_self_mul_conjTranspose smul_mul smul_mulVec star_eq_conjTranspose
+    sub_mulVec toLin' trace trace_add trace_mul_comm trace_mul_cycle trace_neg trace_one trace_smul
+    trace_sub trace_transpose trace_zero transpose transpose_add transpose_apply transpose_mul
+    transpose_one transpose_smul transpose_sub transpose_transpose vecMul vecMulVec vecMulVec_apply
+    vecMul_transpose)
+open Module (End evalEquiv finrank_fin_fun)
+open Nat (cast_nonneg)
+open Pi (single)
+open Real (dist_eq exp exp_add exp_le_exp exp_le_one_iff exp_neg exp_nonneg exp_pos exp_zero log
+    norm_eq_abs norm_of_nonneg rpow_nonneg sqrt_le_sqrt sqrt_nonneg sqrt_pos sqrt_sq_eq_abs
+    tendsto_exp_atBot)
+open Submodule (smul_mem span)
+open Unitary (coe_mul_star_self coe_star_mul_self)
+
 section
 namespace Matrix.PosSemidef
 open scoped MatrixOrder
@@ -50,7 +78,7 @@ theorem cone_survivors_null {E U : Type*} [MetricSpace E] [MetricSpace U]
       | zero => simp [dist_nonneg]
       | succ n ih =>
         have step := hcone _ (hv' n) _ (hw' n) ih.1
-        rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
+        rw [iterate_succ_apply', iterate_succ_apply']
         exact ⟨step.1, (by rw [pow_succ', mul_assoc]; exact
           (mul_le_mul_of_nonneg_left ih.2 (le_trans zero_le_one hL.le)).trans step.2)⟩
     by_contra hn
@@ -127,13 +155,13 @@ abbrev State (k n : ℕ) := Weight k n × Weight k k
 abbrev UpperTriangular (k : ℕ) := {ij : Fin k × Fin k // ij.1 ≤ ij.2}
 abbrev InitialCoordinates (k n : ℕ) := (Fin k → Fin n → ℝ) × (UpperTriangular k → ℝ)
 def symOf (u : UpperTriangular k → ℝ) : Weight k k :=
-  Matrix.of fun i j => if h : i ≤ j then u ⟨(i, j), h⟩ else u ⟨(j, i), le_of_not_ge h⟩
+  of fun i j => if h : i ≤ j then u ⟨(i, j), h⟩ else u ⟨(j, i), le_of_not_ge h⟩
 theorem symOf_isSymm (u : UpperTriangular k → ℝ) : (symOf u).IsSymm := by
   ext i j
   rcases lt_trichotomy i j with h | rfl | h
-  · simp [symOf, Matrix.transpose_apply, h.le, not_le_of_gt h]
+  · simp [symOf, transpose_apply, h.le, not_le_of_gt h]
   · rfl
-  · simp [symOf, Matrix.transpose_apply, h.le, not_le_of_gt h]
+  · simp [symOf, transpose_apply, h.le, not_le_of_gt h]
 theorem symOf_restrict_upper {M : Weight k k} (hM : M.IsSymm) :
     symOf (fun ij => M ij.1.1 ij.1.2) = M := by
   ext i j
@@ -157,16 +185,16 @@ theorem isSolution_iff_product_derivatives (τ : ℝ) (A : Weight n n)
       HasDerivWithinAt (fun s i j => M s i j) (fun i j => rhsM τ A (W t) (M t) i j) (Ici 0) t := by
   simp only [IsSolution, hasDerivWithinAt_pi]
 noncomputable def topSpace (A : Weight n n) (c : ℝ) : Submodule ℝ (Fin n → ℝ) :=
-  ⨆ a : Ioi c, Module.End.eigenspace (Matrix.toLin' A) a.1
+  ⨆ a : Ioi c, End.eigenspace (toLin' A) a.1
 theorem topSpace_eq_iSup (A : Weight n n) (c : ℝ) :
-    topSpace A c = ⨆ (a : ℝ) (_ : c < a), Module.End.eigenspace (Matrix.toLin' A) a :=
+    topSpace A c = ⨆ (a : ℝ) (_ : c < a), End.eigenspace (toLin' A) a :=
   iSup_subtype
 def IsEquilibrium (τ : ℝ) (A : Weight n n) (s : State k n) : Prop :=
   s.2.PosDef ∧ rhsW A s.1 s.2 = 0 ∧ rhsM τ A s.1 s.2 = 0
 def principalEquilibria (τ : ℝ) (A : Weight n n) (c : ℝ) : Set (State k n) :=
   {s | IsEquilibrium τ A s ∧
     filters s.1 s.2 * (filters s.1 s.2)ᵀ = 1 ∧
-    Submodule.span ℝ (range fun i => filters s.1 s.2 i) = topSpace A c}
+    span ℝ (range fun i => filters s.1 s.2 i) = topSpace A c}
 def ConvergesToPrincipalEquilibrium (τ : ℝ) (A : Weight n n) (c : ℝ)
     (W : ℝ → Weight k n) (M : ℝ → Weight k k) : Prop :=
   ∃ s ∈ principalEquilibria τ A c, Tendsto (fun t => (W t, M t)) atTop (𝓝 s)
@@ -175,13 +203,13 @@ def ForAlmostEverySolution (τ : ℝ) (A : Weight n n)
   ∃ Z : Set (InitialCoordinates k n), volume Z = 0 ∧
     ∀ x ∉ Z, (symOf x.2).PosDef →
     ∀ (W : ℝ → Weight k n) (M : ℝ → Weight k k),
-      IsSolution τ A W M → W 0 = Matrix.of x.1 → M 0 = symOf x.2 → P W M
+      IsSolution τ A W M → W 0 = of x.1 → M 0 = symOf x.2 → P W M
 def GlobalExistenceAndUniqueness (k : ℕ) (τ : ℝ) (A : Weight n n) : Prop :=
   ∀ x : InitialCoordinates k n, (symOf x.2).PosDef →
     ∃ (W : ℝ → Weight k n) (M : ℝ → Weight k k),
-      IsSolution τ A W M ∧ W 0 = Matrix.of x.1 ∧ M 0 = symOf x.2 ∧
+      IsSolution τ A W M ∧ W 0 = of x.1 ∧ M 0 = symOf x.2 ∧
       ∀ (U : ℝ → Weight k n) (N : ℝ → Weight k k),
-        IsSolution τ A U N → U 0 = Matrix.of x.1 → N 0 = symOf x.2 →
+        IsSolution τ A U N → U 0 = of x.1 → N 0 = symOf x.2 →
         ∀ t ∈ Ici (0 : ℝ), (U t, N t) = (W t, M t)
 def StrictTimescaleConvergence : Prop :=
   ∀ n k : ℕ, 1 ≤ k → k < n →
@@ -205,18 +233,18 @@ private theorem exists_positive_eigenvector_of_quadratic {H : Weight n n}
     (hH : H.IsHermitian) {x : Fin n → ℝ} (hx : 0 < star x ⬝ᵥ (H *ᵥ x)) :
     ∃ (v : Fin n → ℝ) (b : ℝ), 0 < b ∧ v ≠ 0 ∧ H *ᵥ v = b • v := by
   classical
-  have hspectral : H = (hH.eigenvectorUnitary : Weight n n) * Matrix.diagonal hH.eigenvalues *
+  have hspectral : H = (hH.eigenvectorUnitary : Weight n n) * diagonal hH.eigenvalues *
       (hH.eigenvectorUnitary : Weight n n)ᴴ := by
-    simpa only [Unitary.conjStarAlgAut_apply, RCLike.ofReal_real_eq_id, Function.id_comp, Matrix.star_eq_conjTranspose] using
+    simpa [star_eq_conjTranspose] using
       hH.spectral_theorem
   have hpositive : ∃ i, 0 < hH.eigenvalues i := by
     by_contra hn
-    have hdiag : (Matrix.diagonal (fun i => -hH.eigenvalues i)).PosSemidef :=
-      Matrix.PosSemidef.diagonal (fun i => neg_nonneg.mpr (le_of_not_gt (fun hi => hn ⟨i, hi⟩)))
+    have hdiag : (diagonal (fun i => -hH.eigenvalues i)).PosSemidef :=
+      PosSemidef.diagonal (fun i => neg_nonneg.mpr (le_of_not_gt (fun hi => hn ⟨i, hi⟩)))
     have hp := hdiag.mul_mul_conjTranspose_same (hH.eigenvectorUnitary : Weight n n)
     rw [← Matrix.diagonal_neg, Matrix.mul_neg, Matrix.neg_mul, ← hspectral] at hp
     have hnonpos := hp.quadratic_nonneg x
-    rw [Matrix.neg_mulVec, dotProduct_neg] at hnonpos
+    rw [neg_mulVec, dotProduct_neg] at hnonpos
     exact (not_lt_of_ge (neg_nonneg.mp hnonpos)) hx
   obtain ⟨i, hi⟩ := hpositive
   exact ⟨_, hH.eigenvalues i, hi, (WithLp.ofLp_eq_zero 2).ne.2 (hH.eigenvectorBasis.orthonormal.ne_zero i),
@@ -225,18 +253,18 @@ theorem exists_positive_eigenvector_of_gram_sub (hkn : k < n) {A : Weight n n}
     (hA : A.PosDef) {q : ℝ} (hq : 0 < q) (G : Weight k n) :
     ∃ (v : Fin n → ℝ) (b : ℝ), 0 < b ∧ v ≠ 0 ∧
       (q • A - Gᵀ * G) *ᵥ v = b • v := by
-  have hker : LinearMap.ker (Matrix.toLin' G) ≠ ⊥ :=
-    LinearMap.ker_ne_bot_of_finrank_lt (by simpa only [Module.finrank_fin_fun] using hkn)
+  have hker : ker (toLin' G) ≠ ⊥ :=
+    LinearMap.ker_ne_bot_of_finrank_lt (by simpa only [finrank_fin_fun] using hkn)
   obtain ⟨x, hxker, hxne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker
-  have hGx : G *ᵥ x = 0 := LinearMap.mem_ker.mp hxker
+  have hGx : G *ᵥ x = 0 := mem_ker.mp hxker
   have hscaled : (q • A).IsHermitian := by
-    rw [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.transpose_smul,
-      ← Matrix.conjTranspose_eq_transpose_of_trivial, hA.isHermitian.eq]
+    rw [IsHermitian, conjTranspose_eq_transpose_of_trivial, transpose_smul,
+      ← conjTranspose_eq_transpose_of_trivial, hA.isHermitian.eq]
   have hgram := Matrix.isHermitian_conjTranspose_mul_self G
-  rw [Matrix.conjTranspose_eq_transpose_of_trivial] at hgram
+  rw [conjTranspose_eq_transpose_of_trivial] at hgram
   refine exists_positive_eigenvector_of_quadratic (hscaled.sub hgram) (x := x) ?_
-  rw [Matrix.sub_mulVec, ← Matrix.mulVec_mulVec, hGx, Matrix.mulVec_zero, sub_zero,
-    Matrix.smul_mulVec, dotProduct_smul, smul_eq_mul]
+  rw [sub_mulVec, ← mulVec_mulVec, hGx, mulVec_zero, sub_zero,
+    smul_mulVec, dotProduct_smul, smul_eq_mul]
   exact mul_pos hq (hA.quadratic_pos x hxne)
 theorem exists_positive_eigenmatrix_of_boundary_block (hkn : k < n) {A : Weight n n}
     (hA : A.PosDef) {q : ℝ} (hq : 0 < q) (G : Weight k n) {K : Weight k k}
@@ -249,43 +277,119 @@ theorem exists_positive_eigenmatrix_of_boundary_block (hkn : k < n) {A : Weight 
     have hquad := hK.quadratic_nonneg u
     rw [hKu, dotProduct_smul, smul_eq_mul] at hquad
     have hnorm : 0 < star u ⬝ᵥ u := by
-      simpa only [Matrix.one_mulVec] using (Matrix.PosDef.one : (1 : Weight k k).PosDef).quadratic_pos u hune
+      simpa using (PosDef.one : (1 : Weight k k).PosDef).quadratic_pos u hune
     exact lt_of_le_of_ne (nonneg_of_mul_nonneg_left hquad hnorm) (Ne.symm hane)
   obtain ⟨v, b, hbpos, hvne, hHv⟩ := exists_positive_eigenvector_of_gram_sub hkn hA hq G
   let H := q • A - Gᵀ * G
   change H *ᵥ v = b • v at hHv
   have hH : Hᵀ = H := by
     have hAtranspose : Aᵀ = A := by
-      simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using hA.isHermitian.eq
-    simp [H, hAtranspose, Matrix.transpose_mul, Matrix.transpose_smul]
+      simpa using hA.isHermitian.eq
+    simp [H, hAtranspose, transpose_mul, transpose_smul]
   have hright : v ᵥ* H = b • v := by
-    rw [← hH, Matrix.vecMul_transpose, hHv]
-  have hmulLeft : K * Matrix.vecMulVec u v = Matrix.vecMulVec (K *ᵥ u) v := by
+    rw [← hH, vecMul_transpose, hHv]
+  have hmulLeft : K * vecMulVec u v = vecMulVec (K *ᵥ u) v := by
     ext i j
-    simp only [Matrix.mul_apply, Matrix.vecMulVec_apply, Matrix.mulVec, dotProduct, Finset.sum_mul,
+    simp only [mul_apply, vecMulVec_apply, mulVec, dotProduct, sum_mul,
       mul_assoc]
   have hmulRight (w : Fin k → ℝ) :
-      Matrix.vecMulVec w v * H = Matrix.vecMulVec w (v ᵥ* H) := by
+      vecMulVec w v * H = vecMulVec w (v ᵥ* H) := by
     ext i j
-    simp only [Matrix.mul_apply, Matrix.vecMulVec_apply, Matrix.vecMul, dotProduct, Finset.mul_sum,
+    simp only [mul_apply, vecMulVec_apply, vecMul, dotProduct, mul_sum,
       mul_assoc]
-  obtain ⟨i, hi⟩ := Function.ne_iff.mp hune
-  obtain ⟨j, hj⟩ := Function.ne_iff.mp hvne
-  refine ⟨Matrix.vecMulVec u v, a * b, mul_pos hapos hbpos, ?_, ?_⟩
+  obtain ⟨i, hi⟩ := ne_iff.mp hune
+  obtain ⟨j, hj⟩ := ne_iff.mp hvne
+  refine ⟨vecMulVec u v, a * b, mul_pos hapos hbpos, ?_, ?_⟩
   · intro hzero
     exact mul_ne_zero hi hj (congrArg (fun M : Weight k n => M i j) hzero)
-  · change K * Matrix.vecMulVec u v * H = (a * b) • Matrix.vecMulVec u v
+  · change K * vecMulVec u v * H = (a * b) • vecMulVec u v
     rw [hmulLeft, hmulRight, hKu, hright]
     ext i j
-    simp only [Matrix.vecMulVec_apply, Matrix.smul_apply, Pi.smul_apply, smul_eq_mul]
-    ring
+    simp [vecMulVec_apply] <;> ring
 theorem hasDerivAt_mul_apply {a b c : ℕ}
     {X : ℝ → Weight a b} {Y : ℝ → Weight b c} {X' : Weight a b} {Y' : Weight b c} {t : ℝ}
     (hX : ∀ i j, HasDerivAt (fun s => X s i j) (X' i j) t)
     (hY : ∀ i j, HasDerivAt (fun s => Y s i j) (Y' i j) t) (i : Fin a) (j : Fin c) :
     HasDerivAt (fun s => (X s * Y s) i j) ((X' * Y t + X t * Y') i j) t := by
-  simp only [Matrix.mul_apply, Matrix.add_apply, ← Finset.sum_add_distrib]
+  simp only [mul_apply, Matrix.add_apply, ← sum_add_distrib]
   exact HasDerivAt.fun_sum (u := Finset.univ) fun l _ => (hX i l).fun_mul (hY l j)
+end HebbianPCA
+end
+section
+open Set
+open scoped BigOperators Matrix
+namespace HebbianPCA
+variable {k n : ℕ}
+def defect (τ : ℝ) (W : Weight k n) (M : Weight k k) : Weight k k :=
+  W * Wᵀ - (2 * τ) • (M * M)
+theorem defect_leibniz {τ : ℝ} (hτ : τ ≠ 0) {A : Weight n n} (hA : A.IsSymm)
+    (W : Weight k n) {M : Weight k k} (hM : M.PosDef) :
+    rhsW A W M * Wᵀ + W * (rhsW A W M)ᵀ -
+      (2 * τ) • (rhsM τ A W M * M + M * rhsM τ A W M) =
+      (-4 : ℝ) • defect τ W M + (4 * (1 - 2 * τ)) • (M * M) := by
+  let B := W * A * Wᵀ
+  have hM_symm : Mᵀ = M := (isHermitian_iff_isSymm.mp hM.isHermitian).eq
+  have hInv_symm : M⁻¹ᵀ = M⁻¹ := by rw [Matrix.transpose_nonsing_inv, hM_symm]
+  have hdet : IsUnit M.det := hM.det_pos.ne'.isUnit
+  have hWW : rhsW A W M * Wᵀ + W * (rhsW A W M)ᵀ =
+      (2 : ℝ) • (M⁻¹ * B - W * Wᵀ) + (2 : ℝ) • (B * M⁻¹ - W * Wᵀ) := by
+    simp only [rhsW, filters, smul_mul, Matrix.mul_smul, Matrix.sub_mul, Matrix.mul_sub,
+      transpose_smul, transpose_sub, transpose_mul, hA.eq, hInv_symm,
+      B, Matrix.mul_assoc]
+  have hRhs : rhsM τ A W M = τ⁻¹ • (M⁻¹ * B * M⁻¹ - M) := by
+    simp only [rhsM, B, Matrix.mul_assoc]
+  have hLeft : (M⁻¹ * B * M⁻¹) * M = M⁻¹ * B :=
+    nonsing_inv_mul_cancel_right M _ hdet
+  have hRight : M * (M⁻¹ * B * M⁻¹) = B * M⁻¹ := by
+    rw [Matrix.mul_assoc M⁻¹ B M⁻¹, mul_nonsing_inv_cancel_left M _ hdet]
+  have hScalar : (2 * τ) * τ⁻¹ = 2 := by field_simp
+  have hMM : (2 * τ) • (rhsM τ A W M * M + M * rhsM τ A W M) =
+      (2 : ℝ) • (M⁻¹ * B - M * M + (B * M⁻¹ - M * M)) := by
+    simp only [hRhs, smul_mul, Matrix.mul_smul, Matrix.sub_mul, Matrix.mul_sub, hLeft,
+      hRight, ← smul_add, smul_smul, hScalar]
+  rw [hWW, hMM, defect]
+  module
+theorem hasDerivWithinAt_matrix_mul_apply {a b c : ℕ}
+    {X : ℝ → Weight a b} {Y : ℝ → Weight b c} {X' : Weight a b} {Y' : Weight b c}
+    {s : Set ℝ} {t : ℝ}
+    (hX : ∀ i j, HasDerivWithinAt (fun u => X u i j) (X' i j) s t)
+    (hY : ∀ i j, HasDerivWithinAt (fun u => Y u i j) (Y' i j) s t)
+    (i : Fin a) (j : Fin c) :
+    HasDerivWithinAt (fun u => (X u * Y u) i j) ((X' * Y t + X t * Y') i j) s t := by
+  simp only [mul_apply, Matrix.add_apply, ← sum_add_distrib]
+  exact fun_sum (u := Finset.univ) fun l _ => (hX i l).fun_mul (hY l j)
+theorem IsSolution.hasDerivWithinAt_defect {τ : ℝ} (hτ : τ ≠ 0)
+    {A : Weight n n} (hA : A.IsSymm) {W : ℝ → Weight k n} {M : ℝ → Weight k k}
+    (h : IsSolution τ A W M) {t : ℝ} (ht : 0 ≤ t) (i j : Fin k) :
+    HasDerivWithinAt (fun s => defect τ (W s) (M s) i j)
+      (((-4 : ℝ) • defect τ (W t) (M t) + (4 * (1 - 2 * τ)) • (M t * M t)) i j)
+      (Ici 0) t := by
+  obtain ⟨hM, hW', hM'⟩ := h t ht
+  have hW'T : ∀ a b, HasDerivWithinAt (fun u => (W u)ᵀ a b)
+      ((rhsW A (W t) (M t))ᵀ a b) (Ici 0) t := fun a b => hW' b a
+  have hWW := hasDerivWithinAt_matrix_mul_apply hW' hW'T i j
+  have hMM := hasDerivWithinAt_matrix_mul_apply hM' hM' i j
+  rw [← defect_leibniz hτ hA (W t) hM]
+  exact hWW.fun_sub (hMM.const_smul (2 * τ))
+noncomputable def normalizedDefect (τ : ℝ) (W : Weight k n) (M : Weight k k) : Weight k k :=
+  (1 - 2 * τ)⁻¹ • defect τ W M
+theorem smul_normalizedDefect {τ : ℝ} (hε : 1 - 2 * τ ≠ 0) (W : Weight k n) (M : Weight k k) :
+    (1 - 2 * τ) • normalizedDefect τ W M = defect τ W M := by
+  rw [normalizedDefect, smul_smul, mul_inv_cancel₀ hε, one_smul]
+theorem IsSolution.hasDerivWithinAt_normalizedDefect {τ : ℝ} (hτ : τ ≠ 0) (hε : 1 - 2 * τ ≠ 0)
+    {A : Weight n n} (hA : A.IsSymm) {W : ℝ → Weight k n} {M : ℝ → Weight k k}
+    (h : IsSolution τ A W M) {t : ℝ} (ht : 0 ≤ t) (i j : Fin k) :
+    HasDerivWithinAt (fun s => normalizedDefect τ (W s) (M s) i j)
+      (((4 : ℝ) • (M t * M t - normalizedDefect τ (W t) (M t))) i j) (Ici 0) t := by
+  let ε : ℝ := 1 - 2 * τ
+  have hScalar : ε⁻¹ * (4 * ε) = 4 := by field_simp [show ε ≠ 0 from hε]
+  have hRate : ε⁻¹ • ((-4 : ℝ) • defect τ (W t) (M t) + (4 * ε) • (M t * M t)) =
+      (4 : ℝ) • (M t * M t - normalizedDefect τ (W t) (M t)) := by
+    change _ = (4 : ℝ) • (M t * M t - ε⁻¹ • defect τ (W t) (M t))
+    rw [smul_add, smul_smul, smul_smul, hScalar, smul_sub, smul_smul]
+    module
+  rw [← hRate]
+  exact (h.hasDerivWithinAt_defect hτ hA ht i j).const_smul ε⁻¹
 end HebbianPCA
 end
 section
@@ -293,65 +397,29 @@ open Filter Set
 open scoped BigOperators Matrix Topology
 namespace HebbianPCA
 variable {k n : ℕ}
-noncomputable def originalTime (τ u : ℝ) : ℝ := τ * Real.log u
+noncomputable def originalTime (τ u : ℝ) : ℝ := τ * log u
 theorem originalTime_exp {τ : ℝ} (hτ : τ ≠ 0) (t : ℝ) :
-    originalTime τ (Real.exp (t / τ)) = t := by
+    originalTime τ (exp (t / τ)) = t := by
   rw [originalTime, Real.log_exp, mul_comm τ, div_mul_cancel₀ _ hτ]
 noncomputable def scaledInverse (τ : ℝ) (M : ℝ → Weight k k) (u : ℝ) : Weight k k :=
   u⁻¹ • (M (originalTime τ u))⁻¹
 noncomputable def weightedFilters (τ : ℝ) (C : Weight n n) (W : ℝ → Weight k n)
     (M : ℝ → Weight k k) (u : ℝ) : Weight k n :=
   filters (W (originalTime τ u)) (M (originalTime τ u)) * C
-private theorem hasDerivWithinAt_matrix_mul {a b c : ℕ}
-    {X : ℝ → Weight a b} {Y : ℝ → Weight b c} {X' : Weight a b} {Y' : Weight b c}
-    {s : Set ℝ} {t : ℝ}
-    (hX : ∀ i j, HasDerivWithinAt (fun u => X u i j) (X' i j) s t)
-    (hY : ∀ i j, HasDerivWithinAt (fun u => Y u i j) (Y' i j) s t)
-    (i : Fin a) (j : Fin c) :
-    HasDerivWithinAt (fun u => (X u * Y u) i j) ((X' * Y t + X t * Y') i j) s t := by
-  simp only [Matrix.mul_apply, Matrix.add_apply, ← Finset.sum_add_distrib]
-  exact HasDerivWithinAt.fun_sum (u := Finset.univ) fun l _ => (hX i l).fun_mul (hY l j)
-private theorem differentiableWithinAt_det {X : ℝ → Weight k k} {s : Set ℝ} {t : ℝ}
-    (hX : ∀ i j, DifferentiableWithinAt ℝ (fun u => X u i j) s t) :
-    DifferentiableWithinAt ℝ (fun u => (X u).det) s t := by
-  simp only [Matrix.det_apply']
-  refine DifferentiableWithinAt.fun_sum (u := Finset.univ) fun σ _ => ?_
-  exact (DifferentiableWithinAt.fun_finsetProd fun i _ => hX (σ i) i).const_mul _
-private theorem hasDerivWithinAt_matrix_inv {X : ℝ → Weight k k} {X' : Weight k k}
-    {s : Set ℝ} {t : ℝ} (ht : t ∈ s) (huniq : UniqueDiffWithinAt ℝ s t)
-    (hunit : ∀ u ∈ s, IsUnit (X u).det)
+open scoped Matrix.Norms.L2Operator in
+private theorem hasDerivWithinAt_matrix_inv {k : ℕ} {X : ℝ → Weight k k} {X' : Weight k k} {s : Set ℝ} {t : ℝ}
+    (hunit : IsUnit (X t).det)
     (hX : ∀ i j, HasDerivWithinAt (fun u => X u i j) (X' i j) s t)
     (i j : Fin k) : HasDerivWithinAt (fun u => (X u)⁻¹ i j)
       ((-(X t)⁻¹ * X' * (X t)⁻¹) i j) s t := by
-  have hdet := differentiableWithinAt_det fun i j => (hX i j).differentiableWithinAt
-  have hadj (a b : Fin k) : DifferentiableWithinAt ℝ (fun u => (X u).adjugate a b) s t := by
-    simp only [Matrix.adjugate_apply]
-    apply differentiableWithinAt_det
-    intro l m
-    simp only [Matrix.updateRow_apply]
-    split_ifs
-    · exact differentiableWithinAt_const _
-    · exact (hX l m).differentiableWithinAt
-  have hd (a b : Fin k) : DifferentiableWithinAt ℝ (fun u => (X u)⁻¹ a b) s t := by
-    simp only [Matrix.inv_def, Ring.inverse_eq_inv, Matrix.smul_apply, smul_eq_mul]
-    exact (hdet.inv (isUnit_iff_ne_zero.mp (hunit t ht))).mul (hadj a b)
-  let Y' : Weight k k := Matrix.of fun a b => derivWithin (fun u => (X u)⁻¹ a b) s t
-  have hY (a b : Fin k) : HasDerivWithinAt (fun u => (X u)⁻¹ a b) (Y' a b) s t :=
-    (hd a b).hasDerivWithinAt
-  have hzero : X' * (X t)⁻¹ + X t * Y' = 0 := by
-    ext a b
-    have hconst : HasDerivWithinAt (fun u => (X u * (X u)⁻¹) a b) 0 s t :=
-      (hasDerivWithinAt_const t s ((1 : Weight k k) a b)).congr_of_mem
-        (fun u hu => by rw [Matrix.mul_nonsing_inv _ (hunit u hu)]) ht
-    exact ((hasDerivWithinAt_matrix_mul hX hY a b).derivWithin huniq).symm.trans
-      (hconst.derivWithin huniq)
-  have hvalue : Y' = -(X t)⁻¹ * X' * (X t)⁻¹ := by
-    have hleft := congrArg (fun H : Weight k k => (X t)⁻¹ * H) hzero
-    simp only [Matrix.mul_add, Matrix.mul_zero, ← Matrix.mul_assoc,
-      Matrix.nonsing_inv_mul _ (hunit t ht), Matrix.one_mul] at hleft
-    simpa only [Matrix.neg_mul] using eq_neg_of_add_eq_zero_right hleft
-  rw [← hvalue]
-  exact hY i j
+  obtain ⟨M, hM⟩ := (Matrix.isUnit_iff_isUnit_det (X t)).mpr hunit
+  have hMd : HasDerivWithinAt X X' s t :=
+    hasDerivWithinAt_pi.mpr fun a => hasDerivWithinAt_pi.mpr (hX a)
+  have hd := (hasFDerivAt_ringInverse (𝕜 := ℝ) M).comp_hasDerivWithinAt_of_eq t hMd hM
+  have hInv : (↑M⁻¹ : Weight k k) = (X t)⁻¹ := by rw [← Ring.inverse_unit, nonsing_inv_eq_ringInverse, hM]
+  have hY : HasDerivWithinAt (fun u => (X u)⁻¹ : ℝ → Weight k k) (-(X t)⁻¹ * X' * (X t)⁻¹) s t := by
+    simpa [comp_def, nonsing_inv_eq_ringInverse, hInv] using hd
+  exact hasDerivWithinAt_pi.mp (hasDerivWithinAt_pi.mp hY i) j
 private theorem mapsTo_originalTime {τ : ℝ} (hτ : 0 ≤ τ) :
     MapsTo (originalTime τ) (Ici 1) (Ici 0) :=
   fun _ hu => mul_nonneg hτ (Real.log_nonneg hu)
@@ -381,10 +449,10 @@ theorem IsSolution.hasDerivWithinAt_compactification {τ : ℝ} (hτ : 0 < τ)
   have htime' : HasDerivWithinAt (originalTime τ) (τ * u⁻¹) (Ici 1) u :=
     ((Real.hasDerivAt_log hu0).const_mul τ).hasDerivWithinAt
   obtain ⟨hPos, hX', hL'⟩ := h (originalTime τ u) (htime hu)
-  have hNs : Nᵀ = N := (Matrix.isHermitian_iff_isSymm.mp hPos.inv.isHermitian).eq
+  have hNs : Nᵀ = N := (isHermitian_iff_isSymm.mp hPos.inv.isHermitian).eq
   have hP : N * X u * A * (X u)ᵀ * N = P := by
     rw [← hC]
-    simp only [P, G, F, Matrix.transpose_mul, hCs.eq, hNs, Matrix.mul_assoc]
+    simp only [P, G, F, transpose_mul, hCs.eq, hNs, Matrix.mul_assoc]
   have hX (i : Fin k) (j : Fin n) : HasDerivWithinAt (fun s => X s i j) (dX i j) (Ici 1) u := by
     have hd := (hX' i j).scomp u htime' htime
     change HasDerivWithinAt (fun s => X s i j)
@@ -399,58 +467,57 @@ theorem IsSolution.hasDerivWithinAt_compactification {τ : ℝ} (hτ : 0 < τ)
       rw [mul_comm τ, mul_assoc, mul_inv_cancel₀ hτ.ne', mul_one]
     simpa only [rhsM, dL, ← show N = (L u)⁻¹ from rfl, hP, smul_smul, hc] using hd
   have hN (i j : Fin k) : HasDerivWithinAt (fun s => (L s)⁻¹ i j) (dN i j) (Ici 1) u :=
-    hasDerivWithinAt_matrix_inv hu (uniqueDiffOn_Ici 1 u hu)
-      (fun s hs => (h (originalTime τ s) (htime hs)).1.det_pos.ne'.isUnit) hL i j
-  have hN_mul : N * L u = 1 := Matrix.nonsing_inv_mul _ hPos.det_pos.ne'.isUnit
+    hasDerivWithinAt_matrix_inv (X := L) hPos.det_pos.ne'.isUnit hL i j
+  have hN_mul : N * L u = 1 := nonsing_inv_mul _ hPos.det_pos.ne'.isUnit
   have hN_value : dN = (-u⁻¹) • (N * P * N - N) := by
-    simp only [dN, dL, Matrix.neg_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_sub,
+    simp only [dN, dL, Matrix.neg_mul, Matrix.mul_smul, smul_mul, Matrix.mul_sub,
       Matrix.sub_mul, hN_mul, Matrix.one_mul, neg_smul]
     module
   have hK_value : (-(u ^ 2)⁻¹) • N + u⁻¹ • dN = -(K * G * Gᵀ * K) := by
     rw [hN_value]
-    simp only [K, P, Matrix.smul_mul, Matrix.mul_smul, smul_sub, smul_smul,
+    simp only [K, P, smul_mul, Matrix.mul_smul, smul_sub, smul_smul,
       Matrix.mul_assoc, ← neg_smul, inv_pow, pow_two]
     module
   have hF_value : dN * X u + N * dX =
       (2 * τ) • (K * F * A) - K * P * F + ((1 - 2 * τ) * u⁻¹) • F := by
     rw [hN_value]
-    simp only [dX, K, F, Matrix.smul_mul, Matrix.mul_smul, Matrix.sub_mul, Matrix.mul_sub,
+    simp only [dX, K, F, smul_mul, Matrix.mul_smul, Matrix.sub_mul, Matrix.mul_sub,
       Matrix.mul_assoc, smul_smul, mul_assoc]
     module
   have hAC : A * C = C * A := by rw [← hC, Matrix.mul_assoc]
   have hG_value : (dN * X u + N * dX) * C =
       K * G * ((2 * τ) • A - Gᵀ * G) + ((1 - 2 * τ) * u⁻¹) • G := by
     rw [hF_value]
-    simp only [P, G, Matrix.add_mul, Matrix.sub_mul, Matrix.smul_mul, Matrix.mul_smul,
+    simp only [P, G, Matrix.add_mul, Matrix.sub_mul, smul_mul, Matrix.mul_smul,
       Matrix.mul_sub, Matrix.mul_assoc, hAC]
   constructor
   · intro i j
     change HasDerivWithinAt (fun s => (s⁻¹ • (L s)⁻¹ : Weight k k) i j)
       ((-(K * G * Gᵀ * K)) i j) (Ici 1) u
     rw [← hK_value]
-    simpa only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul] using
+    simpa using
       (hasDerivWithinAt_inv hu0 _).fun_mul (hN i j)
   · intro i j
     change HasDerivWithinAt (fun s => ((L s)⁻¹ * X s * C) i j)
       ((K * G * ((2 * τ) • A - Gᵀ * G) + ((1 - 2 * τ) * u⁻¹) • G) i j) (Ici 1) u
     rw [← hG_value]
-    simpa only [Matrix.mul_zero, add_zero] using
-      hasDerivWithinAt_matrix_mul (Y' := (0 : Weight n n)) (hasDerivWithinAt_matrix_mul hN hX)
+    simpa using
+      hasDerivWithinAt_matrix_mul_apply (Y' := (0 : Weight n n)) (hasDerivWithinAt_matrix_mul_apply hN hX)
         (fun i j => hasDerivWithinAt_const u (Ici 1) (C i j)) i j
 theorem hasDerivWithinAt_reciprocalTime {u : ℝ} (hu : 1 ≤ u) :
     HasDerivWithinAt (fun s : ℝ => s⁻¹) (-(u⁻¹) ^ 2) (Ici 1) u := by
-  simpa only [inv_pow] using hasDerivWithinAt_inv (lt_of_lt_of_le zero_lt_one hu).ne' (Ici 1)
+  simpa using hasDerivWithinAt_inv (lt_of_lt_of_le zero_lt_one hu).ne' (Ici 1)
 theorem covariance_sqrt_factor {A : Weight n n} (hA : A.PosSemidef) :
     hA.sqrt.IsSymm ∧ hA.sqrt * hA.sqrt = A := by
   refine ⟨?_, ?_⟩
-  · exact Matrix.isHermitian_iff_isSymm.mp hA.posSemidef_sqrt.isHermitian
+  · exact isHermitian_iff_isSymm.mp hA.posSemidef_sqrt.isHermitian
   · simpa only [pow_two] using hA.sq_sqrt
 theorem IsSolution.scaledInverse_isSymm {τ : ℝ} (hτ : 0 ≤ τ) {A : Weight n n}
     {W : ℝ → Weight k n} {M : ℝ → Weight k k} (h : IsSolution τ A W M)
     {u : ℝ} (hu : 1 ≤ u) : (scaledInverse τ M u).IsSymm := by
   have hM := (h (originalTime τ u) (mapsTo_originalTime hτ hu)).1
   have hInv : ((M (originalTime τ u))⁻¹).IsSymm :=
-    Matrix.isHermitian_iff_isSymm.mp hM.inv.isHermitian
+    isHermitian_iff_isSymm.mp hM.inv.isHermitian
   exact hInv.smul _
 theorem IsSolution.scaledInverse_posDef {τ : ℝ} (hτ : 0 ≤ τ) {A : Weight n n}
     {W : ℝ → Weight k n} {M : ℝ → Weight k k} (h : IsSolution τ A W M)
@@ -459,36 +526,36 @@ theorem IsSolution.scaledInverse_posDef {τ : ℝ} (hτ : 0 ≤ τ) {A : Weight 
   exact hM.inv.smul (inv_pos.mpr (lt_of_lt_of_le zero_lt_one hu))
 private theorem scaledInverse_gram {K : Weight k k} (hK : K.IsSymm) (G : Weight k n) :
     K * G * Gᵀ * K = (K * G) * (K * G)ᵀ := by
-  rw [Matrix.transpose_mul, hK.eq, Matrix.mul_assoc (K * G) Gᵀ K]
+  rw [transpose_mul, hK.eq, Matrix.mul_assoc (K * G) Gᵀ K]
 theorem scaledInverse_gram_posSemidef {K : Weight k k} (hK : K.IsSymm) (G : Weight k n) :
     (K * G * Gᵀ * K).PosSemidef := by
   rw [scaledInverse_gram hK G]
-  simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using
-    Matrix.posSemidef_self_mul_conjTranspose (K * G)
+  simpa using
+    posSemidef_self_mul_conjTranspose (K * G)
 theorem trace_scaledInverse_rhs {K : Weight k k} (hK : K.IsSymm) (G : Weight k n) :
-    Matrix.trace (-(K * G * Gᵀ * K)) = -∑ i, ∑ j, ((K * G) i j) ^ 2 := by
-  rw [Matrix.trace_neg, scaledInverse_gram hK G]
-  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Matrix.transpose_apply, pow_two]
+    trace (-(K * G * Gᵀ * K)) = -∑ i, ∑ j, ((K * G) i j) ^ 2 := by
+  rw [trace_neg, scaledInverse_gram hK G]
+  simp only [trace, diag_apply, mul_apply, transpose_apply, pow_two]
 theorem IsSolution.hasDerivWithinAt_trace_scaledInverse {τ : ℝ} (hτ : 0 < τ)
     {A C : Weight n n} (hC : C * C = A) (hCs : C.IsSymm)
     {W : ℝ → Weight k n} {M : ℝ → Weight k k} (h : IsSolution τ A W M)
     {u : ℝ} (hu : 1 ≤ u) :
     let K := scaledInverse τ M
     let G := weightedFilters τ C W M
-    HasDerivWithinAt (fun s => Matrix.trace (K s)) (-∑ i, ∑ j, ((K u * G u) i j) ^ 2)
+    HasDerivWithinAt (fun s => trace (K s)) (-∑ i, ∑ j, ((K u * G u) i j) ^ 2)
       (Ici 1) u := by
   dsimp only
   rw [← trace_scaledInverse_rhs (h.scaledInverse_isSymm hτ.le hu) (weightedFilters τ C W M u)]
-  simp only [Matrix.trace, Matrix.diag_apply]
-  exact HasDerivWithinAt.fun_sum (u := Finset.univ) fun i _ =>
+  simp only [trace, diag_apply]
+  exact fun_sum (u := Finset.univ) fun i _ =>
     (h.hasDerivWithinAt_compactification hτ hC hCs hu).1 i i
 private theorem hasDerivWithinAt_quadratic {K : ℝ → Weight k k} {J : Weight k k}
     {s : Set ℝ} {t : ℝ} (hK : ∀ i j, HasDerivWithinAt (fun u => K u i j) (J i j) s t)
     (v : Fin k → ℝ) :
     HasDerivWithinAt (fun u => dotProduct v (K u *ᵥ v)) (dotProduct v (J *ᵥ v)) s t := by
-  simp only [Matrix.mulVec, dotProduct]
-  exact HasDerivWithinAt.fun_sum (u := Finset.univ) fun i _ =>
-    (HasDerivWithinAt.fun_sum (u := Finset.univ) fun j _ => (hK i j).mul_const (v j)).const_mul (v i)
+  simp only [mulVec, dotProduct]
+  exact fun_sum (u := Finset.univ) fun i _ =>
+    (fun_sum (u := Finset.univ) fun j _ => (hK i j).mul_const (v j)).const_mul (v i)
 theorem IsSolution.scaledInverse_decreasing {τ : ℝ} (hτ : 0 < τ) {A : Weight n n}
     (hA : A.PosSemidef) {W : ℝ → Weight k n} {M : ℝ → Weight k k}
     (h : IsSolution τ A W M) {u₁ u₂ : ℝ} (h₁ : 1 ≤ u₁) (h₁₂ : u₁ ≤ u₂) :
@@ -497,30 +564,28 @@ theorem IsSolution.scaledInverse_decreasing {τ : ℝ} (hτ : 0 < τ) {A : Weigh
   let G := weightedFilters τ hA.sqrt W M
   obtain ⟨hCs, hC⟩ := covariance_sqrt_factor hA
   have hK (u : ℝ) (hu : 1 ≤ u) : (K u).IsSymm := h.scaledInverse_isSymm hτ.le hu
-  apply Matrix.PosSemidef.of_dotProduct_mulVec_nonneg
-    (Matrix.isHermitian_iff_isSymm.mpr ((hK u₁ h₁).sub (hK u₂ (h₁.trans h₁₂))))
+  apply PosSemidef.of_dotProduct_mulVec_nonneg
+    (isHermitian_iff_isSymm.mpr ((hK u₁ h₁).sub (hK u₂ (h₁.trans h₁₂))))
   intro v
   let f := fun u => dotProduct v (K u *ᵥ v)
   let f' := fun u => dotProduct v ((-(K u * G u * (G u)ᵀ * K u)) *ᵥ v)
   have hd (u : ℝ) (hu : u ∈ Ici (1 : ℝ)) : HasDerivWithinAt f (f' u) (Ici 1) u :=
     hasDerivWithinAt_quadratic (h.hasDerivWithinAt_compactification hτ hC hCs hu).1 v
   have hn (u : ℝ) (hu : u ∈ Ici (1 : ℝ)) : f' u ≤ 0 := by
-    simpa only [f', Matrix.neg_mulVec, dotProduct_neg, star_trivial] using
+    simpa [f', neg_mulVec, star_trivial] using
       neg_nonpos.mpr ((scaledInverse_gram_posSemidef (hK u hu) (G u)).dotProduct_mulVec_nonneg v)
   have ha : AntitoneOn f (Ici 1) := antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ici 1)
     (fun u hu => (hd u hu).continuousWithinAt)
     (fun u hu => (hd u (interior_subset hu)).mono interior_subset)
     (fun u hu => hn u (interior_subset hu))
-  simpa only [Matrix.sub_mulVec, dotProduct_sub, sub_nonneg, star_trivial, f, K] using
+  simpa [sub_mulVec, star_trivial, f, K] using
     ha h₁ (h₁.trans h₁₂) h₁₂
 private theorem entry_from_quadratic {K : Weight k k} (hK : K.IsSymm) (i j : Fin k) :
-    let e : Fin k → Fin k → ℝ := fun a => Pi.single a 1
+    let e : Fin k → Fin k → ℝ := fun a => single a 1
     let Q : (Fin k → ℝ) → ℝ := fun v => dotProduct v (K *ᵥ v)
     K i j = (Q (e i + e j) - Q (e i) - Q (e j)) / 2 := by
   have hji : K j i = K i j := congrArg (fun X : Weight k k => X i j) hK.eq
-  simp only [Matrix.mulVec_add, add_dotProduct, dotProduct_add, single_one_dotProduct,
-    Matrix.mulVec_single_one, Matrix.col_apply, hji]
-  ring
+  simp [Matrix.mulVec_add, single_one_dotProduct, mulVec_single_one, hji] <;> ring
 theorem IsSolution.scaledInverse_tendsto {τ : ℝ} (hτ : 0 < τ) {A : Weight n n}
     (hA : A.PosSemidef) {W : ℝ → Weight k n} {M : ℝ → Weight k k}
     (h : IsSolution τ A W M) :
@@ -531,7 +596,7 @@ theorem IsSolution.scaledInverse_tendsto {τ : ℝ} (hτ : 0 < τ) {A : Weight n
   let Q₁ (v : Fin k → ℝ) (u : ℝ) := Q v (max 1 u)
   let Qlimit (v : Fin k → ℝ) := ⨅ u : ℝ, Q₁ v u
   have hQ_le (v : Fin k → ℝ) {a b : ℝ} (ha : 1 ≤ a) (hab : a ≤ b) : Q v b ≤ Q v a := by
-    simpa only [Q, K, star_trivial, Matrix.sub_mulVec, dotProduct_sub, sub_nonneg] using
+    simpa [Q, K, star_trivial, sub_mulVec] using
       (h.scaledInverse_decreasing hτ hA ha hab).dotProduct_mulVec_nonneg v
   have hQ_nonneg (v : Fin k → ℝ) {u : ℝ} (hu : 1 ≤ u) : 0 ≤ Q v u := by
     simpa only [Q, K, star_trivial] using (h.scaledInverse_posDef hτ.le hu).posSemidef.dotProduct_mulVec_nonneg v
@@ -544,8 +609,8 @@ theorem IsSolution.scaledInverse_tendsto {τ : ℝ} (hτ : 0 < τ) {A : Weight n
       exact hQ_nonneg v (le_max_left 1 u)
     refine (tendsto_atTop_ciInf ha hb).congr' ?_
     exact (eventually_ge_atTop (1 : ℝ)).mono fun u hu => by simp only [Q₁, max_eq_right hu]
-  let e : Fin k → Fin k → ℝ := fun i => Pi.single i 1
-  let Klimit : Weight k k := Matrix.of fun i j =>
+  let e : Fin k → Fin k → ℝ := fun i => single i 1
+  let Klimit : Weight k k := of fun i j =>
     (Qlimit (e i + e j) - Qlimit (e i) - Qlimit (e j)) / 2
   have hentry (i j : Fin k) : Tendsto (fun u => K u i j) atTop (𝓝 (Klimit i j)) := by
     refine ((((hQ_limit (e i + e j)).sub (hQ_limit (e i))).sub (hQ_limit (e j))).div_const 2).congr' ?_
@@ -565,18 +630,18 @@ theorem IsSolution.scaledInverse_tendsto {τ : ℝ} (hτ : 0 < τ) {A : Weight n
       continuous_const.dotProduct (continuous_id.matrix_mulVec continuous_const)
     exact (hc.tendsto Klimit).comp hK_limit
   refine ⟨Klimit, ?_, hK_limit, ?_⟩
-  · apply Matrix.PosSemidef.of_dotProduct_mulVec_nonneg
-      (Matrix.isHermitian_iff_isSymm.mpr hKlimit_symm)
+  · apply PosSemidef.of_dotProduct_mulVec_nonneg
+      (isHermitian_iff_isSymm.mpr hKlimit_symm)
     intro v
     simpa only [star_trivial] using ge_of_tendsto (hquad_limit v)
       ((eventually_ge_atTop (1 : ℝ)).mono fun _ hu => hQ_nonneg v hu)
   · intro u hu
-    apply Matrix.PosSemidef.of_dotProduct_mulVec_nonneg
-      (Matrix.isHermitian_iff_isSymm.mpr ((h.scaledInverse_isSymm hτ.le hu).sub hKlimit_symm))
+    apply PosSemidef.of_dotProduct_mulVec_nonneg
+      (isHermitian_iff_isSymm.mpr ((h.scaledInverse_isSymm hτ.le hu).sub hKlimit_symm))
     intro v
     have hle := le_of_tendsto (hquad_limit v)
       ((eventually_ge_atTop u).mono fun _ hx => hQ_le v hu hx)
-    simpa only [star_trivial, Matrix.sub_mulVec, dotProduct_sub, sub_nonneg, K, Q] using hle
+    simpa [star_trivial, sub_mulVec, K, Q] using hle
 end HebbianPCA
 end
 section
@@ -595,14 +660,14 @@ theorem flow_pair_remainder {a b : ℝ} {f : E → E} (D : E →L[ℝ] E)
     (xs : ∀ t ∈ Ico a b, x t ∈ s) (ys : ∀ t ∈ Ico a b, y t ∈ s)
     (h₀ : z a = x a - y a) {t : ℝ} (ht : t ∈ Icc a b) :
     ‖x t - y t - z t‖ ≤ gronwallBound 0 ‖D‖
-      (ε * (‖x a - y a‖ * Real.exp (K * (b-a)))) (t-a) := by
+      (ε * (‖x a - y a‖ * exp (K * (b-a)))) (t-a) := by
   apply norm_le_gronwallBound_of_norm_deriv_right_le ((hx.sub hy).sub hz)
     (fun u hu => ((dx u hu).sub (dy u hu)).sub (dz u hu)) (by simp [h₀]) _ t ht
   intro u hu
   have h := dist_le_of_trajectories_ODE_of_mem (v := fun _ => f) (s := fun _ => s)
     (fun _ _ => hK) hx dx xs hy dy ys (le_refl _) u ⟨hu.1, hu.2.le⟩
   simp only [dist_eq_norm] at h
-  have he := Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left
+  have he := exp_le_exp.mpr (mul_le_mul_of_nonneg_left
     (sub_le_sub_right hu.2.le a) K.coe_nonneg)
   have hd := h.trans (mul_le_mul_of_nonneg_left he (norm_nonneg _))
   have hid : f (x u) - f (y u) - D (z u) =
@@ -626,7 +691,7 @@ theorem hasStrictFDerivAt_timeMap {a b : ℝ} (hab : a ≤ b) {p : E} {f : E →
       HasDerivWithinAt (fun u => L u v) (D (L t v)) (Ici t) t) :
     HasStrictFDerivAt (fun v => X v b) (L b) p := by
   obtain ⟨K,S,hS,hK⟩ := hf.exists_lipschitzOnWith
-  let H := gronwallBound 0 ‖D‖ (Real.exp (K * (b-a))) (b-a)
+  let H := gronwallBound 0 ‖D‖ (exp (K * (b-a))) (b-a)
   rw [hasStrictFDerivAt_iff_isLittleO, isLittleO_iff]
   intro c hcpos
   let ε := c / (|H| + 1)
@@ -645,7 +710,7 @@ theorem hasStrictFDerivAt_timeMap {a b : ℝ} (hab : a ≤ b) {p : E} {f : E →
   rw [h₀, h₀] at h
   apply h.trans
   have hscale : gronwallBound 0 ‖D‖
-      (ε * (‖x-y‖ * Real.exp (K * (b-a)))) (b-a) = ε * H * ‖x-y‖ := by
+      (ε * (‖x-y‖ * exp (K * (b-a)))) (b-a) = ε * H * ‖x-y‖ := by
     dsimp [H,gronwallBound]
     split <;> ring
   rw [hscale]
@@ -690,7 +755,7 @@ noncomputable def extendedField (q : ℝ) (A : Weight n n) (x : ExtendedCoordina
     fun ij => (-(K * G * Gᵀ * K)) ij.1.1 ij.1.2), -(x.2 * x.2))
 private theorem smooth_sym_entry (i j : Fin k) :
     ContDiff ℝ 1 (fun x : ExtendedCoordinates k n => symOf x.1.2 i j) := by
-  by_cases h : i ≤ j <;> simp only [symOf, Matrix.of_apply, h, dite_true, dite_false] <;>
+  by_cases h : i ≤ j <;> simp only [symOf, of_apply, h, dite_true, dite_false] <;>
     exact (contDiff_apply ℝ ℝ _).comp (contDiff_snd.comp contDiff_fst)
 noncomputable def extendedTrajectory (τ : ℝ) (C : Weight n n) (W : ℝ → Weight k n)
     (M : ℝ → Weight k k) (u : ℝ) : ExtendedCoordinates k n :=
@@ -704,8 +769,8 @@ theorem IsSolution.solves_extendedField {τ : ℝ} (hτ : 0 < τ) {A C : Weight 
   have hsym := symOf_restrict_upper (h.scaledInverse_isSymm hτ.le hu)
   unfold extendedTrajectory extendedField
   simp only [hsym]
-  apply HasDerivWithinAt.prodMk
-  · apply HasDerivWithinAt.prodMk
+  apply prodMk
+  · apply prodMk
     · exact hasDerivWithinAt_pi.mpr fun i => hasDerivWithinAt_pi.mpr fun j => dG i j
     · exact hasDerivWithinAt_pi.mpr fun ij => dK ij.1.1 ij.1.2
   · simpa only [sq] using hasDerivWithinAt_reciprocalTime hu
@@ -717,7 +782,7 @@ theorem contDiff_extendedField (q : ℝ) (A : Weight n n) :
   apply ContDiff.prodMk
   · apply ContDiff.prodMk
     · refine contDiff_pi.mpr fun i => contDiff_pi.mpr fun j => ?_
-      simp only [Matrix.add_apply, Matrix.mul_apply, Matrix.transpose_apply, Matrix.smul_apply,
+      simp only [Matrix.add_apply, mul_apply, transpose_apply, Matrix.smul_apply,
         smul_eq_mul, Matrix.sub_apply]
       apply ContDiff.add
       · apply ContDiff.sum
@@ -727,14 +792,14 @@ theorem contDiff_extendedField (q : ℝ) (A : Weight n n) :
         · exact contDiff_const.sub (ContDiff.sum (s := Finset.univ) fun m _ => (hG m l).mul (hG m j))
       · exact (contDiff_const.mul contDiff_snd).mul (hG i j)
     · refine contDiff_pi.mpr fun ij => ?_
-      simp only [Matrix.neg_apply, Matrix.mul_apply, Matrix.transpose_apply]
+      simp only [Matrix.neg_apply, mul_apply, transpose_apply]
       exact (ContDiff.sum (s := Finset.univ) fun l _ => (ContDiff.sum (s := Finset.univ) fun m _ =>
         (ContDiff.sum (s := Finset.univ) fun j _ => (smooth_sym_entry ij.1.1 j).mul (hG j m)).mul
           (hG l m)).mul (smooth_sym_entry l ij.1.2)).neg
   · exact (contDiff_snd.mul contDiff_snd).neg
 theorem extendedField_eq_zero_on_boundary (q : ℝ) (A : Weight n n)
     (p : ExtendedCoordinates k n) (hμ : p.2 = 0)
-    (hKG : symOf p.1.2 * Matrix.of p.1.1 = 0) : extendedField q A p = 0 := by
+    (hKG : symOf p.1.2 * of p.1.1 = 0) : extendedField q A p = 0 := by
   let G : Weight k n := p.1.1
   change symOf p.1.2 * G = 0 at hKG
   unfold extendedField
@@ -760,42 +825,42 @@ theorem boundary_block_diagonal_coordinates {K : Weight k k} {H : Weight n n}
   let Q : Weight n n := hH.eigenvectorUnitary
   have frame {m : ℕ} {B : Weight m m} (hB : B.IsHermitian) :
       let U : Weight m m := hB.eigenvectorUnitary
-      Uᵀ * U = 1 ∧ U * Uᵀ = 1 ∧ B = U * Matrix.diagonal hB.eigenvalues * Uᵀ := by
-    simp only [← Matrix.conjTranspose_eq_transpose_of_trivial, ← Matrix.star_eq_conjTranspose]
-    exact ⟨Unitary.coe_star_mul_self _,Unitary.coe_mul_star_self _,
-      by simpa only [Unitary.conjStarAlgAut_apply, RCLike.ofReal_real_eq_id,Function.id_comp] using hB.spectral_theorem⟩
+      Uᵀ * U = 1 ∧ U * Uᵀ = 1 ∧ B = U * diagonal hB.eigenvalues * Uᵀ := by
+    simp only [← conjTranspose_eq_transpose_of_trivial, ← star_eq_conjTranspose]
+    exact ⟨coe_star_mul_self _,coe_mul_star_self _,
+      by simpa using hB.spectral_theorem⟩
   obtain ⟨hP,hPt,hPK⟩ := frame hK
   obtain ⟨hQ,hQt,hQH⟩ := frame hH
   change Pᵀ * P = 1 at hP
   change Qᵀ * Q = 1 at hQ
-  have hL : Pᵀ * K = Matrix.diagonal hK.eigenvalues * Pᵀ := by
-    calc Pᵀ * K = Pᵀ * (P * Matrix.diagonal hK.eigenvalues * Pᵀ) :=
+  have hL : Pᵀ * K = diagonal hK.eigenvalues * Pᵀ := by
+    calc Pᵀ * K = Pᵀ * (P * diagonal hK.eigenvalues * Pᵀ) :=
            congrArg (Pᵀ * ·) hPK
          _ = _ := by simp only [← Matrix.mul_assoc,hP,Matrix.one_mul]
-  have hR : H * Q = Q * Matrix.diagonal hH.eigenvalues := by
-    calc H * Q = (Q * Matrix.diagonal hH.eigenvalues * Qᵀ) * Q :=
+  have hR : H * Q = Q * diagonal hH.eigenvalues := by
+    calc H * Q = (Q * diagonal hH.eigenvalues * Qᵀ) * Q :=
            congrArg (· * Q) hQH
          _ = _ := by simp only [Matrix.mul_assoc,hQ,Matrix.mul_one]
   refine ⟨P,Q,hP,hPt,hQ,hQt,?_⟩
   intro Y i j
   have hid : Pᵀ * (K * Y * H) * Q =
-      Matrix.diagonal hK.eigenvalues * (Pᵀ * Y * Q) * Matrix.diagonal hH.eigenvalues := by
+      diagonal hK.eigenvalues * (Pᵀ * Y * Q) * diagonal hH.eigenvalues := by
     calc Pᵀ * (K * Y * H) * Q = (Pᵀ * K) * Y * (H * Q) := by simp only [Matrix.mul_assoc]
          _ = _ := by rw [hL,hR]; simp only [Matrix.mul_assoc]
-  rw [hid,Matrix.mul_diagonal,Matrix.diagonal_mul]
+  rw [hid,mul_diagonal,diagonal_mul]
   ring
 theorem boundaryField_fderiv_apply (q : ℝ) (A : Weight n n) (p v : ExtendedCoordinates k n)
-    (hμ : p.2 = 0) (hKG : symOf p.1.2 * Matrix.of p.1.1 = 0) :
+    (hμ : p.2 = 0) (hKG : symOf p.1.2 * of p.1.1 = 0) :
     let K := symOf p.1.2
-    let G := Matrix.of p.1.1
-    let Y := Matrix.of v.1.1
+    let G := of p.1.1
+    let Y := of v.1.1
     fderiv ℝ (extendedField q A) p v =
       (((symOf v.1.2 * G + K * Y) * (q • A - Gᵀ * G) + ((1-q)*v.2) • G,0),0) := by
   let X (s : ℝ) := p + s • v
   let B (s : ℝ) : Weight k k := symOf (X s).1.2
-  let F (s : ℝ) : Weight k n := Matrix.of (X s).1.1
+  let F (s : ℝ) : Weight k n := of (X s).1.1
   let Z := symOf v.1.2
-  let Y := Matrix.of v.1.1
+  let Y := of v.1.1
   have hx : X 0 = p := by simp [X]
   have dx : HasDerivAt X v 0 := by simpa [X] using
     (((hasDerivAt_id (0:ℝ)).smul_const v).const_add p)
@@ -804,19 +869,19 @@ theorem boundaryField_fderiv_apply (q : ℝ) (A : Weight n n) (p v : ExtendedCoo
   have dB (i j : Fin k) : HasDerivAt (fun s => B s i j) (Z i j) 0 := by
     have h (a : UpperTriangular k) : HasDerivAt (fun s => (X s).1.2 a) (v.1.2 a) 0 := by
       simpa [X] using ((hasDerivAt_mul_const (x := (0:ℝ)) (v.1.2 a)).const_add (p.1.2 a))
-    by_cases hij : i ≤ j <;> simp only [B,Z,symOf,Matrix.of_apply,hij,dite_true,dite_false] <;> apply h
+    by_cases hij : i ≤ j <;> simp only [B,Z,symOf,of_apply,hij,dite_true,dite_false] <;> apply h
   have dF (i j) : HasDerivAt (fun s => F s i j) (Y i j) 0 := by
     simpa [X,F,Y] using ((hasDerivAt_mul_const (x := (0:ℝ)) (v.1.1 i j)).const_add (p.1.1 i j))
   have hz : B 0 * F 0 = 0 := by simpa only [B,F,hx] using hKG
   have hzt : (F 0)ᵀ * B 0 = 0 := by
-    simpa only [Matrix.transpose_mul,(symOf_isSymm (X 0).1.2).eq, Matrix.transpose_zero,B] using
-      congrArg Matrix.transpose hz
+    simpa [(symOf_isSymm (X 0).1.2).eq, B] using
+      congrArg transpose hz
   have dBF := hasDerivAt_mul_apply dB dF
   have dFTB := hasDerivAt_mul_apply (X := fun s => (F s)ᵀ) (X' := Yᵀ) (fun i j => dF j i) dB
   have dGram := hasDerivAt_mul_apply (X := fun s => (F s)ᵀ) (X' := Yᵀ) (fun i j => dF j i) dF
   have dH (i j) : HasDerivAt (fun s => (q • A - (F s)ᵀ * F s) i j)
       ((-(Yᵀ * F 0 + (F 0)ᵀ * Y)) i j) 0 := by
-    simpa only [Matrix.sub_apply, Matrix.neg_apply,zero_sub] using
+    simpa using
       (hasDerivAt_const (0:ℝ) ((q • A) i j)).fun_sub (dGram i j)
   have dm0 : (X 0).2 = 0 := hx ▸ hμ
   have dg (i j) := (hasDerivAt_mul_apply dBF dH i j).fun_add
@@ -839,62 +904,35 @@ theorem boundaryField_fderiv_apply (q : ℝ) (A : Weight n n) (p v : ExtendedCoo
       intro ij
       convert! dk ij.1.1 ij.1.2 using 1 <;> simp only [hz,hzt,Matrix.zero_mul,Matrix.mul_zero,add_zero,Matrix.zero_apply,neg_zero,
         ← Matrix.mul_assoc,Matrix.neg_apply,extendedField,Function.comp_apply,B,F] <;> rfl
-  · simpa only [dm0,mul_zero,zero_mul,add_zero,neg_zero,extendedField,Function.comp_apply] using dd
+  · simpa [dm0, mul_zero, zero_mul, extendedField] using dd
 section Triangular
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 private theorem exp_orbit_derivative (D : E →L[ℝ] E) (v : E) (t : ℝ) :
     HasDerivAt (fun s : ℝ => NormedSpace.exp (s • D) v)
       (D (NormedSpace.exp (t • D) v)) t := by
   simpa using (hasDerivAt_exp_smul_const' D t).clm_apply (hasDerivAt_const t v)
-theorem eigenfunctional_exp_apply (D : E →L[ℝ] E) (l : E →L[ℝ] ℝ) (a : ℝ)
-    (h : ∀ v, l (D v) = a * l v) (v : E) (t : ℝ) :
-    l (NormedSpace.exp (t • D) v) = Real.exp (t*a) * l v := by
+theorem eigenfunctional_exp_along (D : E →L[ℝ] E) (l : E →L[ℝ] ℝ) (a : ℝ)
+    (v : E) (t : ℝ)
+    (h : ∀ s : ℝ, l (D (NormedSpace.exp (s • D) v)) = a * l (NormedSpace.exp (s • D) v)) :
+    l (NormedSpace.exp (t • D) v) = exp (t*a) * l v := by
   let y (s : ℝ) := l (NormedSpace.exp (s • D) v)
   have dy (s : ℝ) : HasDerivAt y (a * y s) s := by
     change HasDerivAt (⇑l ∘ fun u => NormedSpace.exp (u • D) v)
       (a * l (NormedSpace.exp (s • D) v)) s
-    rw [← h]
+    rw [← h s]
     exact l.hasFDerivAt.comp_hasDerivAt s (exp_orbit_derivative D v s)
-  have de (s : ℝ) : HasDerivAt (fun u : ℝ => Real.exp (-(u*a)))
-      (Real.exp (-(s*a)) * -a) s := by
+  have de (s : ℝ) : HasDerivAt (fun u : ℝ => exp (-(u*a)))
+      (exp (-(s*a)) * -a) s := by
     simpa using ((hasDerivAt_mul_const (x := s) a).neg.exp)
-  have dz (s : ℝ) : HasDerivAt (fun u : ℝ => Real.exp (-(u*a)) * y u) 0 s := by
-    have hr : Real.exp (-(s*a)) * -a * y s + Real.exp (-(s*a)) * (a * y s) = 0 := by ring
+  have dz (s : ℝ) : HasDerivAt (fun u : ℝ => exp (-(u*a)) * y u) 0 s := by
+    have hr : exp (-(s*a)) * -a * y s + exp (-(s*a)) * (a * y s) = 0 := by ring
     simpa only [hr] using (de s).fun_mul (dy s)
   have eq := is_const_of_deriv_eq_zero (fun s => (dz s).differentiableAt) (fun s => (dz s).deriv) t 0
-  simp only [zero_mul,neg_zero,Real.exp_zero,one_mul,y,zero_smul,NormedSpace.exp_zero,
-    ContinuousLinearMap.one_apply,Real.exp_neg] at eq
-  calc _ = Real.exp (t*a) * ((Real.exp (t*a))⁻¹ *
+  simp only [zero_mul,neg_zero,exp_zero,one_mul,y,zero_smul,NormedSpace.exp_zero,
+    ContinuousLinearMap.one_apply,exp_neg] at eq
+  calc _ = exp (t*a) * ((exp (t*a))⁻¹ *
         l (NormedSpace.exp (t • D) v)) := by rw [← mul_assoc,mul_inv_cancel₀ (Real.exp_ne_zero _),one_mul]
        _ = _ := by rw [eq]
-theorem triangular_exp_coordinate (D : E →L[ℝ] E) (l b : E →L[ℝ] ℝ) (a : ℝ)
-    (hl : ∀ v, l (D v) = a * l v + b v) (hb : ∀ v, b (D v) = 0) (v : E) (t : ℝ) :
-    l (NormedSpace.exp (t • D) v) = Real.exp (t*a) * l v +
-      (if a = 0 then t else (Real.exp (t*a)-1)/a) * b v := by
-  have bfix (s : ℝ) : b (NormedSpace.exp (s • D) v) = b v := by
-    simpa using eigenfunctional_exp_apply D b 0 (by simpa using hb) v s
-  by_cases ha : a = 0
-  · subst a
-    simp only [mul_zero,Real.exp_zero,one_mul,if_true]
-    let y (s : ℝ) := l (NormedSpace.exp (s • D) v)
-    have dy (s : ℝ) : HasDerivAt y (b v) s := by
-      change HasDerivAt (⇑l ∘ fun u => NormedSpace.exp (u • D) v) (b v) s
-      simpa only [hl,zero_mul,zero_add,bfix] using l.hasFDerivAt.comp_hasDerivAt s (exp_orbit_derivative D v s)
-    have dz (s : ℝ) : HasDerivAt (fun u : ℝ => y u - u * b v) 0 s := by
-      simpa using (dy s).fun_sub (hasDerivAt_mul_const (x := s) (b v))
-    have eq := is_const_of_deriv_eq_zero (fun s => (dz s).differentiableAt) (fun s => (dz s).deriv) t 0
-    simpa only [sub_eq_iff_eq_add,zero_mul,sub_zero,y,zero_smul,NormedSpace.exp_zero,
-      ContinuousLinearMap.one_apply] using eq
-  · simp only [ha,if_false]
-    let z := l + a⁻¹ • b
-    have hz (w : E) : z (D w) = a * z w := by
-      simp only [z,ContinuousLinearMap.add_apply,ContinuousLinearMap.smul_apply,smul_eq_mul,hl,hb]
-      field_simp
-      ring
-    have eq := eigenfunctional_exp_apply D z a hz v t
-    simp only [z,ContinuousLinearMap.add_apply,ContinuousLinearMap.smul_apply,smul_eq_mul,bfix] at eq
-    rw [div_eq_mul_inv]
-    linarith only [eq]
 end Triangular
 end HebbianPCA
 end
@@ -928,7 +966,7 @@ theorem triangular_timeMap_cone (L : ((C × S) × U) →L[ℝ] ((C × S) × U)) 
   have hsu := (norm_snd_le (c,s)).trans hcone
   let w : (C × S) × U := ((r • c,0),0)
   have hw : ‖w‖ = r * ‖c‖ := by
-    simp [w,Prod.norm_def,norm_smul,Real.norm_eq_abs,abs_of_pos hr,mul_nonneg hr.le (norm_nonneg c)]
+    simp [w,Prod.norm_def,norm_smul,norm_eq_abs,abs_of_pos hr,mul_nonneg hr.le (norm_nonneg c)]
   have herr : ‖L w‖ ≤ ε * ‖u‖ := calc
     _ ≤ ‖L‖ * ‖w‖ := L.le_opNorm w
     _ = (‖L‖ * r) * ‖c‖ := by rw [hw,mul_assoc]
@@ -977,11 +1015,10 @@ private theorem diagonal_on_kernel_exp {E : Type*} [NormedAddCommGroup E] [Norme
     [CompleteSpace E] (D : E →L[ℝ] E) (P : E →L[ℝ] C) (hP : ∀ w, P (D w) = 0)
     (l : E →L[ℝ] ℝ) (a : ℝ) (h : ∀ w, P w = 0 → l (D w) = a * l w)
     (w : E) (hw : P w = 0) (t : ℝ) :
-    l (NormedSpace.exp (t • D) w) = Real.exp (t*a) * l w := by
-  let b := l.comp D - a • l
-  have hb (v : E) (hv : P v = 0) : b v = 0 := by simp [b,h v hv]
-  have eq := triangular_exp_coordinate D l b a (fun v => by simp [b]) (fun v => hb _ (hP v)) w t
-  simpa only [hb w hw,mul_zero,add_zero] using eq
+    l (NormedSpace.exp (t • D) w) = exp (t*a) * l w := by
+  apply eigenfunctional_exp_along D l a w t
+  intro s
+  exact h _ ((fixed_projection_exp D P hP w s).trans hw)
 theorem cone_of_diagonal_generator {I J : Type*} [Fintype I] [Fintype J] [Nonempty J]
     (D : ((C × (I → ℝ)) × (J → ℝ)) →L[ℝ] ((C × (I → ℝ)) × (J → ℝ)))
     (a : I → ℝ) (b : J → ℝ) (ha : ∀ i, a i ≤ 0) (hb : ∀ j, 0 < b j)
@@ -993,33 +1030,33 @@ theorem cone_of_diagonal_generator {I J : Type*} [Fintype I] [Fintype J] [Nonemp
       ∃ d h : ℝ, d < h ∧ 1 < h ∧ ∀ v : (C × (I → ℝ)) × (J → ℝ), ‖v.1‖ ≤ ‖v.2‖ →
         ‖(e (L (e.symm v))).1‖ ≤ d * ‖v.2‖ ∧ h * ‖v.2‖ ≤ ‖(e (L (e.symm v))).2‖ := by
   classical
-  let P := (ContinuousLinearMap.fst ℝ C (I → ℝ)).comp (ContinuousLinearMap.fst ℝ (C × (I → ℝ)) (J → ℝ))
-  obtain ⟨j₀,_,hmin⟩ := Finset.exists_min_image Finset.univ b Finset.univ_nonempty
-  let r := Real.exp (t*b j₀)
+  let P := (fst ℝ C (I → ℝ)).comp (fst ℝ (C × (I → ℝ)) (J → ℝ))
+  obtain ⟨j₀,_,hmin⟩ := exists_min_image Finset.univ b Finset.univ_nonempty
+  let r := exp (t*b j₀)
   have hr : 1 < r := Real.one_lt_exp_iff.mpr (mul_pos ht (hb _))
   apply triangular_timeMap_cone _ hr (fun w => fixed_projection_exp D P hc w t)
   · intro s u
     refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).mpr fun i => ?_
     let l := (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : I => ℝ) i).comp
-      ((ContinuousLinearMap.snd ℝ C (I → ℝ)).comp (ContinuousLinearMap.fst ℝ _ (J → ℝ)))
+      ((snd ℝ C (I → ℝ)).comp (fst ℝ _ (J → ℝ)))
     have eq := diagonal_on_kernel_exp D P hc l (a i) (fun w hw => hs w hw i) ((0,s),u) rfl t
-    change (NormedSpace.exp (t • D) ((0,s),u)).1.2 i = Real.exp (t*a i) * s i at eq
-    rw [eq,norm_mul,Real.norm_of_nonneg (Real.exp_pos _).le]
-    exact (mul_le_of_le_one_left (norm_nonneg _) (Real.exp_le_one_iff.mpr
+    change (NormedSpace.exp (t • D) ((0,s),u)).1.2 i = exp (t*a i) * s i at eq
+    rw [eq,norm_mul,norm_of_nonneg (exp_pos _).le]
+    exact (mul_le_of_le_one_left (norm_nonneg _) (exp_le_one_iff.mpr
       (mul_nonpos_of_nonneg_of_nonpos ht.le (ha i)))).trans (norm_le_pi_norm s i)
   · intro s u
     rw [← norm_smul_of_nonneg (le_trans zero_le_one hr.le) u]
     apply (pi_norm_le_iff_of_nonneg (norm_nonneg _)).mpr
     intro j
     let l := (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : J => ℝ) j).comp
-      (ContinuousLinearMap.snd ℝ (C × (I → ℝ)) (J → ℝ))
+      (snd ℝ (C × (I → ℝ)) (J → ℝ))
     have eq := diagonal_on_kernel_exp D P hc l (b j) (fun w hw => hu w hw j) ((0,s),u) rfl t
-    change (NormedSpace.exp (t • D) ((0,s),u)).2 j = Real.exp (t*b j) * u j at eq
+    change (NormedSpace.exp (t • D) ((0,s),u)).2 j = exp (t*b j) * u j at eq
     apply le_trans _ (norm_le_pi_norm _ j)
     rw [eq]
     change ‖r * u j‖ ≤ _
-    rw [norm_mul,norm_mul,Real.norm_of_nonneg (Real.exp_pos _).le,Real.norm_of_nonneg (Real.exp_pos _).le]
-    exact mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left
+    rw [norm_mul,norm_mul,norm_of_nonneg (exp_pos _).le,norm_of_nonneg (exp_pos _).le]
+    exact mul_le_mul_of_nonneg_right (exp_le_exp.mpr (mul_le_mul_of_nonneg_left
       (hmin _ (Finset.mem_univ _)) ht.le)) (norm_nonneg _)
 end HebbianPCA
 end
@@ -1030,26 +1067,26 @@ variable {k n : ℕ}
 private noncomputable def frameEquiv (P : Weight k k) (Q : Weight n n)
     (hP : Pᵀ * P = 1) (hPt : P * Pᵀ = 1) (hQ : Qᵀ * Q = 1) (hQt : Q * Qᵀ = 1) :
     (Fin k → Fin n → ℝ) ≃ₗ[ℝ] (Fin k × Fin n → ℝ) where
-  toFun y i := (Pᵀ * Matrix.of y * Q) i.1 i.2
-  invFun y := P * Matrix.of (fun i j => y (i,j)) * Qᵀ
+  toFun y i := (Pᵀ * of y * Q) i.1 i.2
+  invFun y := P * of (fun i j => y (i,j)) * Qᵀ
   left_inv y := by
-    change P * (Pᵀ * Matrix.of y * Q) * Qᵀ = Matrix.of y
-    calc _ = (P * Pᵀ) * Matrix.of y * (Q * Qᵀ) := by simp only [Matrix.mul_assoc]
+    change P * (Pᵀ * of y * Q) * Qᵀ = of y
+    calc _ = (P * Pᵀ) * of y * (Q * Qᵀ) := by simp only [Matrix.mul_assoc]
          _ = _ := by rw [hPt,hQt,Matrix.one_mul,Matrix.mul_one]
   right_inv y := by
     funext ⟨i,j⟩
-    let Y : Weight k n := Matrix.of fun i j => y (i,j)
+    let Y : Weight k n := of fun i j => y (i,j)
     change (Pᵀ * (P * Y * Qᵀ) * Q) i j = Y i j
     have h : Pᵀ * (P * Y * Qᵀ) * Q = (Pᵀ * P) * Y * (Qᵀ * Q) := by simp only [Matrix.mul_assoc]
     rw [h,hP,hQ,Matrix.one_mul,Matrix.mul_one]
   map_add' u v := by
     funext i
-    change (Pᵀ * (Matrix.of u + Matrix.of v) * Q) i.1 i.2 = _
+    change (Pᵀ * (of u + of v) * Q) i.1 i.2 = _
     simp only [Matrix.mul_add,Matrix.add_mul,Matrix.add_apply,Pi.add_apply]
   map_smul' c v := by
     funext i
-    change (Pᵀ * (c • Matrix.of v) * Q) i.1 i.2 = _
-    simp only [Matrix.mul_smul,Matrix.smul_mul,Matrix.smul_apply,Pi.smul_apply,RingHom.id_apply]
+    change (Pᵀ * (c • of v) * Q) i.1 i.2 = _
+    simp only [Matrix.mul_smul,smul_mul,Matrix.smul_apply,Pi.smul_apply,RingHom.id_apply]
 private noncomputable def splitRates {I : Type*} (a : I → ℝ) :
     (I → ℝ) ≃ₗ[ℝ] (({i // a i ≤ 0} → ℝ) × ({i // ¬ a i ≤ 0} → ℝ)) :=
   { Equiv.piEquivPiSubtypeProd (fun i => a i ≤ 0) (fun _ => ℝ) with
@@ -1089,12 +1126,11 @@ theorem exp_conjugate_apply {E F : Type*} [NormedAddCommGroup E] [NormedSpace �
   have h₂ := e.toContinuousLinearMap.hasSum ((ContinuousLinearMap.apply ℝ E (e.symm v)).hasSum
     (NormedSpace.exp_series_hasSum_exp' (𝕂 := ℝ) (t • D)))
   apply HasSum.unique h₁
-  simpa only [ContinuousLinearMap.apply_apply,ContinuousLinearMap.smul_apply,hpow,
-    map_smul,ContinuousLinearEquiv.coe_coe] using h₂
+  simpa [ContinuousLinearMap.smul_apply, hpow] using h₂
 theorem boundary_linear_cone {q t : ℝ} (hkn : k < n) (hq : 0 < q) (ht : 0 < t)
     {A : Weight n n} (hA : A.PosDef) (p : ExtendedCoordinates k n) (hμ : p.2 = 0)
     (hK : (symOf p.1.2).PosSemidef) (hne : symOf p.1.2 ≠ 0)
-    (hKG : symOf p.1.2 * Matrix.of p.1.1 = 0) :
+    (hKG : symOf p.1.2 * of p.1.1 = 0) :
     let D := fderiv ℝ (extendedField q A) p
     ∃ a : Fin k × Fin n → ℝ, Nonempty {i // ¬ a i ≤ 0} ∧
       ∃ e : ExtendedCoordinates k n ≃L[ℝ]
@@ -1103,23 +1139,23 @@ theorem boundary_linear_cone {q t : ℝ} (hkn : k < n) (hq : 0 < q) (ht : 0 < t)
         ‖(e (NormedSpace.exp (t • D) (e.symm v))).1‖ ≤ d * ‖v.2‖ ∧
         h * ‖v.2‖ ≤ ‖(e (NormedSpace.exp (t • D) (e.symm v))).2‖ := by
   classical
-  let G := Matrix.of p.1.1
+  let G := of p.1.1
   let K := symOf p.1.2
   let H := q • A - Gᵀ * G
   have hH : H.IsHermitian := by
     change Hᴴ = H
     simp [H, Matrix.conjTranspose_smul, Matrix.conjTranspose_mul, hA.isHermitian.eq,
-      Matrix.conjTranspose_eq_transpose_of_trivial,show Aᵀ = A by simpa using hA.isHermitian.eq]
+      conjTranspose_eq_transpose_of_trivial,show Aᵀ = A by simpa using hA.isHermitian.eq]
   obtain ⟨P,Q,hP,hPt,hQ,hQt,hdiag⟩ := boundary_block_diagonal_coordinates hK.isHermitian hH
   let a (i : Fin k × Fin n) := hK.isHermitian.eigenvalues i.1 * hH.eigenvalues i.2
   obtain ⟨Δ,c,hc,hΔ,heig⟩ := exists_positive_eigenmatrix_of_boundary_block hkn hA hq G hK hne
   let fr := frameEquiv P Q hP hPt hQ hQt
   have hfr : fr Δ ≠ 0 := fun hz => hΔ (fr.injective (hz.trans fr.map_zero.symm))
-  obtain ⟨ij,hij⟩ := Function.ne_iff.mp hfr
+  obtain ⟨ij,hij⟩ := ne_iff.mp hfr
   have hi := hdiag Δ ij.1 ij.2
   change (Pᵀ * (K * Δ * H) * Q) ij.1 ij.2 = a ij * fr Δ ij at hi
   change K * Δ * H = c • Δ at heig
-  rw [heig,Matrix.mul_smul,Matrix.smul_mul] at hi
+  rw [heig,Matrix.mul_smul,smul_mul] at hi
   change c * fr Δ ij = a ij * fr Δ ij at hi
   have heqa := mul_right_cancel₀ hij hi
   haveI : Nonempty {i // ¬ a i ≤ 0} := ⟨ij,not_le.mpr (heqa ▸ hc)⟩
@@ -1142,7 +1178,7 @@ theorem boundary_linear_cone {q t : ℝ} (hkn : k < n) (hq : 0 < q) (ht : 0 < t)
     have hz : symOf (0 : UpperTriangular k → ℝ) = 0 := by ext i j; simp [symOf]
     rw [show D (e.symm w) = _ from boundaryField_fderiv_apply q A p (e.symm w) hμ hKG]
     simp only [h₁,h₂,hz,Matrix.zero_mul,zero_add,mul_zero,zero_smul,add_zero]
-    exact hdiag (Matrix.of (e.symm w).1.1) i.1 i.2
+    exact hdiag (of (e.symm w).1.1) i.1 i.2
   have hleft (w) (hw : w.1.1 = 0) (i : {i // a i ≤ 0}) :
       (L w).1.2 i = a i * w.1.2 i := by
     have h := hcoord w hw i
@@ -1173,7 +1209,7 @@ theorem null_preimage_on_of_dist_le (μ : Measure E) (ν : Measure F)
     (h : ∀ x ∈ s, ∀ y ∈ s, dist x y ≤ K * dist (f x) (f y))
     {N : Set F} (hN : ν N = 0) : μ (s ∩ f ⁻¹' N) = 0 := by
   let D := s ∩ f ⁻¹' N
-  let g := Function.invFunOn f s
+  let g := invFunOn f s
   have hi : InjOn f s := fun x hx y hy he => dist_le_zero.mp <| by
     simpa [he] using h x hx y hy
   have hg : LipschitzOnWith K g (f '' D) := by
@@ -1190,23 +1226,6 @@ theorem null_preimage_on_of_dist_le (μ : Measure E) (ν : Measure F)
   change μH[(finrank ℝ E : ℝ)] D = 0
   rw [← hi.invFunOn_image (show D ⊆ s from inter_subset_left)]
   exact nonpos_iff_eq_zero.mp hh
-theorem null_preimage_on_of_locally_dist_le (μ : Measure E) (ν : Measure F)
-    [Measure.IsAddHaarMeasure μ] [Measure.IsAddHaarMeasure ν]
-    (hd : finrank ℝ E = finrank ℝ F) {s : Set E} {f : E → F}
-    (h : ∀ p ∈ s, ∃ B : Set E, IsOpen B ∧ p ∈ B ∧ ∃ K : NNReal,
-      ∀ x ∈ B ∩ s, ∀ y ∈ B ∩ s, dist x y ≤ K * dist (f x) (f y))
-    {N : Set F} (hN : ν N = 0) : μ (s ∩ f ⁻¹' N) = 0 := by
-  classical
-  choose B ho hp K hK using fun p : s => h p p.2
-  obtain ⟨I,hI,hcover⟩ := (HereditarilyLindelof_LindelofSets s).elim_countable_subcover B ho
-    (fun x hx => mem_iUnion.mpr ⟨⟨x,hx⟩,hp ⟨x,hx⟩⟩)
-  apply measure_mono_null (t := ⋃ i ∈ I, (B i ∩ s) ∩ f ⁻¹' N)
-  · intro x hx
-    obtain ⟨i,hi⟩ := mem_iUnion.mp (hcover hx.1)
-    obtain ⟨hiI,hxi⟩ := mem_iUnion.mp hi
-    exact mem_iUnion.mpr ⟨i,mem_iUnion.mpr ⟨hiI,⟨⟨hxi,hx.1⟩,hx.2⟩⟩⟩
-  · exact (measure_biUnion_null_iff hI).mpr fun i _ =>
-      null_preimage_on_of_dist_le μ ν hd (hK i) hN
 end HebbianPCA
 end
 section
@@ -1307,7 +1326,7 @@ theorem agrees_on {x : E} (hx : x ∈ ball p S.radius) {y : ℝ → E} {T : ℝ}
     (fun t ht => right_derivative_of_closed_interval ht (hY t ⟨ht.1, ht.2.le⟩))
     (fun _ ht => hRegion ⟨ht.1, ht.2.le⟩) ((S.initial x).trans hInit.symm)
 noncomputable def timeMapConstant : ℝ≥0 :=
-  ⟨Real.exp ((S.fieldConstant : ℝ) * S.duration), (Real.exp_pos _).le⟩
+  ⟨exp ((S.fieldConstant : ℝ) * S.duration), (exp_pos _).le⟩
 theorem dist_curve_le {x y : E} (hx : x ∈ ball p S.radius) (hy : y ∈ ball p S.radius)
     (t : ℝ) : dist (S.curve x t) (S.curve y t) ≤ (S.timeMapConstant : ℝ) * dist x y := by
   let u := projIcc 0 S.duration S.duration_pos.le t
@@ -1319,9 +1338,9 @@ theorem dist_curve_le {x y : E} (hx : x ∈ ball p S.radius) (hy : y ∈ ball p 
     (S.continuous_curve hy).continuousOn (fun _ ht => S.right_derivative hy ht)
     (fun t _ => S.stays_in y hy t) h0 u u.2
   rw [sub_zero] at h
-  change dist (S.curve x u) (S.curve y u) ≤ Real.exp ((S.fieldConstant : ℝ) * S.duration) * dist x y
-  rw [mul_comm (Real.exp _)]
-  exact h.trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr
+  change dist (S.curve x u) (S.curve y u) ≤ exp ((S.fieldConstant : ℝ) * S.duration) * dist x y
+  rw [mul_comm (exp _)]
+  exact h.trans (mul_le_mul_of_nonneg_left (exp_le_exp.mpr
     (mul_le_mul_of_nonneg_left u.2.2 S.fieldConstant.coe_nonneg)) dist_nonneg)
 theorem lipschitz_timeMap (t : ℝ) :
     LipschitzOnWith S.timeMapConstant (fun x => S.curve x t) (ball p S.radius) :=
@@ -1394,7 +1413,7 @@ theorem null_local_flow_trap {E B U : Type*}
     induction m with
     | zero => rfl
     | succ m ih =>
-      rw [Function.iterate_succ_apply',Function.iterate_succ_apply',ih]
+      rw [iterate_succ_apply',iterate_succ_apply',ih]
       change e (F (e.symm (e _))) = _
       rw [e.symm_apply_apply]
       exact congrArg e (piecewise_eq_of_mem O _ _ (hmem m).1)
@@ -1404,7 +1423,7 @@ theorem null_local_flow_trap {E B U : Type*}
 theorem singular_boundary_null_trap {k n : ℕ} (hkn : k < n) {q : ℝ} (hq : 0 < q)
     {A : Weight n n} (hA : A.PosDef) (p : ExtendedCoordinates k n) (hμ : p.2 = 0)
     (hK : (symOf p.1.2).PosSemidef) (hne : symOf p.1.2 ≠ 0)
-    (hKG : symOf p.1.2 * Matrix.of p.1.1 = 0) :
+    (hKG : symOf p.1.2 * of p.1.1 = 0) :
     ∃ S : LocalFlowSegment (extendedField q A) p, ∀ t ∈ Ioc 0 S.duration,
       ∃ V : Set (ExtendedCoordinates k n), IsOpen V ∧ p ∈ V ∧ V ⊆ ball p S.radius ∧
         volume (⋂ m : ℕ, (fun x => S.curve x t)^[m] ⁻¹' V) = 0 := by
@@ -1435,7 +1454,7 @@ namespace HebbianPCA
 variable {k n : ℕ}
 noncomputable def coordinateField (τ : ℝ) (A : Weight n n) (x : InitialCoordinates k n) :
     InitialCoordinates k n :=
-  let W := Matrix.of x.1
+  let W := of x.1
   let M := symOf x.2
   (fun i j => rhsW A W M i j, fun ij => rhsM τ A W M ij.1.1 ij.1.2)
 private theorem contDiffAt_matrix_mul_entries {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -1443,7 +1462,7 @@ private theorem contDiffAt_matrix_mul_entries {E : Type*} [NormedAddCommGroup E]
     (hX : ∀ i j, ContDiffAt ℝ 1 (fun x => X x i j) p)
     (hY : ∀ i j, ContDiffAt ℝ 1 (fun x => Y x i j) p) (i : Fin a) (j : Fin c) :
     ContDiffAt ℝ 1 (fun x => (X x * Y x) i j) p := by
-  simp only [Matrix.mul_apply]
+  simp only [mul_apply]
   exact ContDiffAt.sum fun l _ => (hX i l).mul (hY l j)
 private theorem contDiffAt_matrix_det_entries {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {X : E → Weight k k} {p : E}
@@ -1468,13 +1487,13 @@ private theorem contDiffAt_matrix_inv_entries {E : Type*} [NormedAddCommGroup E]
 private theorem contDiff_symOf_entries (i j : Fin k) :
     ContDiff ℝ 1 (fun u : UpperTriangular k → ℝ => symOf u i j) := by
   by_cases h : i ≤ j
-  · simpa only [symOf, Matrix.of_apply, dif_pos h] using
+  · simpa [symOf, dif_pos h] using
       (contDiff_apply ℝ ℝ (n := 1) (⟨(i, j), h⟩ : UpperTriangular k))
-  · simpa only [symOf, Matrix.of_apply, dif_neg h] using
+  · simpa [symOf, dif_neg h] using
       (contDiff_apply ℝ ℝ (n := 1) (⟨(j, i), le_of_not_ge h⟩ : UpperTriangular k))
 theorem contDiffAt_coordinateField (τ : ℝ) (A : Weight n n) (x : InitialCoordinates k n)
     (hdet : (symOf x.2).det ≠ 0) : ContDiffAt ℝ 1 (coordinateField τ A) x := by
-  let W : InitialCoordinates k n → Weight k n := fun y => Matrix.of y.1
+  let W : InitialCoordinates k n → Weight k n := fun y => of y.1
   let M : InitialCoordinates k n → Weight k k := fun y => symOf y.2
   have hW (i : Fin k) (j : Fin n) : ContDiffAt ℝ 1 (fun y => W y i j) x :=
     ((contDiff_apply_apply ℝ ℝ i j).comp contDiff_fst).contDiffAt
@@ -1524,7 +1543,7 @@ private theorem reverse_distance_bound {f : E → E} {K : ℝ≥0} {B : ℝ → 
     (hX : ∀ t ∈ Icc 0 T, HasDerivWithinAt x (f (x t)) (Icc 0 T) t)
     (hY : ∀ t ∈ Icc 0 T, HasDerivWithinAt y (f (y t)) (Icc 0 T) t)
     (hXB : ∀ t ∈ Icc 0 T, x t ∈ B t) (hYB : ∀ t ∈ Icc 0 T, y t ∈ B t) :
-    dist (x 0) (y 0) ≤ dist (x T) (y T) * Real.exp ((K : ℝ) * T) := by
+    dist (x 0) (y 0) ≤ dist (x T) (y T) * exp ((K : ℝ) * T) := by
   let reverseTime (u : ℝ) := T - u
   have hRev : MapsTo reverseTime (Icc 0 T) (Icc 0 T) := fun u hu =>
     ⟨sub_nonneg.mpr hu.2, sub_le_self T hu.1⟩
@@ -1545,157 +1564,62 @@ private theorem reverse_distance_bound {f : E → E} {K : ℝ≥0} {B : ℝ → 
       LipschitzOnWith K (fun z => -f z) (B (reverseTime u)) := by
     apply LipschitzOnWith.of_dist_le_mul
     intro v hv w hw
-    simpa only [dist_neg_neg] using (hLip _ (hRev ⟨hu.1, hu.2.le⟩)).dist_le_mul v hv w hw
+    simpa using (hLip _ (hRev ⟨hu.1, hu.2.le⟩)).dist_le_mul v hv w hw
   have h := dist_le_of_trajectories_ODE_of_mem (v := fun _ z => -f z) (s := fun u => B (reverseTime u))
     hNeg (hCont x hX) (hDeriv x hX) (fun u hu => hXB _ (hRev ⟨hu.1, hu.2.le⟩))
     (hCont y hY) (hDeriv y hY) (fun u hu => hYB _ (hRev ⟨hu.1, hu.2.le⟩))
     (le_refl _) T ⟨hT, le_rfl⟩
-  simpa only [comp_apply, reverseTime, sub_self, sub_zero] using h
-theorem finite_time_flow_dist_bounds_near [ProperSpace E] {f : E → E} {s U : Set E}
-    (hU : IsOpen U) (hf : ∀ x ∈ U, ContDiffAt ℝ 1 f x) {X : E → ℝ → E} {T : ℝ}
-    (h0 : ∀ x ∈ s, X x 0 = x) (hX : ∀ x ∈ s, ∀ t ∈ Icc 0 T,
-      X x t ∈ U ∧ HasDerivWithinAt (X x) (f (X x t)) (Icc 0 T) t)
-    {p : E} (hp : p ∈ s) :
-    ∃ δ > (0 : ℝ), ∃ C : ℝ≥0,
-      ∀ t ∈ Icc 0 T, ∀ x ∈ ball p δ ∩ s, ∀ y ∈ ball p δ ∩ s,
-        dist (X x t) (X y t) ≤ (C : ℝ) * dist x y ∧
-        dist x y ≤ (C : ℝ) * dist (X x t) (X y t) := by
-  have hCont (x : E) (hx : x ∈ s) : ContinuousOn (X x) (Icc 0 T) :=
-    fun u hu => (hX x hx u hu).2.continuousWithinAt
-  have hRight (x : E) (hx : x ∈ s) (u : ℝ) (hu : u ∈ Ico 0 T) :
-      HasDerivWithinAt (X x) (f (X x u)) (Ici u) u := by
-    apply (hX x hx u ⟨hu.1, hu.2.le⟩).2.mono_of_mem_nhdsWithin
-    exact mem_nhdsWithin.mpr ⟨Iio T, isOpen_Iio, hu.2, fun _ hz => ⟨hu.1.trans hz.2, hz.1.le⟩⟩
-  let K := X p '' Icc 0 T
-  have hK : IsCompact K := isCompact_Icc.image_of_continuousOn (hCont p hp)
-  have hKU : K ⊆ U := by
-    rintro _ ⟨t, ht, rfl⟩
-    exact (hX p hp t ht).1
-  obtain ⟨r, hr, hTh⟩ := hK.exists_cthickening_subset_open hU hKU
-  have hSmooth : ContDiffOn ℝ 1 f U := fun z hz => (hf z hz).contDiffWithinAt
-  obtain ⟨L, hL⟩ := hK.cthickening.bddAbove_image
-    ((hSmooth.continuousOn_fderiv_of_isOpen hU le_rfl).mono hTh).nnnorm
-  let B (t : ℝ) := closedBall (X p t) r
-  have hLip (t : ℝ) (ht : t ∈ Icc 0 T) : LipschitzOnWith L f (B t) := by
-    have hB : B t ⊆ cthickening r K :=
-      closedBall_subset_cthickening (show X p t ∈ K from ⟨t, ht, rfl⟩) r
-    exact Convex.lipschitzOnWith_of_nnnorm_fderiv_le
-      (fun z hz => (hf z (hTh (hB hz))).differentiableAt (by decide))
-      (fun z hz => hL (mem_image_of_mem _ (hB hz))) (convex_closedBall _ _)
-  let C := Real.exp ((L : ℝ) * T)
-  have hC : 0 < C := Real.exp_pos _
-  let δ := r / (2 * C)
-  have hδ : 0 < δ := div_pos hr (by positivity)
-  have hExp (t : ℝ) (ht : t ≤ T) : Real.exp ((L : ℝ) * t) ≤ C :=
-    Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left ht L.coe_nonneg)
-  have hTrap (x : E) (hx : x ∈ ball p δ ∩ s) (t : ℝ) (ht : t ∈ Icc 0 T) : X x t ∈ B t := by
-    let error (u : ℝ) := dist (X x u) (X p u)
-    let exit := Icc 0 T ∩ error ⁻¹' Ici r
-    have hError : ContinuousOn error (Icc 0 T) :=
-      continuous_dist.comp_continuousOn ((hCont x hx.2).prodMk (hCont p hp))
-    have hExit : IsCompact exit := isCompact_Icc.of_isClosed_subset
-      (hError.preimage_isClosed_of_isClosed isClosed_Icc isClosed_Ici) inter_subset_left
-    have hNoExit : ¬ exit.Nonempty := by
-      intro hNonempty
-      obtain ⟨b, hb⟩ := hExit.exists_isLeast hNonempty
-      have hbT : b ∈ Icc 0 T := hb.1.1
-      have hBefore (u : ℝ) (hu : u ∈ Ico 0 b) : X x u ∈ B u := by
-        change error u ≤ r
-        have hLt : error u < r := lt_of_not_ge fun hw => not_le_of_gt hu.2
-          (hb.2 (show u ∈ exit from ⟨⟨hu.1, hu.2.le.trans hbT.2⟩, hw⟩))
-        exact hLt.le
-      have hInit : dist (X x 0) (X p 0) ≤ dist x p := by rw [h0 x hx.2, h0 p hp]
-      have hSmall := dist_le_of_trajectories_ODE_of_mem (v := fun _ => f) (s := B)
-        (fun u hu => hLip u ⟨hu.1, hu.2.le.trans hbT.2⟩)
-        ((hCont x hx.2).mono (Icc_subset_Icc_right hbT.2))
-        (fun u hu => hRight x hx.2 u ⟨hu.1, hu.2.trans_le hbT.2⟩) hBefore
-        ((hCont p hp).mono (Icc_subset_Icc_right hbT.2))
-        (fun u hu => hRight p hp u ⟨hu.1, hu.2.trans_le hbT.2⟩)
-        (fun _ _ => mem_closedBall_self hr.le) hInit b ⟨hbT.1, le_rfl⟩
-      have hbsmall : error b < r := by
-        calc
-          error b ≤ dist x p * Real.exp ((L : ℝ) * (b - 0)) := hSmall
-          _ ≤ dist x p * C := by
-            rw [sub_zero]
-            exact mul_le_mul_of_nonneg_left (hExp b hbT.2) dist_nonneg
-          _ < δ * C := mul_lt_mul_of_pos_right hx.1 hC
-          _ = r / 2 := by dsimp only [δ]; field_simp
-          _ < r := half_lt_self hr
-      exact (not_le_of_gt hbsmall) hb.1.2
-    have hErrorLt : error t < r :=
-      lt_of_not_ge fun h => hNoExit ⟨t, ht, h⟩
-    exact hErrorLt.le
-  refine ⟨δ, hδ, ⟨C, hC.le⟩, fun t ht x hx y hy => ⟨?_, ?_⟩⟩
-  · have hInit : dist (X x 0) (X y 0) ≤ dist x y := by rw [h0 x hx.2, h0 y hy.2]
-    have h := dist_le_of_trajectories_ODE_of_mem (v := fun _ => f) (s := B)
-      (fun u hu => hLip u ⟨hu.1, hu.2.le.trans ht.2⟩)
-      ((hCont x hx.2).mono (Icc_subset_Icc_right ht.2))
-      (fun u hu => hRight x hx.2 u ⟨hu.1, hu.2.trans_le ht.2⟩)
-      (fun u hu => hTrap x hx u ⟨hu.1, hu.2.le.trans ht.2⟩)
-      ((hCont y hy.2).mono (Icc_subset_Icc_right ht.2))
-      (fun u hu => hRight y hy.2 u ⟨hu.1, hu.2.trans_le ht.2⟩)
-      (fun u hu => hTrap y hy u ⟨hu.1, hu.2.le.trans ht.2⟩) hInit t ⟨ht.1, le_rfl⟩
-    change dist (X x t) (X y t) ≤ C * dist x y
-    rw [sub_zero] at h
-    rw [mul_comm]
-    exact h.trans (mul_le_mul_of_nonneg_left (hExp t ht.2) dist_nonneg)
-  · have h := reverse_distance_bound (B := B) ht.1
-      (fun u hu => hLip u ⟨hu.1, hu.2.trans ht.2⟩)
-      (fun u hu => (hX x hx.2 u ⟨hu.1, hu.2.trans ht.2⟩).2.mono (Icc_subset_Icc_right ht.2))
-      (fun u hu => (hX y hy.2 u ⟨hu.1, hu.2.trans ht.2⟩).2.mono (Icc_subset_Icc_right ht.2))
-      (fun u hu => hTrap x hx u ⟨hu.1, hu.2.trans ht.2⟩)
-      (fun u hu => hTrap y hy u ⟨hu.1, hu.2.trans ht.2⟩)
-    rw [h0 x hx.2, h0 y hy.2] at h
-    change dist x y ≤ C * dist (X x t) (X y t)
-    rw [mul_comm]
-    exact h.trans (mul_le_mul_of_nonneg_left (hExp t ht.2) dist_nonneg)
+  simpa [comp_apply, reverseTime] using h
+open MeasureTheory in
+theorem null_flow_preimage [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    (μ : Measure E) [Measure.IsAddHaarMeasure μ] {f : E → E} {s U : Set E}
+    (hU : IsOpen U) (hf : ∀ x ∈ U, ContDiffAt ℝ 1 f x) (X : E → ℝ → E)
+    {T : ℝ} (hT : 0 ≤ T) (h0 : ∀ x ∈ s, X x 0 = x)
+    (hX : ∀ x ∈ s, ∀ t ∈ Icc 0 T, X x t ∈ U ∧
+      HasDerivWithinAt (X x) (f (X x t)) (Icc 0 T) t)
+    {N : Set E} (hN : μ N = 0) : μ (s ∩ (fun x => X x T) ⁻¹' N) = 0 := by
+  letI := hU.locallyCompactSpace
+  let K := CompactExhaustion.choice U
+  let B (j : ℕ) := Subtype.val '' K j
+  let S (j : ℕ) := {x ∈ s | MapsTo (X x) (Icc 0 T) (B j)}
+  apply measure_mono_null (t := ⋃ j, S j ∩ (fun x => X x T) ⁻¹' N)
+  · rintro x ⟨hx, hxN⟩
+    let Y (t : Icc 0 T) : U := ⟨X x t, (hX x hx t t.2).1⟩
+    have hc : Continuous Y :=
+      (continuousOn_iff_continuous_domRestrict.mp fun t ht =>
+        (hX x hx t ht).2.continuousWithinAt).subtype_mk _
+    obtain ⟨j, hj⟩ := K.exists_superset_of_isCompact (isCompact_range hc)
+    exact mem_iUnion.mpr ⟨j, ⟨hx, fun t ht => ⟨Y ⟨t, ht⟩, hj ⟨⟨t, ht⟩, rfl⟩, rfl⟩⟩, hxN⟩
+  · apply measure_iUnion_null_iff.mpr
+    intro j
+    have hLoc : LocallyLipschitzOn (B j) f := by
+      rintro x ⟨y, hy, rfl⟩
+      obtain ⟨L, V, hV, hL⟩ := (hf y y.2).exists_lipschitzOnWith
+      exact ⟨L, V, mem_nhdsWithin_of_mem_nhds hV, hL⟩
+    obtain ⟨L, hL⟩ := hLoc.exists_lipschitzOnWith_of_compact ((K.isCompact j).image continuous_subtype_val)
+    apply null_preimage_on_of_dist_le μ μ rfl
+      (K := ⟨exp ((L : ℝ) * T), (exp_pos _).le⟩) _ hN
+    intro x hx y hy
+    have h := reverse_distance_bound (B := fun _ => B j) hT (fun _ _ => hL)
+      (fun t ht => (hX x hx.1 t ht).2) (fun t ht => (hX y hy.1 t ht).2) hx.2 hy.2
+    change dist x y ≤ exp ((L : ℝ) * T) * dist (X x T) (X y T)
+    simpa only [h0 x hx.1, h0 y hy.1, mul_comm] using h
 end FiniteTimeDependence
 private theorem continuous_coordinate_lateral_matrix (k n : ℕ) :
     Continuous (fun x : InitialCoordinates k n => symOf x.2) := by
   apply continuous_matrix
   intro i j
   by_cases h : i ≤ j
-  · simpa only [symOf, Matrix.of_apply, dif_pos h] using
+  · simpa [symOf, dif_pos h] using
       (continuous_apply (⟨(i, j), h⟩ : UpperTriangular k)).comp'
         (continuous_snd : Continuous (Prod.snd : InitialCoordinates k n → UpperTriangular k → ℝ))
-  · simpa only [symOf, Matrix.of_apply, dif_neg h] using
+  · simpa [symOf, dif_neg h] using
       (continuous_apply (⟨(j, i), le_of_not_ge h⟩ : UpperTriangular k)).comp'
         (continuous_snd : Continuous (Prod.snd : InitialCoordinates k n → UpperTriangular k → ℝ))
-theorem isOpen_admissibleCoordinates (k n : ℕ) : IsOpen (admissibleCoordinates k n) := by
-  apply isOpen_iff_mem_nhds.mpr
-  intro p hp
-  have hPos : (symOf p.2).PosDef := hp
-  let q (w : InitialCoordinates k n × (Fin k → ℝ)) :=
-    dotProduct (star w.2) (symOf w.1.2 *ᵥ w.2)
-  have hq : Continuous q := by
-    dsimp only [q]
-    simp only [star_trivial]
-    exact continuous_snd.dotProduct
-      (((continuous_coordinate_lateral_matrix k n).comp continuous_fst).matrix_mulVec continuous_snd)
-  have hPositive : ∀ᶠ x in 𝓝 p, ∀ v ∈ sphere (0 : Fin k → ℝ) 1, 0 < q (x, v) :=
-    (isCompact_sphere (0 : Fin k → ℝ) 1).eventually_forall_of_forall_eventually
-      (P := fun x v => 0 < q (x, v)) fun v hv => by
-        have hNe : v ≠ 0 := by
-          intro he
-          simp only [he, mem_sphere_zero_iff_norm, norm_zero, zero_ne_one] at hv
-        exact hq.continuousAt (Ioi_mem_nhds (hPos.dotProduct_mulVec_pos hNe))
-  filter_upwards [hPositive] with x hx
-  change (symOf x.2).PosDef
-  refine Matrix.PosDef.of_dotProduct_mulVec_pos ?_ ?_
-  · simpa only [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial] using
-      (symOf_isSymm x.2).eq
-  · intro v hv
-    let a := ‖v‖⁻¹
-    let z := a • v
-    have ha : 0 < a := inv_pos.mpr (norm_pos_iff.mpr hv)
-    have hz : z ∈ sphere (0 : Fin k → ℝ) 1 := by
-      rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_eq_abs, abs_of_pos ha]
-      exact inv_mul_cancel₀ (norm_ne_zero_iff.mpr hv)
-    have h := hx z hz
-    simp only [q, z, star_trivial, Matrix.mulVec_smul, smul_dotProduct, dotProduct_smul,
-      smul_eq_mul] at h
-    have hPositiveVec := (mul_pos_iff_of_pos_left ha).mp ((mul_pos_iff_of_pos_left ha).mp h)
-    simpa only [star_trivial] using hPositiveVec
+def nonsingularCoordinates (k n : ℕ) : Set (InitialCoordinates k n) :=
+  {x | (symOf x.2).det ≠ 0}
+theorem isOpen_nonsingularCoordinates (k n : ℕ) : IsOpen (nonsingularCoordinates k n) :=
+  isOpen_ne_fun (continuous_coordinate_lateral_matrix k n).matrix_det continuous_const
 end HebbianPCA
 end
 section
@@ -1714,23 +1638,23 @@ private theorem tail_mem_local_trap {f : E → E} {p : E} (S : LocalFlowSegment 
   have hstep (s : ℝ) (hs : m ≤ s) : S.curve (γ s) T = γ (s + T) := by
     let g (u : ℝ) := s+u
     have hm : MapsTo g (Icc 0 T) (Ici 0) := fun u hu => add_nonneg
-      ((Nat.cast_nonneg m).trans hs) hu.1
+      ((cast_nonneg m).trans hs) hu.1
     apply S.agrees_on (hV (htail s hs)) (y := γ ∘ g) (T := T) le_rfl
       (by simp [g]) _ _ (show T ∈ Icc 0 T from ⟨S.duration_pos.le,le_rfl⟩)
     · intro u hu
       have dg : HasDerivWithinAt g 1 (Icc 0 T) u := ((hasDerivAt_id u).const_add s).hasDerivWithinAt
-      simpa only [one_smul, Function.comp_apply] using (hder _ (hm hu)).scomp u dg hm
+      simpa using (hder _ (hm hu)).scomp u dg hm
     · exact fun u hu => S.seed_subset (hV (htail (s+u) (hs.trans (le_add_of_nonneg_right hu.1))))
   have hiter (j : ℕ) : (fun x => S.curve x T)^[j] (γ m) = γ (m + (j : ℝ)*T) := by
     induction j with
     | zero => simp
     | succ j ih =>
-      rw [Function.iterate_succ_apply',ih,hstep _ (le_add_of_nonneg_right (mul_nonneg
-        (Nat.cast_nonneg j) S.duration_pos.le)),Nat.cast_succ,add_mul,one_mul,add_assoc]
+      rw [iterate_succ_apply',ih,hstep _ (le_add_of_nonneg_right (mul_nonneg
+        (cast_nonneg j) S.duration_pos.le)),Nat.cast_succ,add_mul,one_mul,add_assoc]
   exact mem_iInter.mpr fun j => by
     change (fun x => S.curve x T)^[j] (γ m) ∈ V
     rw [hiter]
-    exact htail _ (le_add_of_nonneg_right (mul_nonneg (Nat.cast_nonneg j) S.duration_pos.le))
+    exact htail _ (le_add_of_nonneg_right (mul_nonneg (cast_nonneg j) S.duration_pos.le))
 theorem null_basin_continuous_flow (μ : Measure E) [Measure.IsAddHaarMeasure μ]
     {f : E → E} {U P : Set E} (hU : IsOpen U) (hf : ∀ x ∈ U, ContDiffAt ℝ 1 f x)
     (htrap : ∀ p ∈ P, ∃ S : LocalFlowSegment f p, ∃ V : Set E,
@@ -1749,12 +1673,9 @@ theorem null_basin_continuous_flow (μ : Measure E) [Measure.IsAddHaarMeasure μ
     (fun x hh => mem_iUnion.mpr ⟨⟨x,hh⟩,hp ⟨x,hh⟩⟩)
   let N (i : P) := ⋂ j : ℕ, (fun x => (S i).curve x (S i).duration)^[j] ⁻¹' V i
   have hpre (i : P) (m : ℕ) : μ (B ∩ (fun x => X x (m : ℝ)) ⁻¹' N i) = 0 := by
-    apply null_preimage_on_of_locally_dist_le μ μ rfl _ (hzero i)
-    intro p hpb
-    obtain ⟨δ,hδ,K,hK⟩ := finite_time_flow_dist_bounds_near hU hf (s := B) (X := X) (T := (m:ℝ))
-      (fun x h => (hx h).1) (fun x h t ht => ⟨((hx h).2.1 t ht.1).1,
-        ((hx h).2.1 t ht.1).2.mono Icc_subset_Ici_self⟩) hpb
-    exact ⟨ball p δ,isOpen_ball,mem_ball_self hδ,K,fun x a y b => (hK _ ⟨Nat.cast_nonneg _,le_rfl⟩ x a y b).2⟩
+    exact null_flow_preimage μ hU hf X (cast_nonneg _)
+      (fun _ h => (hx h).1) (fun x h t ht => ⟨((hx h).2.1 t ht.1).1,
+        ((hx h).2.1 t ht.1).2.mono Icc_subset_Ici_self⟩) (hzero i)
   apply measure_mono_null (t := ⋃ i ∈ I, ⋃ m : ℕ, B ∩ (fun x => X x (m : ℝ)) ⁻¹' N i)
   · intro x hxb
     obtain ⟨p,hpP,hlim⟩ := (hx hxb).2.2
@@ -1766,7 +1687,7 @@ theorem null_basin_continuous_flow (μ : Measure E) [Measure.IsAddHaarMeasure μ
       tail_mem_local_trap (S i) (hV i) (fun t ht => hs t (hm.trans ht)) (fun t ht => ((hx hxb).2.1 t ht).2)⟩⟩⟩
   · exact (measure_biUnion_null_iff hI).mpr fun i _ => measure_iUnion_null_iff.mpr (hpre i)
 def singularBoundary (k n : ℕ) : Set (ExtendedCoordinates k n) :=
-  {p | p.2 = 0 ∧ (symOf p.1.2).PosSemidef ∧ symOf p.1.2 ≠ 0 ∧ symOf p.1.2 * Matrix.of p.1.1 = 0}
+  {p | p.2 = 0 ∧ (symOf p.1.2).PosSemidef ∧ symOf p.1.2 ≠ 0 ∧ symOf p.1.2 * of p.1.1 = 0}
 def singularBoundaryBasin {k n : ℕ} (q : ℝ) (A : Weight n n) : Set (ExtendedCoordinates k n) :=
   {x | ∃ γ : ℝ → ExtendedCoordinates k n, γ 0 = x ∧ (∀ t, 0 ≤ t →
     HasDerivWithinAt γ (extendedField q A (γ t)) (Ici 0) t) ∧
@@ -1782,84 +1703,7 @@ theorem singularBoundaryBasin_null {k n : ℕ} (hkn : k < n) {q : ℝ} (hq : 0 <
     (fun x _ => (contDiff_extendedField q A).contDiffAt (x := x)) (fun p hp => by
       obtain ⟨S,hS⟩ := singular_boundary_null_trap hkn hq hA p hp.1 hp.2.1 hp.2.2.1 hp.2.2.2
       exact ⟨S,hS _ ⟨S.duration_pos,le_rfl⟩⟩)
-  simpa only [mem_univ,true_and,singularBoundaryBasin] using h
-end HebbianPCA
-end
-section
-open Set
-open scoped BigOperators Matrix
-namespace HebbianPCA
-variable {k n : ℕ}
-def defect (τ : ℝ) (W : Weight k n) (M : Weight k k) : Weight k k :=
-  W * Wᵀ - (2 * τ) • (M * M)
-theorem defect_leibniz {τ : ℝ} (hτ : τ ≠ 0) {A : Weight n n} (hA : A.IsSymm)
-    (W : Weight k n) {M : Weight k k} (hM : M.PosDef) :
-    rhsW A W M * Wᵀ + W * (rhsW A W M)ᵀ -
-      (2 * τ) • (rhsM τ A W M * M + M * rhsM τ A W M) =
-      (-4 : ℝ) • defect τ W M + (4 * (1 - 2 * τ)) • (M * M) := by
-  let B := W * A * Wᵀ
-  have hM_symm : Mᵀ = M := (Matrix.isHermitian_iff_isSymm.mp hM.isHermitian).eq
-  have hInv_symm : M⁻¹ᵀ = M⁻¹ := by rw [Matrix.transpose_nonsing_inv, hM_symm]
-  have hdet : IsUnit M.det := hM.det_pos.ne'.isUnit
-  have hWW : rhsW A W M * Wᵀ + W * (rhsW A W M)ᵀ =
-      (2 : ℝ) • (M⁻¹ * B - W * Wᵀ) + (2 : ℝ) • (B * M⁻¹ - W * Wᵀ) := by
-    simp only [rhsW, filters, Matrix.smul_mul, Matrix.mul_smul, Matrix.sub_mul, Matrix.mul_sub,
-      Matrix.transpose_smul, Matrix.transpose_sub, Matrix.transpose_mul, hA.eq, hInv_symm,
-      B, Matrix.mul_assoc]
-  have hRhs : rhsM τ A W M = τ⁻¹ • (M⁻¹ * B * M⁻¹ - M) := by
-    simp only [rhsM, B, Matrix.mul_assoc]
-  have hLeft : (M⁻¹ * B * M⁻¹) * M = M⁻¹ * B :=
-    Matrix.nonsing_inv_mul_cancel_right M _ hdet
-  have hRight : M * (M⁻¹ * B * M⁻¹) = B * M⁻¹ := by
-    rw [Matrix.mul_assoc M⁻¹ B M⁻¹, Matrix.mul_nonsing_inv_cancel_left M _ hdet]
-  have hScalar : (2 * τ) * τ⁻¹ = 2 := by field_simp
-  have hMM : (2 * τ) • (rhsM τ A W M * M + M * rhsM τ A W M) =
-      (2 : ℝ) • (M⁻¹ * B - M * M + (B * M⁻¹ - M * M)) := by
-    simp only [hRhs, Matrix.smul_mul, Matrix.mul_smul, Matrix.sub_mul, Matrix.mul_sub, hLeft,
-      hRight, ← smul_add, smul_smul, hScalar]
-  rw [hWW, hMM, defect]
-  module
-theorem hasDerivWithinAt_matrix_mul_apply {a b c : ℕ}
-    {X : ℝ → Weight a b} {Y : ℝ → Weight b c} {X' : Weight a b} {Y' : Weight b c}
-    {s : Set ℝ} {t : ℝ}
-    (hX : ∀ i j, HasDerivWithinAt (fun u => X u i j) (X' i j) s t)
-    (hY : ∀ i j, HasDerivWithinAt (fun u => Y u i j) (Y' i j) s t)
-    (i : Fin a) (j : Fin c) :
-    HasDerivWithinAt (fun u => (X u * Y u) i j) ((X' * Y t + X t * Y') i j) s t := by
-  simp only [Matrix.mul_apply, Matrix.add_apply, ← Finset.sum_add_distrib]
-  exact HasDerivWithinAt.fun_sum (u := Finset.univ) fun l _ => (hX i l).fun_mul (hY l j)
-theorem IsSolution.hasDerivWithinAt_defect {τ : ℝ} (hτ : τ ≠ 0)
-    {A : Weight n n} (hA : A.IsSymm) {W : ℝ → Weight k n} {M : ℝ → Weight k k}
-    (h : IsSolution τ A W M) {t : ℝ} (ht : 0 ≤ t) (i j : Fin k) :
-    HasDerivWithinAt (fun s => defect τ (W s) (M s) i j)
-      (((-4 : ℝ) • defect τ (W t) (M t) + (4 * (1 - 2 * τ)) • (M t * M t)) i j)
-      (Ici 0) t := by
-  obtain ⟨hM, hW', hM'⟩ := h t ht
-  have hW'T : ∀ a b, HasDerivWithinAt (fun u => (W u)ᵀ a b)
-      ((rhsW A (W t) (M t))ᵀ a b) (Ici 0) t := fun a b => hW' b a
-  have hWW := hasDerivWithinAt_matrix_mul_apply hW' hW'T i j
-  have hMM := hasDerivWithinAt_matrix_mul_apply hM' hM' i j
-  rw [← defect_leibniz hτ hA (W t) hM]
-  exact hWW.fun_sub (hMM.const_smul (2 * τ))
-noncomputable def normalizedDefect (τ : ℝ) (W : Weight k n) (M : Weight k k) : Weight k k :=
-  (1 - 2 * τ)⁻¹ • defect τ W M
-theorem smul_normalizedDefect {τ : ℝ} (hε : 1 - 2 * τ ≠ 0) (W : Weight k n) (M : Weight k k) :
-    (1 - 2 * τ) • normalizedDefect τ W M = defect τ W M := by
-  rw [normalizedDefect, smul_smul, mul_inv_cancel₀ hε, one_smul]
-theorem IsSolution.hasDerivWithinAt_normalizedDefect {τ : ℝ} (hτ : τ ≠ 0) (hε : 1 - 2 * τ ≠ 0)
-    {A : Weight n n} (hA : A.IsSymm) {W : ℝ → Weight k n} {M : ℝ → Weight k k}
-    (h : IsSolution τ A W M) {t : ℝ} (ht : 0 ≤ t) (i j : Fin k) :
-    HasDerivWithinAt (fun s => normalizedDefect τ (W s) (M s) i j)
-      (((4 : ℝ) • (M t * M t - normalizedDefect τ (W t) (M t))) i j) (Ici 0) t := by
-  let ε : ℝ := 1 - 2 * τ
-  have hScalar : ε⁻¹ * (4 * ε) = 4 := by field_simp [show ε ≠ 0 from hε]
-  have hRate : ε⁻¹ • ((-4 : ℝ) • defect τ (W t) (M t) + (4 * ε) • (M t * M t)) =
-      (4 : ℝ) • (M t * M t - normalizedDefect τ (W t) (M t)) := by
-    change _ = (4 : ℝ) • (M t * M t - ε⁻¹ • defect τ (W t) (M t))
-    rw [smul_add, smul_smul, smul_smul, hScalar, smul_sub, smul_smul]
-    module
-  rw [← hRate]
-  exact (h.hasDerivWithinAt_defect hτ hA ht i j).const_smul ε⁻¹
+  simpa [mem_univ, singularBoundaryBasin] using h
 end HebbianPCA
 end
 section
@@ -1867,63 +1711,78 @@ open Set
 open scoped Matrix BigOperators
 namespace HebbianPCA
 variable {k n : ℕ}
-private theorem deriv_quadratic {D : ℝ → Weight k k} {L : Weight k k} {t : ℝ}
+private theorem deriv_quadratic {D : ℝ → Weight k k} {L : Weight k k} {s : Set ℝ} {t : ℝ}
     (v : Fin k → ℝ)
-    (h : ∀ i j, HasDerivWithinAt (fun u => D u i j) (L i j) (Ici 0) t) :
+    (h : ∀ i j, HasDerivWithinAt (fun u => D u i j) (L i j) s t) :
     HasDerivWithinAt (fun u => dotProduct (star v) (D u *ᵥ v))
-      (dotProduct (star v) (L *ᵥ v)) (Ici 0) t := by
-  exact HasDerivWithinAt.fun_sum (u := Finset.univ) fun i _ =>
-    (HasDerivWithinAt.fun_sum (u := Finset.univ) fun j _ =>
+      (dotProduct (star v) (L *ᵥ v)) s t := by
+  exact fun_sum (u := Finset.univ) fun i _ =>
+    (fun_sum (u := Finset.univ) fun j _ =>
       (h i j).mul_const (v j)).const_mul (star v i)
+theorem weighted_comparison_from {D Q : ℝ → Weight k k} {rate coeff s t : ℝ}
+    (hcoeff : 0 ≤ coeff) (hSymS : (D s).IsSymm) (hSymT : (D t).IsSymm)
+    (hQ : ∀ x, s ≤ x → (Q x).PosSemidef)
+    (hD : ∀ x, s ≤ x → ∀ i j, HasDerivWithinAt (fun u => D u i j)
+      (((-rate) • D x + coeff • Q x) i j) (Ici s) x)
+    (hst : s ≤ t) : (D t - exp (-(rate * (t - s))) • D s).PosSemidef := by
+  have h : (exp (rate * t) • D t - exp (rate * s) • D s).PosSemidef := by
+    apply Matrix.posSemidef_iff_dotProduct_mulVec.mpr
+    constructor
+    · change _ᴴ = _
+      simp only [conjTranspose_eq_transpose_of_trivial, transpose_sub,
+        transpose_smul, hSymS.eq, hSymT.eq]
+    · intro v
+      let f := fun x : ℝ => exp (rate * x) * dotProduct (star v) (D x *ᵥ v)
+      let df := fun x : ℝ => (exp (rate * x) * coeff) * dotProduct (star v) (Q x *ᵥ v)
+      have hd (x : ℝ) (hx : s ≤ x) : HasDerivWithinAt f (df x) (Ici s) x := by
+        have he : HasDerivAt (fun u : ℝ => exp (rate * u)) (exp (rate * x) * rate) x := by
+          simpa using ((hasDerivAt_id x).const_mul rate).exp
+        have h := he.hasDerivWithinAt.fun_mul (deriv_quadratic v (hD x hx))
+        convert! h using 1
+        dsimp only [df]
+        simp only [Matrix.add_mulVec, smul_mulVec, dotProduct_add, dotProduct_smul,
+          smul_eq_mul]
+        ring
+      have hmono : MonotoneOn f (Ici s) :=
+        monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici s)
+          (fun x hx => (hd x hx).continuousWithinAt)
+          (fun x hx => (hd x (interior_subset hx)).mono interior_subset)
+          (fun x hx => mul_nonneg (mul_nonneg (exp_pos _).le hcoeff)
+            ((hQ x (interior_subset hx)).dotProduct_mulVec_nonneg v))
+      simpa only [f, sub_mulVec, smul_mulVec, dotProduct_sub,
+        dotProduct_smul, smul_eq_mul, sub_nonneg] using hmono (mem_Ici.mpr le_rfl) (mem_Ici.mpr hst) hst
+  have he : -(rate * t) + rate * s = -(rate * (t - s)) := by ring
+  simpa only [smul_sub, smul_smul, ← exp_add, neg_add_cancel, exp_zero, one_smul, he] using
+    h.smul (exp_pos (-(rate * t))).le
 private theorem weighted_comparison {D Q : ℝ → Weight k k} {rate coeff : ℝ}
     (hcoeff : 0 ≤ coeff) (hSym : ∀ t, 0 ≤ t → (D t).IsSymm)
     (hQ : ∀ t, 0 ≤ t → (Q t).PosSemidef)
     (hD : ∀ t, 0 ≤ t → ∀ i j, HasDerivWithinAt (fun u => D u i j)
       (((-rate) • D t + coeff • Q t) i j) (Ici 0) t)
     {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) :
-    (Real.exp (rate * t) • D t - Real.exp (rate * s) • D s).PosSemidef := by
-  apply Matrix.posSemidef_iff_dotProduct_mulVec.mpr
-  constructor
-  · change _ᴴ = _
-    simp only [Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.transpose_sub,
-      Matrix.transpose_smul, (hSym s hs).eq, (hSym t (hs.trans hst)).eq]
-  · intro v
-    let f := fun x : ℝ => Real.exp (rate * x) * dotProduct (star v) (D x *ᵥ v)
-    let df := fun x : ℝ => (Real.exp (rate * x) * coeff) * dotProduct (star v) (Q x *ᵥ v)
-    have hd (x : ℝ) (hx : 0 ≤ x) : HasDerivWithinAt f (df x) (Ici 0) x := by
-      have he : HasDerivAt (fun u : ℝ => Real.exp (rate * u)) (Real.exp (rate * x) * rate) x := by
-        simpa using ((hasDerivAt_id x).const_mul rate).exp
-      have h := he.hasDerivWithinAt.fun_mul (deriv_quadratic v (hD x hx))
-      convert! h using 1
-      dsimp only [df]
-      simp only [Matrix.add_mulVec, Matrix.smul_mulVec, dotProduct_add, dotProduct_smul,
-        smul_eq_mul]
-      ring
-    have hmono : MonotoneOn f (Ici 0) :=
-      monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici (0 : ℝ))
-        (fun x hx => (hd x hx).continuousWithinAt)
-        (fun x hx => (hd x (interior_subset hx)).mono interior_subset)
-        (fun x hx => mul_nonneg (mul_nonneg (Real.exp_pos _).le hcoeff)
-          ((hQ x (interior_subset hx)).dotProduct_mulVec_nonneg v))
-    simpa only [f, Matrix.sub_mulVec, Matrix.smul_mulVec, dotProduct_sub,
-      dotProduct_smul, smul_eq_mul, sub_nonneg] using hmono hs (hs.trans hst) hst
+    (exp (rate * t) • D t - exp (rate * s) • D s).PosSemidef := by
+  have h := weighted_comparison_from hcoeff (hSym s hs) (hSym t (hs.trans hst))
+    (fun x hx => hQ x (hs.trans hx))
+    (fun x hx i j => (hD x (hs.trans hx) i j).mono (Ici_subset_Ici.mpr hs)) hst
+  have he : rate * t + -(rate * (t - s)) = rate * s := by ring
+  simpa only [smul_sub, smul_smul, ← exp_add, he] using h.smul (exp_pos (rate * t)).le
 private theorem defect_symm (τ : ℝ) (W : Weight k n) {M : Weight k k} (hM : M.PosDef) :
     (defect τ W M).IsSymm := by
-  have hMs : Mᵀ = M := (Matrix.isHermitian_iff_isSymm.mp hM.isHermitian).eq
-  simp only [Matrix.IsSymm, defect, Matrix.transpose_sub, Matrix.transpose_smul,
-    Matrix.transpose_mul, Matrix.transpose_transpose, hMs]
+  have hMs : Mᵀ = M := (isHermitian_iff_isSymm.mp hM.isHermitian).eq
+  simp only [IsSymm, defect, transpose_sub, transpose_smul,
+    transpose_mul, transpose_transpose, hMs]
 theorem IsSolution.defect_exp_two_div_comparison {τ : ℝ} (hτ : 0 < τ) (hhalf : τ ≤ 1 / 2)
     {A : Weight n n} (hA : A.IsSymm) {W : ℝ → Weight k n} {M : ℝ → Weight k k}
     (h : IsSolution τ A W M) {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) :
-    (Real.exp (2 / τ * t) • defect τ (W t) (M t) -
-      Real.exp (2 / τ * s) • defect τ (W s) (M s)).PosSemidef := by
+    (exp (2 / τ * t) • defect τ (W t) (M t) -
+      exp (2 / τ * s) • defect τ (W s) (M s)).PosSemidef := by
   have hnonneg : 0 ≤ 2 / τ * (1 - 2 * τ) :=
     mul_nonneg (div_nonneg (by norm_num) hτ.le) (by linarith)
   apply weighted_comparison (D := fun x => defect τ (W x) (M x)) (Q := fun x => W x * (W x)ᵀ)
     hnonneg (fun x hx => defect_symm τ (W x) (h x hx).1) _ _ hs hst
   · intro x _
-    simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using
-      Matrix.posSemidef_self_mul_conjTranspose (W x)
+    simpa using
+      posSemidef_self_mul_conjTranspose (W x)
   · intro x hx i j
     have hrearrange :
         (-(2 / τ)) • defect τ (W x) (M x) + (2 / τ * (1 - 2 * τ)) • (W x * (W x)ᵀ) =
@@ -1940,11 +1799,11 @@ theorem psd_scale {r : ℕ} {P : Weight r r} (hP : P.PosSemidef) {c : ℝ} (hc :
 theorem IsSolution.defect_lower_bound {τ : ℝ} (hτ : 0 < τ) (hhalf : τ ≤ 1 / 2)
     {A : Weight n n} (hA : A.IsSymm) {W : ℝ → Weight k n} {M : ℝ → Weight k k}
     (h : IsSolution τ A W M) {t : ℝ} (ht : 0 ≤ t) :
-    (defect τ (W t) (M t) - Real.exp (-(2 / τ * t)) • defect τ (W 0) (M 0)).PosSemidef := by
+    (defect τ (W t) (M t) - exp (-(2 / τ * t)) • defect τ (W 0) (M 0)).PosSemidef := by
   have he := h.defect_exp_two_div_comparison hτ hhalf hA (s := 0) (le_refl _) ht
-  rw [mul_zero, Real.exp_zero, one_smul] at he
-  have hd := psd_scale he (Real.exp_pos (-(2 / τ * t))).le
-  rwa [smul_sub, smul_smul, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_smul] at hd
+  rw [mul_zero, exp_zero, one_smul] at he
+  have hd := psd_scale he (exp_pos (-(2 / τ * t))).le
+  rwa [smul_sub, smul_smul, ← exp_add, neg_add_cancel, exp_zero, one_smul] at hd
 private theorem covariance_lower_of_defect_comparison {τ a : ℝ} (ha : 0 ≤ a)
     {A : Weight n n} (haA : (A - a • 1).PosSemidef) (W : Weight k n)
     {M E : Weight k k} (hM : M.PosDef) (hD : (defect τ W M - E).PosSemidef) :
@@ -1952,7 +1811,7 @@ private theorem covariance_lower_of_defect_comparison {τ a : ℝ} (ha : 0 ≤ a
       a • (M⁻¹ * E * M⁻¹)).PosSemidef := by
   let F := M⁻¹ * W
   have hMinv : M⁻¹ᴴ = M⁻¹ := hM.inv.isHermitian.eq
-  have hWt : Wᴴ = Wᵀ := Matrix.conjTranspose_eq_transpose_of_trivial _
+  have hWt : Wᴴ = Wᵀ := conjTranspose_eq_transpose_of_trivial _
   have hFt : Fᴴ = Wᵀ * M⁻¹ := by
     change (M⁻¹ * W)ᴴ = _
     rw [Matrix.conjTranspose_mul, hWt, hMinv]
@@ -1962,16 +1821,16 @@ private theorem covariance_lower_of_defect_comparison {τ a : ℝ} (ha : 0 ≤ a
   rw [hMinv] at hGram
   have hdet := hM.det_pos.ne'.isUnit
   have hId : M⁻¹ * (M * M) * M⁻¹ = 1 := by
-    rw [Matrix.nonsing_inv_mul_cancel_left M M hdet, Matrix.mul_nonsing_inv M hdet]
+    rw [nonsing_inv_mul_cancel_left M M hdet, mul_nonsing_inv M hdet]
   have hexpand : M⁻¹ * defect τ W M * M⁻¹ = F * (Wᵀ * M⁻¹) - (2 * τ) • 1 := by
-    simp only [defect, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul, hId]
+    simp only [defect, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, smul_mul, hId]
     simp only [F, Matrix.mul_assoc]
   rw [Matrix.mul_sub, Matrix.sub_mul, hexpand] at hGram
   have hsum := hCov.add (psd_scale hGram ha)
   have heq : F * (A - a • 1) * (Wᵀ * M⁻¹) +
       a • (F * (Wᵀ * M⁻¹) - (2 * τ) • 1 - M⁻¹ * E * M⁻¹) =
       M⁻¹ * W * A * Wᵀ * M⁻¹ - (2 * τ * a) • 1 - a • (M⁻¹ * E * M⁻¹) := by
-    simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one,
+    simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, smul_mul, Matrix.mul_one,
       smul_sub, smul_smul, F, Matrix.mul_assoc]
     module
   rwa [heq] at hsum
@@ -1980,8 +1839,8 @@ theorem IsSolution.lateral_rhs_lower_bound {τ a : ℝ} (hτ : 0 < τ) (hhalf : 
     {W : ℝ → Weight k n} {M : ℝ → Weight k k} (h : IsSolution τ A W M)
     {t : ℝ} (ht : 0 ≤ t) :
     (τ • rhsM τ A (W t) (M t) + M t - (2 * τ * a) • 1 -
-      a • ((M t)⁻¹ * (Real.exp (-(2 / τ * t)) • defect τ (W 0) (M 0)) * (M t)⁻¹)).PosSemidef := by
-  simpa only [rhsM, smul_smul, mul_inv_cancel₀ hτ.ne', one_smul, sub_add_cancel] using
+      a • ((M t)⁻¹ * (exp (-(2 / τ * t)) • defect τ (W 0) (M 0)) * (M t)⁻¹)).PosSemidef := by
+  simpa [rhsM, smul_smul, mul_inv_cancel₀ hτ.ne'] using
     covariance_lower_of_defect_comparison ha haA (W t) (h t ht).1
       (h.defect_lower_bound hτ hhalf hA ht)
 end HebbianPCA
@@ -1994,93 +1853,74 @@ variable {k n r d : ℕ}
 def compress (E : Weight k r) (M : Weight k k) : Weight r r := Eᵀ * M * E
 private theorem compress_symm {M : Weight k k} (hM : M.IsSymm) (E : Weight k r) :
     (compress E M).IsSymm := by
-  simp only [Matrix.IsSymm, compress, Matrix.transpose_mul, Matrix.transpose_transpose,
+  simp only [IsSymm, compress, transpose_mul, transpose_transpose,
     hM.eq, Matrix.mul_assoc]
 theorem compress_posSemidef {M : Weight k k} (hM : M.PosSemidef) (E : Weight k r) :
     (compress E M).PosSemidef := by
-  simpa only [compress, Matrix.conjTranspose_eq_transpose_of_trivial] using
+  simpa [compress] using
     hM.conjTranspose_mul_mul_same E
 private theorem exists_pos_lower_for_pos_entries (v : Fin k → ℝ) :
     ∃ a : ℝ, 0 < a ∧ ∀ i, 0 < v i → a ≤ v i := by
   classical
   let indices := Finset.univ.filter fun i => 0 < v i
   by_cases h : indices.Nonempty
-  · obtain ⟨i, hi, hmin⟩ := Finset.exists_min_image indices v h
-    exact ⟨v i, (Finset.mem_filter.mp hi).2,
-      fun j hj => hmin j (Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj⟩)⟩
+  · obtain ⟨i, hi, hmin⟩ := exists_min_image indices v h
+    exact ⟨v i, (mem_filter.mp hi).2,
+      fun j hj => hmin j (mem_filter.mpr ⟨Finset.mem_univ j, hj⟩)⟩
   · refine ⟨1, zero_lt_one, fun i hi => False.elim (h ?_)⟩
-    exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩
+    exact ⟨i, mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩
 private theorem real_spectral {M : Weight k k} (hM : M.IsHermitian) :
     let Q : Weight k k := hM.eigenvectorUnitary
-    Qᵀ * Q = 1 ∧ Q * Qᵀ = 1 ∧ M = Q * Matrix.diagonal hM.eigenvalues * Qᵀ := by
-  simp only [← Matrix.conjTranspose_eq_transpose_of_trivial, ← Matrix.star_eq_conjTranspose]
-  exact ⟨Unitary.coe_star_mul_self hM.eigenvectorUnitary, Unitary.coe_mul_star_self hM.eigenvectorUnitary,
-    by simpa only [Unitary.conjStarAlgAut_apply, RCLike.ofReal_real_eq_id, Function.id_comp] using hM.spectral_theorem⟩
+    Qᵀ * Q = 1 ∧ Q * Qᵀ = 1 ∧ M = Q * diagonal hM.eigenvalues * Qᵀ := by
+  simp only [← conjTranspose_eq_transpose_of_trivial, ← star_eq_conjTranspose]
+  exact ⟨coe_star_mul_self hM.eigenvectorUnitary, coe_mul_star_self hM.eigenvectorUnitary,
+    by simpa using hM.spectral_theorem⟩
+open scoped MatrixOrder in
 theorem exists_posSemidef_sub_smul_one_of_posDef {A : Weight k k} (hA : A.PosDef) :
     ∃ a : ℝ, 0 < a ∧ (A - a • (1 : Weight k k)).PosSemidef := by
-  let Q : Weight k k := hA.isHermitian.eigenvectorUnitary
-  let v := hA.isHermitian.eigenvalues
-  obtain ⟨_, hQQ, hSpectral⟩ := real_spectral hA.isHermitian
-  obtain ⟨a, ha, hlower⟩ := exists_pos_lower_for_pos_entries v
+  obtain ⟨a, ha, hlower⟩ := exists_pos_lower_for_pos_entries hA.isHermitian.eigenvalues
   refine ⟨a, ha, ?_⟩
-  have hDiag : (Matrix.diagonal (fun i => v i - a)).PosSemidef :=
-    Matrix.PosSemidef.diagonal fun i => sub_nonneg.mpr (hlower i (hA.eigenvalues_pos i))
-  have hcap := hDiag.mul_mul_conjTranspose_same Q
-  have hEq : Q * Matrix.diagonal (fun i => v i - a) * Qᴴ = A - a • (1 : Weight k k) := by
-    change Q * Matrix.diagonal (fun i => v i - a) * Qᴴ = _
-    rw [← Matrix.diagonal_sub v (fun _ => a), Matrix.conjTranspose_eq_transpose_of_trivial]
-    have hDiag : Matrix.diagonal (fun _ : Fin k => a) = a • (1 : Weight k k) := by
-      ext i j
-      by_cases hij : i = j <;> simp [Matrix.diagonal_apply, Matrix.one_apply, hij]
-    rw [hDiag, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul,
-      hQQ, ← hSpectral]
-  rwa [hEq] at hcap
+  rw [← Algebra.algebraMap_eq_smul_one, ← le_iff]
+  refine algebraMap_le_of_le_spectrum ?_ hA.isStrictlyPositive.isSelfAdjoint
+  rw [hA.isHermitian.spectrum_real_eq_range_eigenvalues]
+  rintro _ ⟨i, rfl⟩
+  exact hlower i (hA.eigenvalues_pos i)
+open scoped MatrixOrder in
 theorem exists_posSemidef_add_smul_one_of_isSymm {M : Weight k k} (hM : M.IsSymm) :
     ∃ dneg : ℝ, 0 ≤ dneg ∧ (M + dneg • (1 : Weight k k)).PosSemidef := by
-  have hH : M.IsHermitian := by
-    simpa only [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial] using hM.eq
-  let Q : Weight k k := hH.eigenvectorUnitary
-  let v := hH.eigenvalues
-  let dneg := ∑ i, |v i|
-  obtain ⟨_, hQQ, hSpectral⟩ := real_spectral hH
-  refine ⟨dneg, Finset.sum_nonneg fun _ _ => abs_nonneg _, ?_⟩
-  have hDiag : (Matrix.diagonal (fun i => v i + dneg)).PosSemidef := by
-    apply Matrix.PosSemidef.diagonal
-    intro i
-    change 0 ≤ v i + dneg
-    have habs : |v i| ≤ dneg := Finset.single_le_sum (fun j _ => abs_nonneg (v j)) (Finset.mem_univ i)
-    linarith only [(neg_le_abs (v i)).trans habs]
-  have hcap := hDiag.mul_mul_conjTranspose_same Q
-  have hEq : Q * Matrix.diagonal (fun i => v i + dneg) * Qᴴ = M + dneg • (1 : Weight k k) := by
-    have hDiag : Matrix.diagonal (fun _ : Fin k => dneg) = dneg • (1 : Weight k k) := by
-      ext i j
-      by_cases hij : i = j <;> simp [Matrix.diagonal_apply, Matrix.one_apply, hij]
-    rw [← Matrix.diagonal_add v (fun _ => dneg), Matrix.conjTranspose_eq_transpose_of_trivial,
-      hDiag, Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul,
-      hQQ, ← hSpectral]
-  rwa [hEq] at hcap
+  have hH := isHermitian_iff_isSymm.mpr hM
+  let e := hH.eigenvalues
+  let b := ∑ i, |e i|
+  refine ⟨b, sum_nonneg fun i _ => abs_nonneg (e i), ?_⟩
+  have h : algebraMap ℝ (Weight k k) (-b) ≤ M := by
+    refine algebraMap_le_of_le_spectrum ?_ (Matrix.isHermitian_iff_isSelfAdjoint.mp hH)
+    rw [hH.spectrum_real_eq_range_eigenvalues]
+    rintro _ ⟨i, rfl⟩
+    have hi : |e i| ≤ b := single_le_sum (fun j _ => abs_nonneg (e j)) (Finset.mem_univ i)
+    linarith only [hi, neg_le_abs (e i)]
+  simpa [Algebra.algebraMap_eq_smul_one] using le_iff.mp h
 private theorem frame_projection_of_columns (Q : Weight k k) (P : Fin k → Prop)
     [DecidablePred P] (idx : Fin d ≃ {i // P i}) :
-    let E : Weight k d := Matrix.of fun i j => Q i (idx j).1
-    E * Eᵀ = Q * Matrix.diagonal (fun i => if P i then 1 else 0) * Qᵀ := by
+    let E : Weight k d := of fun i j => Q i (idx j).1
+    E * Eᵀ = Q * diagonal (fun i => if P i then 1 else 0) * Qᵀ := by
   dsimp only
   ext i j
   have hsub : (∑ l : {l // P l}, Q i l.1 * Q j l.1) =
       ∑ l : Fin k, if P l then Q i l * Q j l else 0 := by
-    rw [← Finset.sum_filter]
-    simpa only [Finset.subtype_univ] using
+    rw [← sum_filter]
+    simpa using
       (Finset.sum_subtype_eq_sum_filter (s := (Finset.univ : Finset (Fin k))) (p := P)
         (fun l => Q i l * Q j l))
   calc
     _ = ∑ l : Fin d, Q i (idx l).1 * Q j (idx l).1 := by
-      simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply]
+      simp only [mul_apply, transpose_apply, of_apply]
     _ = ∑ l : {l // P l}, Q i l.1 * Q j l.1 :=
       idx.sum_comp (fun l : {l // P l} => Q i l.1 * Q j l.1)
     _ = ∑ l : Fin k, if P l then Q i l * Q j l else 0 := hsub
     _ = _ := by
-      rw [Matrix.mul_apply]
-      simp only [Matrix.mul_diagonal, Matrix.transpose_apply]
-      apply Finset.sum_congr rfl
+      rw [mul_apply]
+      simp only [mul_diagonal, transpose_apply]
+      apply sum_congr rfl
       intro l _
       by_cases hl : P l <;> simp [hl]
 theorem exists_kernel_range_frames {K : Weight k k} (hK : K.PosSemidef) :
@@ -2092,28 +1932,28 @@ theorem exists_kernel_range_frames {K : Weight k k} (hK : K.PosSemidef) :
   let e := hK.isHermitian.eigenvalues
   let P (i : Fin k) := 0 < e i
   let P₀ (i : Fin k) := ¬ P i
-  let d := Fintype.card {i // P i}
-  let r := Fintype.card {i // P₀ i}
-  let u : Fin d ≃ {i // P i} := (Fintype.equivFin _).symm
-  let v : Fin r ≃ {i // P₀ i} := (Fintype.equivFin _).symm
-  let U : Weight k d := Matrix.of fun i j => Q i (u j).1
-  let V : Weight k r := Matrix.of fun i j => Q i (v j).1
-  let D : Weight k k := Matrix.diagonal fun i => if P i then 1 else 0
-  let D₀ : Weight k k := Matrix.diagonal fun i => if P₀ i then 1 else 0
+  let d := card {i // P i}
+  let r := card {i // P₀ i}
+  let u : Fin d ≃ {i // P i} := (equivFin _).symm
+  let v : Fin r ≃ {i // P₀ i} := (equivFin _).symm
+  let U : Weight k d := of fun i j => Q i (u j).1
+  let V : Weight k r := of fun i j => Q i (v j).1
+  let D : Weight k k := diagonal fun i => if P i then 1 else 0
+  let D₀ : Weight k k := diagonal fun i => if P₀ i then 1 else 0
   obtain ⟨hQtQ, hQQt, hSpectral⟩ := real_spectral hK.isHermitian
-  change K = Q * Matrix.diagonal e * Qᵀ at hSpectral
+  change K = Q * diagonal e * Qᵀ at hSpectral
   obtain ⟨κ, hκ, hlower⟩ := exists_pos_lower_for_pos_entries e
   have hU : Uᵀ * U = 1 := by
     ext i j
     change (Qᵀ * Q) (u i).1 (u j).1 = (1 : Weight d d) i j
-    rw [hQtQ, Matrix.one_apply, Matrix.one_apply]
+    rw [hQtQ, one_apply, one_apply]
     have heq : (u i).1 = (u j).1 ↔ i = j := ⟨fun h => u.injective (Subtype.ext h),
       fun h => congrArg (fun a => (u a).1) h⟩
     exact if_congr heq rfl rfl
   have hV : Vᵀ * V = 1 := by
     ext i j
     change (Qᵀ * Q) (v i).1 (v j).1 = (1 : Weight r r) i j
-    rw [hQtQ, Matrix.one_apply, Matrix.one_apply]
+    rw [hQtQ, one_apply, one_apply]
     have heq : (v i).1 = (v j).1 ↔ i = j := ⟨fun h => v.injective (Subtype.ext h),
       fun h => congrArg (fun a => (v a).1) h⟩
     exact if_congr heq rfl rfl
@@ -2121,7 +1961,7 @@ theorem exists_kernel_range_frames {K : Weight k k} (hK : K.PosSemidef) :
     ext i j
     change (Qᵀ * Q) (u i).1 (v j).1 = 0
     have hne : (u i).1 ≠ (v j).1 := fun h => (v j).2 (h ▸ (u i).2)
-    rw [hQtQ, Matrix.one_apply, if_neg hne]
+    rw [hQtQ, one_apply, if_neg hne]
   have hUP : U * Uᵀ = Q * D * Qᵀ := frame_projection_of_columns Q P u
   have hVP : V * Vᵀ = Q * D₀ * Qᵀ := frame_projection_of_columns Q P₀ v
   have hProject : U * Uᵀ + V * Vᵀ = 1 := by
@@ -2129,52 +1969,51 @@ theorem exists_kernel_range_frames {K : Weight k k} (hK : K.PosSemidef) :
       ext i j
       by_cases hij : i = j
       · subst j
-        by_cases hp : P i <;> simp [D, D₀, P₀, Matrix.diagonal_apply, Matrix.one_apply, hp]
-      · simp [D, D₀, Matrix.diagonal_apply, Matrix.one_apply, hij]
+        by_cases hp : P i <;> simp [D, D₀, P₀, Matrix.diagonal_apply, one_apply, hp]
+      · simp [D, D₀, Matrix.diagonal_apply, one_apply, hij]
     rw [hUP, hVP, ← Matrix.add_mul, ← Matrix.mul_add, hSum, Matrix.mul_one, hQQt]
   have hKV : K * V = 0 := by
     ext i j
     have hEigen := congrFun (hK.isHermitian.mulVec_eigenvectorBasis (v j).1) i
     have hZero : e (v j).1 = 0 := le_antisymm (le_of_not_gt (v j).2) (hK.eigenvalues_nonneg _)
     change (K *ᵥ fun l => Q l (v j).1) i = 0
-    simpa only [Q, Matrix.IsHermitian.eigenvectorUnitary_apply, Pi.smul_apply, e, hZero, zero_smul]
+    simpa [Q, e, hZero]
       using hEigen
   refine ⟨r, d, U, V, κ, hκ, hU, hV, hUV, hProject, hKV, ?_⟩
-  let diag := Matrix.diagonal fun i => e i - κ * (if P i then 1 else 0)
+  let diag := diagonal fun i => e i - κ * (if P i then 1 else 0)
   have hDiag : diag.PosSemidef := by
-    apply Matrix.PosSemidef.diagonal
+    apply PosSemidef.diagonal
     intro i
     change 0 ≤ e i - κ * (if P i then 1 else 0)
     by_cases hp : P i
-    · simpa only [if_pos hp, mul_one, sub_nonneg] using hlower i hp
-    · simpa only [if_neg hp, mul_zero, sub_zero] using hK.eigenvalues_nonneg i
+    · simpa [if_pos hp] using hlower i hp
+    · simpa [if_neg hp, mul_zero] using hK.eigenvalues_nonneg i
   have hLower := hDiag.mul_mul_conjTranspose_same Q
-  have hDiagEq : diag = Matrix.diagonal e - κ • D := by
+  have hDiagEq : diag = diagonal e - κ • D := by
     dsimp only [diag, D]
     rw [← Matrix.diagonal_smul, Matrix.diagonal_sub]
     rfl
-  simpa only [hDiagEq, Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.mul_sub, Matrix.sub_mul,
-    Matrix.mul_smul, Matrix.smul_mul, ← hUP, ← hSpectral] using hLower
+  simpa [hDiagEq, Matrix.mul_sub, Matrix.sub_mul, ← hUP, ← hSpectral] using hLower
 private theorem dotProduct_self_nonneg (v : Fin r → ℝ) : 0 ≤ dotProduct v v :=
-  Finset.sum_nonneg fun i _ => mul_self_nonneg (v i)
+  sum_nonneg fun i _ => mul_self_nonneg (v i)
 private theorem dotProduct_cauchy_schwarz (v w : Fin r → ℝ) :
     dotProduct v w ^ 2 ≤ dotProduct v v * dotProduct w w := by
-  simpa only [dotProduct, pow_two] using Finset.sum_mul_sq_le_sq_mul_sq Finset.univ v w
+  simpa only [dotProduct, pow_two] using sum_mul_sq_le_sq_mul_sq Finset.univ v w
 private theorem dotProduct_sq_mulVec {S : Weight r r} (hS : S.IsSymm) (v : Fin r → ℝ) :
     dotProduct v ((S * S) *ᵥ v) = dotProduct (S *ᵥ v) (S *ᵥ v) := by
-  have hvec : v ᵥ* S = S *ᵥ v := by simpa only [hS.eq] using Matrix.vecMul_transpose S v
-  rw [← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec, hvec]
+  have hvec : v ᵥ* S = S *ᵥ v := by simpa only [hS.eq] using vecMul_transpose S v
+  rw [← mulVec_mulVec, dotProduct_mulVec, hvec]
 private theorem psd_cap_of_square_comparison {S : Weight r r} (hS : S.PosSemidef)
     {μ κ : ℝ} (hμ : 0 ≤ μ) (hκ : 0 < κ) (hcmp : (μ • S - κ • (S * S)).PosSemidef) :
     ((μ / κ) • (1 : Weight r r) - S).PosSemidef := by
-  have hSymm : S.IsSymm := Matrix.isHermitian_iff_isSymm.mp hS.isHermitian
+  have hSymm : S.IsSymm := isHermitian_iff_isSymm.mp hS.isHermitian
   apply Matrix.posSemidef_iff_dotProduct_mulVec.mpr
   constructor
   · change _ᴴ = _
-    simp only [Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.transpose_sub,
-      Matrix.transpose_smul, Matrix.transpose_one, hSymm.eq]
+    simp only [conjTranspose_eq_transpose_of_trivial, transpose_sub,
+      transpose_smul, transpose_one, hSymm.eq]
   · intro v
-    rw [star_trivial, Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec,
+    rw [star_trivial, sub_mulVec, smul_mulVec, one_mulVec,
       dotProduct_sub, dotProduct_smul, smul_eq_mul, sub_nonneg]
     let s := dotProduct v (S *ᵥ v)
     let p := dotProduct v v
@@ -2187,8 +2026,7 @@ private theorem psd_cap_of_square_comparison {S : Weight r r} (hS : S.PosSemidef
       exact mul_nonneg (div_nonneg hμ hκ.le) hp
     have hspos : 0 < s := lt_of_le_of_ne hsp (Ne.symm hzero)
     have hz : κ * z ≤ μ * s := by
-      simpa only [star_trivial, Matrix.sub_mulVec, Matrix.smul_mulVec, dotProduct_sub,
-        dotProduct_smul, smul_eq_mul, sub_nonneg, dotProduct_sq_mulVec hSymm, s, z] using hcmp.dotProduct_mulVec_nonneg v
+      simpa [star_trivial, sub_mulVec, smul_mulVec, dotProduct_sq_mulVec hSymm, s, z] using hcmp.dotProduct_mulVec_nonneg v
     have hprod : (κ * s) * s ≤ (μ * p) * s := by
       calc
         (κ * s) * s = κ * s ^ 2 := by ring
@@ -2204,68 +2042,64 @@ theorem compress_le_of_scaledInverse_lower {M : Weight k k} (hM : M.PosDef)
     (hK : (μ • M⁻¹ - κ • (E * Eᵀ)).PosSemidef) :
     ((μ / κ) • (1 : Weight r r) - compress E M).PosSemidef := by
   have hMs : Mᵀ = M := by
-    simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using hM.isHermitian.eq
+    simpa only [conjTranspose_eq_transpose_of_trivial] using hM.isHermitian.eq
   have hd := hM.det_pos.ne'.isUnit
   have hLeft : (M * E)ᵀ * M⁻¹ * (M * E) = compress E M := by
-    rw [Matrix.transpose_mul, hMs, Matrix.mul_assoc Eᵀ M M⁻¹,
-      Matrix.mul_nonsing_inv M hd, Matrix.mul_one, compress, Matrix.mul_assoc]
+    rw [transpose_mul, hMs, Matrix.mul_assoc Eᵀ M M⁻¹,
+      mul_nonsing_inv M hd, Matrix.mul_one, compress, Matrix.mul_assoc]
   have hRight : (M * E)ᵀ * (E * Eᵀ) * (M * E) = compress E M * compress E M := by
-    simp only [compress, Matrix.transpose_mul, hMs, Matrix.mul_assoc]
+    simp only [compress, transpose_mul, hMs, Matrix.mul_assoc]
   have hcmp := hK.conjTranspose_mul_mul_same (M * E)
   apply psd_cap_of_square_comparison (compress_posSemidef hM.posSemidef E) hμ hκ
-  simpa only [Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.mul_sub, Matrix.sub_mul,
-    Matrix.mul_smul, Matrix.smul_mul, hLeft, hRight] using hcmp
+  simpa only [conjTranspose_eq_transpose_of_trivial, Matrix.mul_sub, Matrix.sub_mul,
+    Matrix.mul_smul, smul_mul, hLeft, hRight] using hcmp
 private theorem scaledInverse_exp_eq {τ : ℝ} (hτ : τ ≠ 0) (M : ℝ → Weight k k) (t : ℝ) :
-    scaledInverse τ M (Real.exp (t / τ)) = Real.exp (-(t / τ)) • (M t)⁻¹ := by
-  rw [scaledInverse, originalTime_exp hτ, Real.exp_neg]
+    scaledInverse τ M (exp (t / τ)) = exp (-(t / τ)) • (M t)⁻¹ := by
+  rw [scaledInverse, originalTime_exp hτ, exp_neg]
 theorem IsSolution.compress_range_le {τ κ : ℝ} (hτ : 0 < τ) (hκ : 0 < κ)
     {A : Weight n n} {W : ℝ → Weight k n} {M : ℝ → Weight k k} (h : IsSolution τ A W M)
     (E : Weight k r) {Klimit : Weight k k}
     (hdom : ∀ u, 1 ≤ u → (scaledInverse τ M u - Klimit).PosSemidef)
     (hframe : (Klimit - κ • (E * Eᵀ)).PosSemidef) {t : ℝ} (ht : 0 ≤ t) :
-    ((Real.exp (-(t / τ)) / κ) • (1 : Weight r r) - compress E (M t)).PosSemidef := by
-  have hu : 1 ≤ Real.exp (t / τ) := by
-    rw [← Real.exp_zero, Real.exp_le_exp]
+    ((exp (-(t / τ)) / κ) • (1 : Weight r r) - compress E (M t)).PosSemidef := by
+  have hu : 1 ≤ exp (t / τ) := by
+    rw [← exp_zero, exp_le_exp]
     exact div_nonneg ht hτ.le
   have hc := (hdom _ hu).add hframe
   rw [sub_add_sub_cancel, scaledInverse_exp_eq hτ.ne'] at hc
-  exact compress_le_of_scaledInverse_lower (h t ht).1 (Real.exp_pos _).le hκ E hc
+  exact compress_le_of_scaledInverse_lower (h t ht).1 (exp_pos _).le hκ E hc
 private theorem psd_quadratic_cauchy_schwarz {M : Weight k k} (hM : M.PosSemidef)
     (x y : Fin k → ℝ) :
     dotProduct x (M *ᵥ y) ^ 2 ≤ dotProduct x (M *ᵥ x) * dotProduct y (M *ᵥ y) := by
   let B := hM.sqrt
-  have hB : Bᵀ = B := (Matrix.isHermitian_iff_isSymm.mp hM.posSemidef_sqrt.isHermitian).eq
+  have hB : Bᵀ = B := (isHermitian_iff_isSymm.mp hM.posSemidef_sqrt.isHermitian).eq
   have hfactor : Bᵀ * B = M := by
     rw [hB, ← pow_two]
     exact hM.sq_sqrt
   rw [← hfactor]
-  simp only [← Matrix.mulVec_mulVec,
-    Matrix.dotProduct_mulVec, Matrix.vecMul_transpose]
-  simpa only [Matrix.dotProduct_mulVec] using dotProduct_cauchy_schwarz (B *ᵥ x) (B *ᵥ y)
+  simp only [← mulVec_mulVec,
+    dotProduct_mulVec, vecMul_transpose]
+  simpa only [dotProduct_mulVec] using dotProduct_cauchy_schwarz (B *ᵥ x) (B *ᵥ y)
 private theorem cross_block_quadratic (E : Weight k r) (V : Weight k d) (M : Weight k k)
     (x : Fin d → ℝ) (y : Fin r → ℝ) :
     dotProduct x ((Vᵀ * M * E) *ᵥ y) = dotProduct (V *ᵥ x) (M *ᵥ (E *ᵥ y)) := by
-  rw [Matrix.mul_assoc Vᵀ M E, ← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec,
-    Matrix.vecMul_transpose, ← Matrix.mulVec_mulVec]
+  rw [Matrix.mul_assoc Vᵀ M E, ← mulVec_mulVec, dotProduct_mulVec,
+    vecMul_transpose, ← mulVec_mulVec]
 theorem cross_block_entry_sq_le {M : Weight k k} (hM : M.PosSemidef)
     (E : Weight k r) (V : Weight k d) {α b : ℝ} (hb : 0 ≤ b)
     (hE : (α • (1 : Weight r r) - compress E M).PosSemidef)
     (hV : (b • (1 : Weight d d) - compress V M).PosSemidef) (i : Fin d) (j : Fin r) :
     ((Vᵀ * M * E) i j) ^ 2 ≤ b * α := by
-  let x : Fin d → ℝ := Pi.single i 1
-  let y : Fin r → ℝ := Pi.single j 1
+  let x : Fin d → ℝ := single i 1
+  let y : Fin r → ℝ := single j 1
   have hEntry : (Vᵀ * M * E) i j = dotProduct x ((Vᵀ * M * E) *ᵥ y) := by
-    simp only [x, y, Matrix.mulVec_single_one, single_one_dotProduct, Matrix.col_apply]
+    simp only [x, y, mulVec_single_one, single_one_dotProduct, Matrix.col_apply]
   have hxCap : dotProduct (V *ᵥ x) (M *ᵥ (V *ᵥ x)) ≤ b := by
     rw [← cross_block_quadratic]
-    simpa only [star_trivial, Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec,
-      dotProduct_sub, dotProduct_smul, sub_nonneg, smul_eq_mul, compress, x,
-      single_one_dotProduct, Pi.single_eq_same, mul_one] using hV.dotProduct_mulVec_nonneg x
+    simpa [star_trivial, sub_mulVec, smul_mulVec, compress, x, single_one_dotProduct] using hV.dotProduct_mulVec_nonneg x
   have hyCap : dotProduct (E *ᵥ y) (M *ᵥ (E *ᵥ y)) ≤ α := by
     rw [← cross_block_quadratic]
-    simpa only [star_trivial, Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec,
-      dotProduct_sub, dotProduct_smul, sub_nonneg, smul_eq_mul, compress, y,
-      single_one_dotProduct, Pi.single_eq_same, mul_one] using hE.dotProduct_mulVec_nonneg y
+    simpa [star_trivial, sub_mulVec, smul_mulVec, compress, y, single_one_dotProduct] using hE.dotProduct_mulVec_nonneg y
   have hy : 0 ≤ dotProduct (E *ᵥ y) (M *ᵥ (E *ᵥ y)) := by
     simpa only [star_trivial] using hM.dotProduct_mulVec_nonneg (E *ᵥ y)
   rw [hEntry, cross_block_quadratic]
@@ -2277,58 +2111,58 @@ theorem IsSolution.cross_block_entry_sq_le {τ κ b : ℝ} (hτ : 0 < τ) (hκ :
     (hdom : ∀ u, 1 ≤ u → (scaledInverse τ M u - Klimit).PosSemidef)
     (hframe : (Klimit - κ • (E * Eᵀ)).PosSemidef) {t : ℝ} (ht : 0 ≤ t)
     (hcap : (b • (1 : Weight d d) - compress V (M t)).PosSemidef) (i : Fin d) (j : Fin r) :
-    ((Vᵀ * M t * E) i j) ^ 2 ≤ b * (Real.exp (-(t / τ)) / κ) :=
+    ((Vᵀ * M t * E) i j) ^ 2 ≤ b * (exp (-(t / τ)) / κ) :=
   HebbianPCA.cross_block_entry_sq_le (h t ht).1.posSemidef E V hb
     (h.compress_range_le hτ hκ E hdom hframe ht) hcap i j
 theorem gram_le_frobenius_sq (X : Weight k r) :
     (((∑ i, ∑ j, (X i j) ^ 2) : ℝ) • (1 : Weight r r) - Xᵀ * X).PosSemidef := by
   have hGram : (Xᵀ * X).IsHermitian := by
-    simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using
+    simpa using
       Matrix.isHermitian_conjTranspose_mul_self X
   apply Matrix.posSemidef_iff_dotProduct_mulVec.mpr
   constructor
-  · have hS : (Xᵀ * X).IsSymm := Matrix.isHermitian_iff_isSymm.mp hGram
+  · have hS : (Xᵀ * X).IsSymm := isHermitian_iff_isSymm.mp hGram
     change _ᴴ = _
-    simp only [Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.transpose_sub,
-      Matrix.transpose_smul, Matrix.transpose_one, hS.eq]
+    simp only [conjTranspose_eq_transpose_of_trivial, transpose_sub,
+      transpose_smul, transpose_one, hS.eq]
   · intro v
     have hquad : dotProduct v ((Xᵀ * X) *ᵥ v) = dotProduct (X *ᵥ v) (X *ᵥ v) := by
-      rw [← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec, Matrix.vecMul_transpose]
-    rw [star_trivial, Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec,
+      rw [← mulVec_mulVec, dotProduct_mulVec, vecMul_transpose]
+    rw [star_trivial, sub_mulVec, smul_mulVec, one_mulVec,
       dotProduct_sub, dotProduct_smul, smul_eq_mul, sub_nonneg, hquad]
     calc
       dotProduct (X *ᵥ v) (X *ᵥ v) = ∑ i, (dotProduct (X i) v) ^ 2 := by
-        simp only [dotProduct, Matrix.mulVec, pow_two]
+        simp only [dotProduct, mulVec, pow_two]
       _ ≤ ∑ i, dotProduct (X i) (X i) * dotProduct v v :=
-        Finset.sum_le_sum fun i _ => dotProduct_cauchy_schwarz (X i) v
+        sum_le_sum fun i _ => dotProduct_cauchy_schwarz (X i) v
       _ = (∑ i, ∑ j, X i j ^ 2) * dotProduct v v := by
-        simp only [Finset.sum_mul, pow_two, dotProduct]
+        simp only [sum_mul, pow_two, dotProduct]
 theorem IsSolution.compressed_lateral_rhs_lower {τ a dneg : ℝ} (hτ : 0 < τ) (hhalf : τ ≤ 1 / 2)
     (ha : 0 ≤ a) {A : Weight n n} (hA : A.IsSymm) (haA : (A - a • 1).PosSemidef)
     {W : ℝ → Weight k n} {M : ℝ → Weight k k} (h : IsSolution τ A W M)
     (hD₀ : (defect τ (W 0) (M 0) + dneg • 1).PosSemidef)
     (V : Weight k r) (hV : Vᵀ * V = 1) {t : ℝ} (ht : 0 ≤ t) :
-    let K := scaledInverse τ M (Real.exp (t / τ))
+    let K := scaledInverse τ M (exp (t / τ))
     (τ • compress V (rhsM τ A (W t) (M t)) + compress V (M t) -
       (2 * τ * a) • (1 : Weight r r) + (a * dneg) • ((K * V)ᵀ * (K * V))).PosSemidef := by
-  let K := scaledInverse τ M (Real.exp (t / τ))
+  let K := scaledInverse τ M (exp (t / τ))
   let D₀ := defect τ (W 0) (M 0)
   let c := 2 * τ * a
-  have hspan : 1 ≤ Real.exp (t / τ) := by
-    rw [← Real.exp_zero, Real.exp_le_exp]
+  have hspan : 1 ≤ exp (t / τ) := by
+    rw [← exp_zero, exp_le_exp]
     exact div_nonneg ht hτ.le
   have hKsymm : K.IsSymm := h.scaledInverse_isSymm hτ.le hspan
   have hKherm : Kᴴ = K := by
-    simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using hKsymm.eq
-  have hscaled : (M t)⁻¹ * (Real.exp (-(2 / τ * t)) • D₀) * (M t)⁻¹ = K * D₀ * K := by
-    have hexp : Real.exp (-(2 / τ * t)) = Real.exp (-(t / τ)) * Real.exp (-(t / τ)) := by
-      rw [← Real.exp_add]
+    simpa using hKsymm.eq
+  have hscaled : (M t)⁻¹ * (exp (-(2 / τ * t)) • D₀) * (M t)⁻¹ = K * D₀ * K := by
+    have hexp : exp (-(2 / τ * t)) = exp (-(t / τ)) * exp (-(t / τ)) := by
+      rw [← exp_add]
       congr 1
       field_simp [hτ.ne']
       ring
-    simp only [K, scaledInverse_exp_eq hτ.ne', Matrix.mul_smul, Matrix.smul_mul, smul_smul, hexp]
+    simp only [K, scaledInverse_exp_eq hτ.ne', Matrix.mul_smul, smul_mul, smul_smul, hexp]
   have hL := h.lateral_rhs_lower_bound hτ hhalf ha hA haA ht
-  change (_ - a • ((M t)⁻¹ * (Real.exp (-(2 / τ * t)) • D₀) * (M t)⁻¹)).PosSemidef at hL
+  change (_ - a • ((M t)⁻¹ * (exp (-(2 / τ * t)) • D₀) * (M t)⁻¹)).PosSemidef at hL
   rw [hscaled] at hL
   have hPos := psd_scale (hD₀.conjTranspose_mul_mul_same K) ha
   change (a • (Kᴴ * (D₀ + dneg • 1) * K)).PosSemidef at hPos
@@ -2337,16 +2171,15 @@ theorem IsSolution.compressed_lateral_rhs_lower {τ a dneg : ℝ} (hτ : 0 < τ)
   have hExpand : τ • rhsM τ A (W t) (M t) + M t - c • 1 - a • (K * D₀ * K) +
         a • (K * (D₀ + dneg • 1) * K) =
       τ • rhsM τ A (W t) (M t) + M t - c • 1 + (a * dneg) • (K * K) := by
-    simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one,
+    simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, smul_mul, Matrix.mul_one,
       smul_add, smul_smul]
     module
   change (_ + a • (K * (D₀ + dneg • 1) * K)).PosSemidef at hFull
   rw [hExpand] at hFull
   have hCompressed := compress_posSemidef hFull V
   have hGram : Vᵀ * (K * K) * V = (K * V)ᵀ * (K * V) := by
-    simp only [Matrix.transpose_mul, hKsymm.eq, Matrix.mul_assoc]
-  simpa only [compress, Matrix.mul_add, Matrix.add_mul, Matrix.mul_sub, Matrix.sub_mul,
-    Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, hV, hGram, c] using hCompressed
+    simp only [transpose_mul, hKsymm.eq, Matrix.mul_assoc]
+  simpa [compress, Matrix.mul_add, Matrix.add_mul, Matrix.mul_sub, Matrix.sub_mul, hV, hGram, c] using hCompressed
 private theorem hasDerivWithinAt_compress {P : ℝ → Weight k k} {Z : Weight k k} (V : Weight k r)
     {s : Set ℝ} {t : ℝ}
     (h : ∀ i j, HasDerivWithinAt (fun x => P x i j) (Z i j) s t) (i j : Fin r) :
@@ -2359,65 +2192,33 @@ private theorem hasDerivWithinAt_compress {P : ℝ → Weight k k} {Z : Weight k
     hasDerivWithinAt_const t s _
   have hd (a : Fin r) (b : Fin k) :
       HasDerivWithinAt (fun x => (Vᵀ * P x) a b) ((Vᵀ * Z) a b) s t := by
-    simpa only [Matrix.zero_mul, zero_add] using hasDerivWithinAt_matrix_mul_apply hVt h a b
-  simpa only [compress, Matrix.mul_zero, add_zero] using hasDerivWithinAt_matrix_mul_apply hd hV i j
-private theorem hasDerivWithinAt_quadratic_compressed {P : ℝ → Weight r r} {Z : Weight r r}
-    {s : Set ℝ} {t : ℝ} (v : Fin r → ℝ)
-    (h : ∀ i j, HasDerivWithinAt (fun x => P x i j) (Z i j) s t) :
-    HasDerivWithinAt (fun x => dotProduct v (P x *ᵥ v)) (dotProduct v (Z *ᵥ v)) s t := by
-  simp only [Matrix.mulVec, dotProduct]
-  exact HasDerivWithinAt.fun_sum (u := Finset.univ) fun i _ =>
-    (HasDerivWithinAt.fun_sum (u := Finset.univ) fun j _ => (h i j).mul_const (v j)).const_mul (v i)
+    simpa using hasDerivWithinAt_matrix_mul_apply hVt h a b
+  simpa [compress] using hasDerivWithinAt_matrix_mul_apply hd hV i j
 private theorem lateral_barrier {τ b s t : ℝ} (hτ : 0 < τ) (hs : 0 ≤ s) (hst : s ≤ t)
     {P dP : ℝ → Weight r r} (hstart : (P s).PosSemidef) (hP : (P t).IsSymm)
     (hderiv : ∀ x, 0 ≤ x → ∀ i j, HasDerivWithinAt (fun y => P y i j) (dP x i j) (Ici 0) x)
     (hforce : ∀ x, s ≤ x → (τ • dP x + P x - b • (1 : Weight r r)).PosSemidef) :
-    (P t - (b * (1 - Real.exp (-(τ⁻¹ * (t - s))))) • (1 : Weight r r)).PosSemidef := by
-  apply Matrix.posSemidef_iff_dotProduct_mulVec.mpr
-  constructor
-  · exact Matrix.isHermitian_iff_isSymm.mpr
-      (hP.sub (Matrix.isSymm_one.smul (b * (1 - Real.exp (-(τ⁻¹ * (t - s)))))))
-  · intro v
-    let Q (x : ℝ) := dotProduct v (P x *ᵥ v)
-    let R (x : ℝ) := dotProduct v (dP x *ᵥ v)
-    let p := dotProduct v v
-    let f (x : ℝ) := Real.exp (τ⁻¹ * (x - s)) * (Q x - b * p)
-    let df (x : ℝ) := Real.exp (τ⁻¹ * (x - s)) * τ⁻¹ * (τ * R x + Q x - b * p)
-    have hd (x : ℝ) (hx : 0 ≤ x) : HasDerivWithinAt f (df x) (Ici 0) x := by
-      have he : HasDerivAt (fun y : ℝ => Real.exp (τ⁻¹ * (y - s)))
-          (Real.exp (τ⁻¹ * (x - s)) * τ⁻¹) x := by
-        simpa only [mul_one] using (((hasDerivAt_id' x).sub_const s).const_mul τ⁻¹).exp
-      have hq := (hasDerivWithinAt_quadratic_compressed v (hderiv x hx)).sub_const (b * p)
-      convert! he.hasDerivWithinAt.fun_mul hq using 1
-      change _ = _ + _ * R x
-      dsimp only [df]
-      field_simp [hτ.ne']
-      ring
-    have hpos (x : ℝ) (hx : s ≤ x) : 0 ≤ df x := by
-      have hr : 0 ≤ τ * R x + Q x - b * p := by
-        simpa only [Q, R, p, star_trivial, Matrix.sub_mulVec, Matrix.add_mulVec,
-          Matrix.smul_mulVec, dotProduct_sub, dotProduct_add, dotProduct_smul,
-          Matrix.one_mulVec, smul_eq_mul] using (hforce x hx).dotProduct_mulVec_nonneg v
-      exact mul_nonneg (mul_nonneg (Real.exp_pos _).le (inv_nonneg.mpr hτ.le)) hr
-    have hmono : MonotoneOn f (Ici s) :=
-      monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici s)
-        (fun x hx => (hd x (hs.trans hx)).continuousWithinAt.mono (Ici_subset_Ici.mpr hs))
-        (fun x hx => (hd x (hs.trans (interior_subset hx))).mono
-          (interior_subset.trans (Ici_subset_Ici.mpr hs)))
-        (fun x hx => hpos x (interior_subset hx))
-    have hq0 : 0 ≤ Q s := by simpa only [Q, star_trivial] using hstart.dotProduct_mulVec_nonneg v
-    have hbase : -(b * p) ≤ f s := by
-      simp only [f, sub_self, mul_zero, Real.exp_zero, one_mul]
-      linarith only [hq0]
-    have hl := hbase.trans (hmono (mem_Ici.mpr le_rfl) (mem_Ici.mpr hst) hst)
-    have hscaled := mul_le_mul_of_nonneg_left hl (Real.exp_pos (-(τ⁻¹ * (t - s)))).le
-    dsimp only [f] at hscaled
-    rw [← mul_assoc (Real.exp _) (Real.exp _) _, ← Real.exp_add, neg_add_cancel,
-      Real.exp_zero, one_mul] at hscaled
-    rw [star_trivial, Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec,
-      dotProduct_sub, dotProduct_smul, smul_eq_mul, sub_nonneg]
-    change _ * p ≤ Q t
-    nlinarith only [hscaled]
+    (P t - (b * (1 - exp (-(τ⁻¹ * (t - s))))) • (1 : Weight r r)).PosSemidef := by
+  let I : Weight r r := 1
+  let D (x : ℝ) := P x - b • I
+  let Q (x : ℝ) := τ • dP x + P x - b • I
+  have hf (x : ℝ) (hx : s ≤ x) (i j : Fin r) :
+      HasDerivWithinAt (fun y => D y i j) (((-τ⁻¹) • D x + τ⁻¹ • Q x) i j) (Ici s) x := by
+    have he : (-τ⁻¹) • D x + τ⁻¹ • Q x = dP x := by
+      simp only [D, Q, smul_sub, smul_add, smul_smul, inv_mul_cancel₀ hτ.ne', one_smul]
+      module
+    rw [he]
+    exact ((hderiv x (hs.trans hx) i j).sub_const ((b • I) i j)).mono (Ici_subset_Ici.mpr hs)
+  have hsym : (b • (1 : Weight r r)).IsSymm := isSymm_one.smul b
+  have h := weighted_comparison_from (D := D) (Q := Q) (rate := τ⁻¹) (inv_nonneg.mpr hτ.le)
+    ((isHermitian_iff_isSymm.mp hstart.isHermitian).sub hsym) (hP.sub hsym) hforce hf hst
+  let z := exp (-(τ⁻¹ * (t - s)))
+  have h' := h.add (hstart.smul (exp_pos (-(τ⁻¹ * (t - s)))).le)
+  change (D t - z • D s + z • P s).PosSemidef at h'
+  have he : D t - z • D s + z • P s = P t - (b * (1 - z)) • I := by
+    simp only [D, smul_sub, smul_smul, mul_sub, mul_one]
+    module
+  exact he ▸ h'
 theorem IsSolution.eventually_compress_kernel_lower {τ a dneg c : ℝ}
     (hτ : 0 < τ) (hhalf : τ ≤ 1 / 2) (ha : 0 ≤ a) (hdneg : 0 ≤ dneg) (hc : c < 2 * τ * a)
     {A : Weight n n} (hA : A.IsSymm) (haA : (A - a • 1).PosSemidef)
@@ -2429,20 +2230,20 @@ theorem IsSolution.eventually_compress_kernel_lower {τ a dneg c : ℝ}
   let b := (c + 2 * τ * a) / 2
   let P := fun t => compress V (M t)
   let dP := fun t => compress V (rhsM τ A (W t) (M t))
-  let X := fun t : ℝ => scaledInverse τ M (Real.exp (t / τ)) * V
+  let X := fun t : ℝ => scaledInverse τ M (exp (t / τ)) * V
   let m := fun t : ℝ => ∑ i, ∑ j, (X t i j) ^ 2
   have hcb : c < b := by dsimp [b]; linarith only [hc]
   have hb : b < 2 * τ * a := by dsimp [b]; linarith only [hc]
-  have htime : Tendsto (fun t : ℝ => Real.exp (t / τ)) atTop atTop :=
+  have htime : Tendsto (fun t : ℝ => exp (t / τ)) atTop atTop :=
     Real.tendsto_exp_atTop.comp (tendsto_id.atTop_div_const hτ)
   have hX : Tendsto X atTop (𝓝 (0 : Weight k r)) := by
     have hmul : Continuous (fun K : Weight k k => K * V) := continuous_id.matrix_mul continuous_const
-    simpa only [X, Function.comp_def, hKV] using (hmul.tendsto Klimit).comp (hK.comp htime)
+    simpa only [X, comp_def, hKV] using (hmul.tendsto Klimit).comp (hK.comp htime)
   have hm : Tendsto m atTop (𝓝 0) := by
     have hcont : Continuous (fun Z : Weight k r => ∑ i, ∑ j, (Z i j) ^ 2) :=
       continuous_finset_sum _ fun i _ => continuous_finset_sum _ fun j _ =>
         (continuous_apply_apply i j).pow 2
-    simpa [m, Function.comp_def] using (hcont.tendsto (0 : Weight k r)).comp hX
+    simpa [m, comp_def] using (hcont.tendsto (0 : Weight k r)).comp hX
   have heps : ∀ᶠ t in atTop, (a * dneg) * m t < 2 * τ * a - b := by
     have hz : Tendsto (fun t => (a * dneg) * m t) atTop (𝓝 0) := by
       simpa only [mul_zero] using hm.const_mul (a * dneg)
@@ -2460,31 +2261,31 @@ theorem IsSolution.eventually_compress_kernel_lower {τ a dneg c : ℝ}
     change ((a * dneg) • (m t • (1 : Weight r r) - (X t)ᵀ * X t)).PosSemidef at hmCap
     have hcCap : 0 ≤ 2 * τ * a - b - (a * dneg) * m t :=
       sub_nonneg.mpr (hsmall t ht).le
-    have hpsd := (hLower.add hmCap).add (psd_scale Matrix.PosSemidef.one hcCap)
+    have hpsd := (hLower.add hmCap).add (psd_scale PosSemidef.one hcCap)
     have heq :
         τ • dP t + P t - (2 * τ * a) • (1 : Weight r r) + (a * dneg) • ((X t)ᵀ * X t) +
           (a * dneg) • (m t • 1 - (X t)ᵀ * X t) +
           (2 * τ * a - b - (a * dneg) * m t) • 1 = τ • dP t + P t - b • 1 := by
       module
     rwa [heq] at hpsd
-  have hExp : Tendsto (fun t : ℝ => Real.exp (-(τ⁻¹ * (t - s)))) atTop (𝓝 0) := by
+  have hExp : Tendsto (fun t : ℝ => exp (-(τ⁻¹ * (t - s)))) atTop (𝓝 0) := by
     have hsTime : Tendsto (fun t : ℝ => t - s) atTop atTop := by
       refine tendsto_atTop.2 (fun c' => ?_)
       filter_upwards [eventually_ge_atTop (c' + s)] with x hx
       linarith only [hx]
-    simpa only [neg_mul, Function.comp_def] using Real.tendsto_exp_atBot.comp
+    simpa [comp_def] using tendsto_exp_atBot.comp
       (hsTime.const_mul_atTop_of_neg (neg_neg_of_pos (inv_pos.mpr hτ)))
-  have hApproach : Tendsto (fun t : ℝ => b * (1 - Real.exp (-(τ⁻¹ * (t - s))))) atTop (𝓝 b) := by
-    simpa only [sub_zero, mul_one] using (hExp.const_sub (1 : ℝ)).const_mul b
+  have hApproach : Tendsto (fun t : ℝ => b * (1 - exp (-(τ⁻¹ * (t - s))))) atTop (𝓝 b) := by
+    simpa using (hExp.const_sub (1 : ℝ)).const_mul b
   filter_upwards [eventually_ge_atTop s, (tendsto_order.1 hApproach).1 c hcb] with t ht hc'
   have hMpos (x : ℝ) (hx : 0 ≤ x) := (h x hx).1
-  have hMsym : (M t).IsSymm := Matrix.isHermitian_iff_isSymm.mp (hMpos t (hs.trans ht)).isHermitian
+  have hMsym : (M t).IsSymm := isHermitian_iff_isSymm.mp (hMpos t (hs.trans ht)).isHermitian
   have hCompar := lateral_barrier (P := P) (dP := dP) hτ hs ht
     (compress_posSemidef (hMpos s hs).posSemidef V) (compress_symm hMsym V)
     (fun x hx => hasDerivWithinAt_compress V (h x hx).2.2) hforce
-  let z := b * (1 - Real.exp (-(τ⁻¹ * (t - s))))
+  let z := b * (1 - exp (-(τ⁻¹ * (t - s))))
   have hRest : 0 ≤ z - c := by exact sub_nonneg.mpr hc'.le
-  have hsummed := hCompar.add (psd_scale (r := r) Matrix.PosSemidef.one hRest)
+  have hsummed := hCompar.add (psd_scale (r := r) PosSemidef.one hRest)
   have heq : P t - z • (1 : Weight r r) + (z - c) • 1 = P t - c • 1 := by module
   rwa [heq] at hsummed
 end HebbianPCA
@@ -2497,48 +2298,46 @@ variable {k n : ℕ}
 private theorem hasDerivWithinAt_trace {X : ℝ → Weight k k} {X' : Weight k k}
     {s : Set ℝ} {t : ℝ}
     (hX : ∀ i j, HasDerivWithinAt (fun u => X u i j) (X' i j) s t) :
-    HasDerivWithinAt (fun u => Matrix.trace (X u)) (Matrix.trace X') s t :=
-  HasDerivWithinAt.fun_sum (u := Finset.univ) fun i _ => hX i i
+    HasDerivWithinAt (fun u => trace (X u)) (trace X') s t :=
+  fun_sum (u := Finset.univ) fun i _ => hX i i
 private theorem trace_cube_leibniz (τ : ℝ) (A : Weight n n) (W : Weight k n)
     {M : Weight k k} (hM : M.PosDef) :
     let R := rhsM τ A W M
-    Matrix.trace ((R * M + M * R) * M + (M * M) * R) =
-      (3 * τ⁻¹) * (Matrix.trace (W * A * Wᵀ) - Matrix.trace (M * M * M)) := by
+    trace ((R * M + M * R) * M + (M * M) * R) =
+      (3 * τ⁻¹) * (trace (W * A * Wᵀ) - trace (M * M * M)) := by
   let Q := W * A * Wᵀ
   let R := rhsM τ A W M
-  change Matrix.trace ((R * M + M * R) * M + (M * M) * R) =
-    (3 * τ⁻¹) * (Matrix.trace Q - Matrix.trace (M * M * M))
+  change trace ((R * M + M * R) * M + (M * M) * R) =
+    (3 * τ⁻¹) * (trace Q - trace (M * M * M))
   have hdet : IsUnit M.det := hM.det_pos.ne'.isUnit
   have hCancel : M * (M⁻¹ * Q * M⁻¹) * M = Q := by
-    rw [Matrix.mul_assoc M⁻¹ Q M⁻¹, Matrix.mul_nonsing_inv_cancel_left M _ hdet,
-      Matrix.nonsing_inv_mul_cancel_right M Q hdet]
+    rw [Matrix.mul_assoc M⁻¹ Q M⁻¹, mul_nonsing_inv_cancel_left M _ hdet,
+      nonsing_inv_mul_cancel_right M Q hdet]
   have hSandwich : M * R * M = τ⁻¹ • (Q - M * M * M) := by
     change M * (τ⁻¹ • (M⁻¹ * W * A * Wᵀ * M⁻¹ - M)) * M = _
     rw [show M⁻¹ * W * A * Wᵀ * M⁻¹ = M⁻¹ * Q * M⁻¹ by simp only [Q, Matrix.mul_assoc]]
-    rw [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_sub, Matrix.sub_mul, hCancel]
-  rw [Matrix.add_mul, Matrix.trace_add, Matrix.trace_add, Matrix.trace_mul_cycle R M M,
-    ← Matrix.trace_mul_cycle M R M, hSandwich, Matrix.trace_smul, Matrix.trace_sub, smul_eq_mul]
+    rw [Matrix.mul_smul, smul_mul, Matrix.mul_sub, Matrix.sub_mul, hCancel]
+  rw [Matrix.add_mul, trace_add, trace_add, trace_mul_cycle R M M,
+    ← trace_mul_cycle M R M, hSandwich, trace_smul, trace_sub, smul_eq_mul]
   ring
 theorem IsSolution.hasDerivWithinAt_trace_lateral_cube {τ : ℝ} {A : Weight n n}
     {W : ℝ → Weight k n} {M : ℝ → Weight k k} (h : IsSolution τ A W M)
     {t : ℝ} (ht : 0 ≤ t) :
-    HasDerivWithinAt (fun s => Matrix.trace (M s * M s * M s))
-      ((3 * τ⁻¹) * (Matrix.trace (W t * A * (W t)ᵀ) - Matrix.trace (M t * M t * M t)))
+    HasDerivWithinAt (fun s => trace (M s * M s * M s))
+      ((3 * τ⁻¹) * (trace (W t * A * (W t)ᵀ) - trace (M t * M t * M t)))
       (Ici 0) t := by
   obtain ⟨hM, _, hd⟩ := h t ht
   rw [← trace_cube_leibniz τ A (W t) hM]
   exact hasDerivWithinAt_trace
     (hasDerivWithinAt_matrix_mul_apply (hasDerivWithinAt_matrix_mul_apply hd hd) hd)
-private theorem trace_nonneg {P : Weight k k} (hP : P.PosSemidef) : 0 ≤ Matrix.trace P := by
-  exact Finset.sum_nonneg fun i _ => hP.diag_nonneg (i := i)
 private theorem trace_pow_eigenvalues {M : Weight k k} (hM : M.IsHermitian) (p : ℕ) :
-    Matrix.trace (M ^ p) = ∑ i, (hM.eigenvalues i) ^ p := by
+    trace (M ^ p) = ∑ i, (hM.eigenvalues i) ^ p := by
   let U : Weight k k := hM.eigenvectorUnitary
-  let E := Matrix.diagonal hM.eigenvalues
-  have hU : star U * U = 1 := Unitary.coe_star_mul_self hM.eigenvectorUnitary
-  have hU' : U * star U = 1 := Unitary.coe_mul_star_self hM.eigenvectorUnitary
+  let E := diagonal hM.eigenvalues
+  have hU : star U * U = 1 := coe_star_mul_self hM.eigenvectorUnitary
+  have hU' : U * star U = 1 := coe_mul_star_self hM.eigenvectorUnitary
   have hSpec : M = U * E * star U := by
-    simpa only [Unitary.conjStarAlgAut_apply, RCLike.ofReal_real_eq_id, Function.id_comp, U, E] using hM.spectral_theorem
+    simpa [U, E] using hM.spectral_theorem
   have hc : SemiconjBy U E M := by
     change U * E = M * U
     rw [hSpec, Matrix.mul_assoc (U * E) (star U) U, hU, Matrix.mul_one]
@@ -2547,8 +2346,8 @@ private theorem trace_pow_eigenvalues {M : Weight k k} (hM : M.IsHermitian) (p :
     change U * E ^ p * star U = M ^ p * U * star U at hp
     rw [Matrix.mul_assoc (M ^ p) U (star U), hU', Matrix.mul_one] at hp
     exact hp.symm
-  rw [hp, Matrix.trace_mul_cycle U (E ^ p) (star U), hU, Matrix.one_mul]
-  simp only [E, Matrix.diagonal_pow, Matrix.trace_diagonal, Pi.pow_apply]
+  rw [hp, trace_mul_cycle U (E ^ p) (star U), hU, Matrix.one_mul]
+  simp only [E, diagonal_pow, Matrix.trace_diagonal, Pi.pow_apply]
 private theorem quad_sub_cube_le_cube {a x : ℝ} (ha : 0 ≤ a) (hx : 0 ≤ x) :
     a * x ^ 2 - x ^ 3 ≤ a ^ 3 := by
   by_cases h : x ≤ a
@@ -2557,43 +2356,41 @@ private theorem quad_sub_cube_le_cube {a x : ℝ} (ha : 0 ≤ a) (hx : 0 ≤ x) 
   · have h₁ := mul_nonpos_of_nonneg_of_nonpos (sq_nonneg x) (sub_nonpos.mpr (le_of_not_ge h))
     nlinarith only [h₁, pow_nonneg ha 3]
 private theorem trace_quad_sub_cube_le {M : Weight k k} (hM : M.PosDef) {a : ℝ} (ha : 0 ≤ a) :
-    a * Matrix.trace (M * M) - Matrix.trace (M * M * M) ≤ (k : ℝ) * a ^ 3 := by
+    a * trace (M * M) - trace (M * M * M) ≤ (k : ℝ) * a ^ 3 := by
   rw [← pow_two, ← show M ^ 3 = M ^ 2 * M from pow_succ M 2, trace_pow_eigenvalues hM.isHermitian,
-    trace_pow_eigenvalues hM.isHermitian, Finset.mul_sum, ← Finset.sum_sub_distrib]
-  simpa only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] using
-    (Finset.sum_le_sum fun i _ => quad_sub_cube_le_cube ha (hM.eigenvalues_pos i).le :
+    trace_pow_eigenvalues hM.isHermitian, mul_sum, ← sum_sub_distrib]
+  simpa using
+    (sum_le_sum fun i _ => quad_sub_cube_le_cube ha (hM.eigenvalues_pos i).le :
       (∑ i : Fin k, (a * (hM.isHermitian.eigenvalues i) ^ 2 - (hM.isHermitian.eigenvalues i) ^ 3)) ≤
       ∑ _ : Fin k, a ^ 3)
 private theorem trace_square_nonneg {M : Weight k k} (hM : M.PosDef) :
-    0 ≤ Matrix.trace (M * M) := by
+    0 ≤ trace (M * M) := by
   rw [← pow_two, trace_pow_eigenvalues hM.isHermitian]
-  exact Finset.sum_nonneg fun _ _ => sq_nonneg _
+  exact sum_nonneg fun _ _ => sq_nonneg _
 private theorem trace_cube_nonneg {M : Weight k k} (hM : M.PosDef) :
-    0 ≤ Matrix.trace (M * M * M) := by
+    0 ≤ trace (M * M * M) := by
   rw [← pow_two, ← show M ^ 3 = M ^ 2 * M from pow_succ M 2, trace_pow_eigenvalues hM.isHermitian]
-  exact Finset.sum_nonneg fun i _ => pow_nonneg (hM.eigenvalues_pos i).le 3
+  exact sum_nonneg fun i _ => pow_nonneg (hM.eigenvalues_pos i).le 3
 private theorem trace_covariance_le {b : ℝ} {A : Weight n n}
     (hcap : (b • (1 : Weight n n) - A).PosSemidef) (W : Weight k n) :
-    Matrix.trace (W * A * Wᵀ) ≤ b * Matrix.trace (W * Wᵀ) := by
-  have hs := trace_nonneg (hcap.mul_mul_conjTranspose_same W)
-  simpa only [Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.mul_sub, Matrix.sub_mul,
-    Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, Matrix.trace_sub, Matrix.trace_smul,
-    smul_eq_mul, sub_nonneg] using hs
+    trace (W * A * Wᵀ) ≤ b * trace (W * Wᵀ) := by
+  have hs := PosSemidef.trace_nonneg (hcap.mul_mul_conjTranspose_same W)
+  simpa [Matrix.mul_sub, Matrix.sub_mul] using hs
 private theorem trace_gram_eq_trace_defect (τ : ℝ) (W : Weight k n) (M : Weight k k) :
-    Matrix.trace (W * Wᵀ) = Matrix.trace (defect τ W M) + (2 * τ) * Matrix.trace (M * M) := by
-  simp only [defect, Matrix.trace_sub, Matrix.trace_smul, smul_eq_mul, sub_add_cancel]
+    trace (W * Wᵀ) = trace (defect τ W M) + (2 * τ) * trace (M * M) := by
+  simp only [defect, trace_sub, trace_smul, smul_eq_mul, sub_add_cancel]
 def traceBoundEnergy (τ b : ℝ) (W : Weight k n) (M : Weight k k) : ℝ :=
-  τ * Matrix.trace (M * M * M) + b * Matrix.trace (defect τ W M)
+  τ * trace (M * M * M) + b * trace (defect τ W M)
 def traceBoundRate (τ b : ℝ) (A : Weight n n) (W : Weight k n) (M : Weight k k) : ℝ :=
-  3 * (Matrix.trace (W * A * Wᵀ) - Matrix.trace (M * M * M)) +
-  b * (-4 * Matrix.trace (defect τ W M) + (4 * (1 - 2 * τ)) * Matrix.trace (M * M))
+  3 * (trace (W * A * Wᵀ) - trace (M * M * M)) +
+  b * (-4 * trace (defect τ W M) + (4 * (1 - 2 * τ)) * trace (M * M))
 theorem IsSolution.hasDerivWithinAt_trace_bound_energy {τ : ℝ} (hτ : τ ≠ 0) (b : ℝ)
     {A : Weight n n} (hA : A.IsSymm) {W : ℝ → Weight k n} {M : ℝ → Weight k k}
     (h : IsSolution τ A W M) {t : ℝ} (ht : 0 ≤ t) :
     HasDerivWithinAt (fun s => traceBoundEnergy τ b (W s) (M s))
       (traceBoundRate τ b A (W t) (M t)) (Ici 0) t := by
   have hd := hasDerivWithinAt_trace (h.hasDerivWithinAt_defect hτ hA ht)
-  simp only [Matrix.trace_add, Matrix.trace_smul, smul_eq_mul] at hd
+  simp only [trace_add, trace_smul, smul_eq_mul] at hd
   have hc : τ * (3 * τ⁻¹) = 3 := by field_simp
   simpa only [traceBoundEnergy, traceBoundRate, ← mul_assoc τ (3 * τ⁻¹), hc] using
     ((h.hasDerivWithinAt_trace_lateral_cube ht).const_mul τ).fun_add (hd.const_mul b)
@@ -2612,23 +2409,23 @@ private theorem exp_comparison {E E' : ℝ → ℝ} {C : ℝ}
     (hE : ∀ t, 0 ≤ t → HasDerivWithinAt E (E' t) (Ici 0) t)
     (hRate : ∀ t, 0 ≤ t → E' t + E t ≤ C) {t : ℝ} (ht : 0 ≤ t) :
     E t ≤ C + |E 0 - C| := by
-  let H := fun s => Real.exp s * (E s - C)
-  let H' := fun s => Real.exp s * (E' s + E s - C)
+  let H := fun s => exp s * (E s - C)
+  let H' := fun s => exp s * (E' s + E s - C)
   have hH (s : ℝ) (hs : 0 ≤ s) : HasDerivWithinAt H (H' s) (Ici 0) s := by
     convert! (Real.hasDerivAt_exp s).hasDerivWithinAt.fun_mul ((hE s hs).sub_const C) using 1
     ring
   have ha : AntitoneOn H (Ici 0) := antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ici 0)
     (fun s hs => (hH s hs).continuousWithinAt)
     (fun s hs => (hH s (interior_subset hs)).mono interior_subset)
-    (fun s hs => mul_nonpos_of_nonneg_of_nonpos (Real.exp_pos s).le
+    (fun s hs => mul_nonpos_of_nonneg_of_nonpos (exp_pos s).le
       (sub_nonpos.mpr (hRate s (interior_subset hs))))
   have hp := ha (show (0 : ℝ) ∈ Ici 0 from mem_Ici.mpr le_rfl) ht ht
-  change Real.exp t * (E t - C) ≤ Real.exp 0 * (E 0 - C) at hp
-  rw [Real.exp_zero, one_mul] at hp
-  have hu := mul_le_mul_of_nonneg_left hp (Real.exp_pos (-t)).le
-  rw [← mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul] at hu
-  have he := Real.exp_le_one_iff.mpr (neg_nonpos.mpr ht)
-  have habs := (mul_le_mul_of_nonneg_left (le_abs_self (E 0 - C)) (Real.exp_pos (-t)).le).trans
+  change exp t * (E t - C) ≤ exp 0 * (E 0 - C) at hp
+  rw [exp_zero, one_mul] at hp
+  have hu := mul_le_mul_of_nonneg_left hp (exp_pos (-t)).le
+  rw [← mul_assoc, ← exp_add, neg_add_cancel, exp_zero, one_mul] at hu
+  have he := exp_le_one_iff.mpr (neg_nonpos.mpr ht)
+  have habs := (mul_le_mul_of_nonneg_left (le_abs_self (E 0 - C)) (exp_pos (-t)).le).trans
     (mul_le_of_le_one_left (abs_nonneg (E 0 - C)) he)
   linarith only [hu, habs]
 private theorem trace_bound_energy_upper {τ b : ℝ} (hτ : 0 < τ) (hhalf : τ ≤ 1 / 2)
@@ -2642,14 +2439,14 @@ private theorem trace_bound_energy_upper {τ b : ℝ} (hτ : 0 < τ) (hhalf : τ
 private theorem trace_defect_lower {τ : ℝ} (hτ : 0 < τ) (hhalf : τ ≤ 1 / 2)
     {A : Weight n n} (hA : A.IsSymm) {W : ℝ → Weight k n} {M : ℝ → Weight k k}
     (h : IsSolution τ A W M) {t : ℝ} (ht : 0 ≤ t) :
-    -|Matrix.trace (defect τ (W 0) (M 0))| ≤ Matrix.trace (defect τ (W t) (M t)) := by
-  let d := Matrix.trace (defect τ (W 0) (M 0))
-  let e := Real.exp (-(2 / τ * t))
-  have hd := trace_nonneg (h.defect_lower_bound hτ hhalf hA ht)
-  rw [Matrix.trace_sub, Matrix.trace_smul, smul_eq_mul, sub_nonneg] at hd
-  have he : e ≤ 1 := Real.exp_le_one_iff.mpr
+    -|trace (defect τ (W 0) (M 0))| ≤ trace (defect τ (W t) (M t)) := by
+  let d := trace (defect τ (W 0) (M 0))
+  let e := exp (-(2 / τ * t))
+  have hd := PosSemidef.trace_nonneg (h.defect_lower_bound hτ hhalf hA ht)
+  rw [trace_sub, trace_smul, smul_eq_mul, sub_nonneg] at hd
+  have he : e ≤ 1 := exp_le_one_iff.mpr
     (neg_nonpos.mpr (mul_nonneg (div_nonneg (by norm_num) hτ.le) ht))
-  have he₀ : 0 ≤ e := (Real.exp_pos _).le
+  have he₀ : 0 ≤ e := (exp_pos _).le
   have hl : -|d| ≤ e * (-|d|) := by
     have hu := mul_le_of_le_one_left (abs_nonneg d) he
     rw [mul_neg]
@@ -2660,18 +2457,18 @@ theorem IsSolution.uniform_gram_trace_bound_of_cap {τ b : ℝ} (hτ : 0 < τ) (
     (hcap : (b • (1 : Weight n n) - A).PosSemidef) {W : ℝ → Weight k n} {M : ℝ → Weight k k}
     (h : IsSolution τ A W M) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ t, 0 ≤ t →
-      Matrix.trace (W t * (W t)ᵀ) + Matrix.trace (M t * M t) ≤ C := by
+      trace (W t * (W t)ᵀ) + trace (M t * M t) ≤ C := by
   let C₀ := (k : ℝ) * (4 * b) ^ 3
   let B := C₀ + |traceBoundEnergy τ b (W 0) (M 0) - C₀|
-  let d₀ := Matrix.trace (defect τ (W 0) (M 0))
+  let d₀ := trace (defect τ (W 0) (M 0))
   let Y := (k : ℝ) + (B + b * |d₀|) / τ
   have hB : 0 ≤ B := by dsimp only [B, C₀]; positivity
   have hY : 0 ≤ Y := by dsimp only [Y]; positivity
   refine ⟨B / b + (1 + 2 * τ) * Y, by positivity, ?_⟩
   intro t ht
-  let d := Matrix.trace (defect τ (W t) (M t))
-  let y := Matrix.trace (M t * M t)
-  let z := Matrix.trace (M t * M t * M t)
+  let d := trace (defect τ (W t) (M t))
+  let y := trace (M t * M t)
+  let z := trace (M t * M t * M t)
   have hE : τ * z + b * d ≤ B := trace_bound_energy_upper hτ hhalf hb.le hA hcap h ht
   have hfloor : -|d₀| ≤ d := trace_defect_lower hτ hhalf hA h ht
   have hz : 0 ≤ z := trace_cube_nonneg (h t ht).1
@@ -2680,7 +2477,7 @@ theorem IsSolution.uniform_gram_trace_bound_of_cap {τ b : ℝ} (hτ : 0 < τ) (
     nlinarith only [hE, mul_le_mul_of_nonneg_left hfloor hb.le]
   have hy : y ≤ Y := by
     have hCube : y - z ≤ (k : ℝ) := by
-      simpa only [one_mul, one_pow, mul_one] using
+      simpa using
         trace_quad_sub_cube_le (h t ht).1 (show (0 : ℝ) ≤ 1 from zero_le_one)
     dsimp only [Y]
     linarith only [hCube, hz_upper]
@@ -2693,43 +2490,34 @@ theorem IsSolution.uniform_gram_trace_bound_of_cap {τ b : ℝ} (hτ : 0 < τ) (
     _ ≤ B / b + (2 * τ) * Y + Y :=
       add_le_add (add_le_add hd (mul_le_mul_of_nonneg_left hy (by positivity))) hy
     _ = _ := by ring
+open scoped MatrixOrder in
 private theorem exists_covariance_cap {A : Weight n n} (hA : A.PosSemidef) :
     ∃ b : ℝ, 0 < b ∧ (b • (1 : Weight n n) - A).PosSemidef := by
   let e := hA.isHermitian.eigenvalues
   let b := 1 + ∑ i, e i
-  let U : Weight n n := hA.isHermitian.eigenvectorUnitary
-  let E := Matrix.diagonal e
-  have he (i : Fin n) : 0 ≤ e i := hA.eigenvalues_nonneg i
-  have hSpec : A = U * E * star U := by
-    simpa only [Unitary.conjStarAlgAut_apply, RCLike.ofReal_real_eq_id, Function.id_comp, U, E, e] using hA.isHermitian.spectral_theorem
-  have hU : U * star U = 1 := Unitary.coe_mul_star_self hA.isHermitian.eigenvectorUnitary
-  have hb : 0 < b := add_pos_of_pos_of_nonneg zero_lt_one (Finset.sum_nonneg fun i _ => he i)
-  refine ⟨b, hb, ?_⟩
-  have hDiag : (Matrix.diagonal (fun i => b - e i)).PosSemidef := by
-    refine Matrix.posSemidef_diagonal_iff.mpr fun i => sub_nonneg.mpr ?_
-    have hi : e i ≤ ∑ j, e j := Finset.single_le_sum (fun j _ => he j) (Finset.mem_univ i)
-    dsimp only [b]
-    linarith only [hi]
-  have hDiag_eq : Matrix.diagonal (fun i => b - e i) = b • (1 : Weight n n) - E := by
-    rw [Matrix.smul_one_eq_diagonal, ← Matrix.diagonal_sub]
-  have hPos := hDiag.mul_mul_conjTranspose_same U
-  rwa [hDiag_eq, ← Matrix.star_eq_conjTranspose, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul,
-    Matrix.smul_mul, Matrix.mul_one, hU, ← hSpec] at hPos
+  have hn : ∀ i, 0 ≤ e i := hA.eigenvalues_nonneg
+  refine ⟨b, add_pos_of_pos_of_nonneg one_pos (sum_nonneg fun i _ => hn i), ?_⟩
+  rw [← Algebra.algebraMap_eq_smul_one, ← le_iff]
+  refine le_algebraMap_of_spectrum_le ?_ (Matrix.isHermitian_iff_isSelfAdjoint.mp hA.isHermitian)
+  rw [hA.isHermitian.spectrum_real_eq_range_eigenvalues]
+  rintro _ ⟨i, rfl⟩
+  exact (single_le_sum (fun j _ => hn j) (Finset.mem_univ i)).trans
+    (le_add_of_nonneg_left zero_le_one)
 theorem IsSolution.uniform_frobenius_sq_bound {τ : ℝ} (hτ : 0 < τ) (hhalf : τ ≤ 1 / 2)
     {A : Weight n n} (hA : A.PosSemidef) {W : ℝ → Weight k n} {M : ℝ → Weight k k}
     (h : IsSolution τ A W M) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ t, 0 ≤ t →
       (∑ i, ∑ j, W t i j ^ 2) + ∑ i, ∑ j, M t i j ^ 2 ≤ C := by
   obtain ⟨b, hb, hcap⟩ := exists_covariance_cap hA
-  have hAs : A.IsSymm := Matrix.isHermitian_iff_isSymm.mp hA.isHermitian
+  have hAs : A.IsSymm := isHermitian_iff_isSymm.mp hA.isHermitian
   obtain ⟨C, hC, hu⟩ := h.uniform_gram_trace_bound_of_cap hτ hhalf hb hAs hcap
   refine ⟨C, hC, fun t ht => ?_⟩
   have hM : (M t)ᵀ = M t := by
-    simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using (h t ht).1.isHermitian.eq
-  have hGram : Matrix.trace (M t * M t) = Matrix.trace (M t * (M t)ᵀ) := by rw [hM]
+    simpa using (h t ht).1.isHermitian.eq
+  have hGram : trace (M t * M t) = trace (M t * (M t)ᵀ) := by rw [hM]
   have ht' := hu t ht
   rw [hGram] at ht'
-  simpa only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Matrix.transpose_apply, pow_two] using ht'
+  simpa [trace, mul_apply, pow_two] using ht'
 end HebbianPCA
 end
 section
@@ -2737,25 +2525,25 @@ open Filter Set
 open scoped BigOperators Matrix Topology
 namespace HebbianPCA
 variable {k n : ℕ}
-private def pairing {a b : ℕ} (X Y : Weight a b) : ℝ := Matrix.trace (Xᵀ * Y)
+private def pairing {a b : ℕ} (X Y : Weight a b) : ℝ := trace (Xᵀ * Y)
 private theorem pairing_comm {a b : ℕ} (X Y : Weight a b) : pairing X Y = pairing Y X := by
   unfold pairing
-  rw [← Matrix.trace_transpose (Xᵀ * Y), Matrix.transpose_mul, Matrix.transpose_transpose]
+  rw [← trace_transpose (Xᵀ * Y), transpose_mul, transpose_transpose]
 private theorem pairing_add {a b : ℕ} (X Y Z : Weight a b) :
     pairing X (Y + Z) = pairing X Y + pairing X Z := by
-  simp only [pairing, Matrix.mul_add, Matrix.trace_add]
+  simp only [pairing, Matrix.mul_add, trace_add]
 private theorem pairing_sub {a b : ℕ} (X Y Z : Weight a b) :
     pairing X (Y - Z) = pairing X Y - pairing X Z := by
-  simp only [pairing, Matrix.mul_sub, Matrix.trace_sub]
+  simp only [pairing, Matrix.mul_sub, trace_sub]
 private theorem pairing_smul {a b : ℕ} (c : ℝ) (X Y : Weight a b) :
     pairing X (c • Y) = c * pairing X Y := by
-  simp only [pairing, Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul]
+  simp only [pairing, Matrix.mul_smul, trace_smul, smul_eq_mul]
 private theorem pairing_neg {a b : ℕ} (X Y : Weight a b) : pairing X (-Y) = -pairing X Y := by
-  simp only [pairing, Matrix.mul_neg, Matrix.trace_neg]
+  simp only [pairing, Matrix.mul_neg, trace_neg]
 private theorem pairing_self {a b : ℕ} (X : Weight a b) :
     pairing X X = ∑ i, ∑ j, X i j ^ 2 := by
-  simp only [pairing, Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Matrix.transpose_apply, pow_two]
-  exact Finset.sum_comm
+  simp only [pairing, trace, diag_apply, mul_apply, transpose_apply, pow_two]
+  exact sum_comm
 private theorem pairing_nonneg {a b : ℕ} (X : Weight a b) : 0 ≤ pairing X X := by
   rw [pairing_self]
   positivity
@@ -2764,10 +2552,10 @@ private def filterResidual (q : ℝ) (A : Weight n n) (G : Weight k n) : Weight 
 private theorem filterResidual_symm (q : ℝ) {A : Weight n n} (hA : A.IsSymm) (G : Weight k n) :
     (filterResidual q A G).IsSymm := by
   change _ᵀ = _
-  simp only [filterResidual, Matrix.transpose_sub, Matrix.transpose_mul,
-    Matrix.transpose_transpose, Matrix.transpose_smul, hA.eq]
+  simp only [filterResidual, transpose_sub, transpose_mul,
+    transpose_transpose, transpose_smul, hA.eq]
 noncomputable def filterPotential (q : ℝ) (A : Weight n n) (G : Weight k n) : ℝ :=
-  Matrix.trace (filterResidual q A G * filterResidual q A G) / 4
+  trace (filterResidual q A G * filterResidual q A G) / 4
 def filterGradient (q : ℝ) (A : Weight n n) (G : Weight k n) : Weight k n :=
   G * filterResidual q A G
 private theorem four_filterPotential (q : ℝ) {A : Weight n n} (hA : A.IsSymm) (G : Weight k n) :
@@ -2785,18 +2573,17 @@ private theorem hasDerivWithinAt_filterPotential {q : ℝ} {A : Weight n n} (hA 
   have hdB (i j : Fin n) : HasDerivWithinAt (fun x => B x i j) (dB i j) s u :=
     (hasDerivWithinAt_matrix_mul_apply (X := fun x => (G x)ᵀ) (X' := Jᵀ)
       (fun a b => hd b a) hd i j).sub_const ((q • A) i j)
-  have hBB : HasDerivWithinAt (fun x => Matrix.trace (B x * B x))
-      (Matrix.trace (dB * B u + B u * dB)) s u :=
-    HasDerivWithinAt.fun_sum (u := Finset.univ) fun i _ => hasDerivWithinAt_matrix_mul_apply hdB hdB i i
-  have hTrace : Matrix.trace (B u * (Jᵀ * G u)) = Matrix.trace (B u * ((G u)ᵀ * J)) := by
-    rw [← Matrix.trace_transpose (B u * (Jᵀ * G u)), Matrix.transpose_mul, Matrix.transpose_mul,
-      Matrix.transpose_transpose, hBt, Matrix.trace_mul_comm]
+  have hBB : HasDerivWithinAt (fun x => trace (B x * B x))
+      (trace (dB * B u + B u * dB)) s u :=
+    fun_sum (u := Finset.univ) fun i _ => hasDerivWithinAt_matrix_mul_apply hdB hdB i i
+  have hTrace : trace (B u * (Jᵀ * G u)) = trace (B u * ((G u)ᵀ * J)) := by
+    rw [← trace_transpose (B u * (Jᵀ * G u)), transpose_mul, transpose_mul,
+      transpose_transpose, hBt, trace_mul_comm]
   convert! hBB.div_const 4 using 1
-  change Matrix.trace ((G u * B u)ᵀ * J) = Matrix.trace (dB * B u + B u * dB) / 4
-  rw [Matrix.transpose_mul, hBt, Matrix.mul_assoc, Matrix.trace_add,
-    Matrix.trace_mul_comm dB (B u)]
-  simp only [dB, Matrix.mul_add, Matrix.trace_add, hTrace]
-  ring
+  change trace ((G u * B u)ᵀ * J) = trace (dB * B u + B u * dB) / 4
+  rw [transpose_mul, hBt, Matrix.mul_assoc, trace_add,
+    trace_mul_comm dB (B u)]
+  simp [dB, Matrix.mul_add, hTrace] <;> ring
 theorem IsSolution.hasDerivWithinAt_filter_potential {τ : ℝ} (hτ : 0 < τ) {A C : Weight n n}
     (hA : A.IsSymm) (hC : C * C = A) (hCs : C.IsSymm)
     {W : ℝ → Weight k n} {M : ℝ → Weight k k} (h : IsSolution τ A W M)
@@ -2819,108 +2606,87 @@ theorem IsSolution.hasDerivWithinAt_filter_potential {τ : ℝ} (hτ : 0 < τ) {
   simpa only [hRhs, pairing_add, pairing_neg, pairing_smul] using hd
 private theorem pairing_sub_left {a b : ℕ} (X Y Z : Weight a b) :
     pairing (X - Y) Z = pairing X Z - pairing Y Z := by
-  simp only [pairing, Matrix.transpose_sub, Matrix.sub_mul, Matrix.trace_sub]
+  simp only [pairing, transpose_sub, Matrix.sub_mul, trace_sub]
 private theorem pairing_smul_left {a b : ℕ} (c : ℝ) (X Y : Weight a b) :
     pairing (c • X) Y = c * pairing X Y := by
-  simp only [pairing, Matrix.transpose_smul, Matrix.smul_mul, Matrix.trace_smul, smul_eq_mul]
+  simp only [pairing, transpose_smul, smul_mul, trace_smul, smul_eq_mul]
 private theorem pairing_self_sub {a b : ℕ} (X Y : Weight a b) :
     pairing (X - Y) (X - Y) = pairing X X - 2 * pairing X Y + pairing Y Y := by
   simp only [pairing_sub, pairing_sub_left, pairing_comm Y X]
   ring
-private theorem pairing_one (X : Weight n n) : pairing X 1 = Matrix.trace X := by
-  rw [pairing, Matrix.mul_one, Matrix.trace_transpose]
+private theorem pairing_one (X : Weight n n) : pairing X 1 = trace X := by
+  rw [pairing, Matrix.mul_one, trace_transpose]
 private theorem pairing_identity : pairing (1 : Weight n n) 1 = (n : ℝ) := by
-  rw [pairing_one, Matrix.trace_one, Fintype.card_fin]
-theorem trace_psd_nonneg {a : ℕ} {P : Weight a a} (hP : P.PosSemidef) : 0 ≤ Matrix.trace P := by
-  exact Finset.sum_nonneg fun i _ => hP.diag_nonneg (i := i)
+  rw [pairing_one, trace_one, card_fin]
+theorem lateral_cap_of_frobenius_bound {M : Weight k k} (hM : M.PosDef) {B : ℝ}
+    (hB : ∑ i, ∑ j, M i j ^ 2 ≤ B) : (((B + 1) : ℝ) • (1 : Weight k k) - M).PosSemidef := by
+  let a := ∑ i, ∑ j, M i j ^ 2
+  have hMs : Mᵀ = M := by simpa using hM.isHermitian.eq
+  have hGram : (a • (1 : Weight k k) - M * M).PosSemidef := by
+    simpa only [hMs, a] using gram_le_frobenius_sq M
+  have hs := posSemidef_self_mul_conjTranspose (M - 1)
+  rw [Matrix.conjTranspose_sub, hM.isHermitian.eq, Matrix.conjTranspose_one] at hs
+  have hsum := ((hGram.add (PosSemidef.one.smul (sub_nonneg.mpr hB))).add hs).add hM.posSemidef
+  change ((a • (1 : Weight k k) - M * M) + (B - a) • 1 + (M - 1) * (M - 1) + M).PosSemidef at hsum
+  have he : (a • (1 : Weight k k) - M * M) + (B - a) • 1 + (M - 1) * (M - 1) + M =
+      (B + 1) • 1 - M := by
+    simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one, Matrix.one_mul]
+    module
+  simpa only [he] using hsum
+open scoped MatrixOrder in
+theorem inverse_floor_of_cap {r : ℕ} {M : Weight r r} (hM : M.PosDef) {b : ℝ} (_hb : 0 < b)
+    (hcap : (b • (1 : Weight r r) - M).PosSemidef) :
+    (M⁻¹ - b⁻¹ • (1 : Weight r r)).PosSemidef := by
+  have h := hM.isStrictlyPositive
+  rw [← le_iff, ← Algebra.algebraMap_eq_smul_one,
+    nonsing_inv_eq_ringInverse, ← cfc_ringInverse_id (R := ℝ) M h.isUnit h.isSelfAdjoint]
+  apply algebraMap_le_cfc (fun x : ℝ => x⁻¹) b⁻¹ M _ _ h.isSelfAdjoint
+  · intro x hx
+    apply inv_anti₀ (h.spectrum_pos hx)
+    apply (le_algebraMap_iff_spectrum_le h.isSelfAdjoint).mp _ x hx
+    exact le_iff.mpr (by simpa only [Algebra.algebraMap_eq_smul_one] using hcap)
+  · exact continuousOn_inv₀.mono (fun x hx => (h.spectrum_pos hx).ne')
 private theorem inverse_floor_of_frobenius_bound {M : Weight k k} (hM : M.PosDef)
     {B : ℝ} (hB : 0 ≤ B) (hSq : pairing M M ≤ B) :
     (M⁻¹ - (B + 1)⁻¹ • (1 : Weight k k)).PosSemidef := by
-  let R := B + 1
-  let e := hM.isHermitian.eigenvalues
-  let U : Weight k k := hM.isHermitian.eigenvectorUnitary
-  let E := Matrix.diagonal e
-  let L := Matrix.diagonal fun i => (e i)⁻¹
-  have hR : 0 < R := by dsimp only [R]; positivity
-  have hU : star U * U = 1 := Unitary.coe_star_mul_self hM.isHermitian.eigenvectorUnitary
-  have hU' : U * star U = 1 := Unitary.coe_mul_star_self hM.isHermitian.eigenvectorUnitary
-  have hCancel (X : Weight k k) : star U * (U * X) = X := by
-    rw [← Matrix.mul_assoc, hU, Matrix.one_mul]
-  have hSpec : M = U * E * star U := by
-    simpa only [Unitary.conjStarAlgAut_apply, RCLike.ofReal_real_eq_id, Function.id_comp, U, E, e] using hM.isHermitian.spectral_theorem
-  have hSquare : M * M = U * (E * E) * star U := by
-    calc
-      _ = (U * E * star U) * (U * E * star U) := congrArg₂ (· * ·) hSpec hSpec
-      _ = _ := by simp only [Matrix.mul_assoc, hCancel]
-  have hTrace : pairing M M = ∑ i, e i ^ 2 := by
-    have hMs : Mᵀ = M := by simpa using hM.isHermitian.eq
-    rw [pairing, hMs, hSquare, Matrix.trace_mul_cycle, hU, Matrix.one_mul]
-    simp only [E, Matrix.diagonal_mul_diagonal, Matrix.trace_diagonal, pow_two]
-  have he (i : Fin k) : 0 < e i := hM.eigenvalues_pos i
-  have hle (i : Fin k) : e i ≤ R := by
-    have hi : e i ^ 2 ≤ ∑ j, e j ^ 2 := Finset.single_le_sum (fun j _ => sq_nonneg (e j)) (Finset.mem_univ i)
-    rw [hTrace] at hSq
-    dsimp only [R]
-    nlinarith only [hi, hSq, sq_nonneg (e i - 1 / 2)]
-  have hEL : E * L = 1 := by
-    dsimp only [E, L]
-    rw [Matrix.diagonal_mul_diagonal,
-      show (fun i => e i * (e i)⁻¹) = (1 : Fin k → ℝ) from funext (fun i => mul_inv_cancel₀ (he i).ne')]
-    exact Matrix.diagonal_one
-  have hmul : M * (U * L * star U) = 1 := by
-    calc
-      _ = (U * E * star U) * (U * L * star U) := congrArg (fun X => X * (U * L * star U)) hSpec
-      _ = U * (E * L) * star U := by simp only [Matrix.mul_assoc, hCancel]
-      _ = 1 := by rw [hEL, Matrix.mul_one, hU']
-  have hInv : U * L * star U = M⁻¹ := by
-    have hm := congrArg (fun X : Weight k k => M⁻¹ * X) hmul
-    change M⁻¹ * (M * (U * L * star U)) = M⁻¹ * 1 at hm
-    rwa [Matrix.nonsing_inv_mul_cancel_left M _ hM.det_pos.ne'.isUnit, Matrix.mul_one] at hm
-  have hdiag : (Matrix.diagonal fun i => (e i)⁻¹ - R⁻¹).PosSemidef := by
-    exact Matrix.posSemidef_diagonal_iff.mpr fun i => sub_nonneg.mpr ((inv_le_inv₀ hR (he i)).mpr (hle i))
-  have hdiag' : Matrix.diagonal (fun i => (e i)⁻¹ - R⁻¹) = L - R⁻¹ • (1 : Weight k k) := by
-    dsimp only [L]
-    rw [Matrix.smul_one_eq_diagonal, ← Matrix.diagonal_sub]
-  have hc := hdiag.mul_mul_conjTranspose_same U
-  rwa [hdiag', ← Matrix.star_eq_conjTranspose, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul,
-    Matrix.smul_mul, Matrix.mul_one, hU', hInv] at hc
+  apply inverse_floor_of_cap hM (by positivity)
+  apply lateral_cap_of_frobenius_bound hM
+  rwa [pairing_self] at hSq
 private theorem pairing_mul_floor {c : ℝ} {K : Weight k k}
     (h : (K - c • (1 : Weight k k)).PosSemidef) (H : Weight k n) :
     c * pairing H H ≤ pairing H (K * H) := by
-  have hP := trace_psd_nonneg (h.conjTranspose_mul_mul_same H)
-  simpa only [Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.mul_sub, Matrix.sub_mul,
-    Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, Matrix.trace_sub, Matrix.trace_smul,
-    smul_eq_mul, sub_nonneg, pairing, Matrix.mul_assoc] using hP
+  have hP := PosSemidef.trace_nonneg (h.conjTranspose_mul_mul_same H)
+  simpa [Matrix.mul_sub, Matrix.sub_mul, pairing, Matrix.mul_assoc] using hP
 private theorem filter_pairing_lower (q R : ℝ) {A : Weight n n} (hA : A.IsSymm) (G : Weight k n) :
-    let L := pairing (q • A) (q • A) / 2 + R ^ 2 * (n : ℝ) + R * q * Matrix.trace A
+    let L := pairing (q • A) (q • A) / 2 + R ^ 2 * (n : ℝ) + R * q * trace A
     filterPotential q A G - L ≤ pairing (filterGradient q A G) G - R * pairing G G := by
   let B := filterResidual q A G
   let T := q • A
   let S := Gᵀ * G
   have hh : pairing (filterGradient q A G) G = pairing B S := by
-    simp only [filterGradient, pairing, Matrix.transpose_mul, Matrix.mul_assoc, B,
+    simp only [filterGradient, pairing, transpose_mul, Matrix.mul_assoc, B,
       (filterResidual_symm q hA G).eq, S]
   have hBS : 2 * pairing B S = pairing B B + pairing S S - pairing T T := by
     change 2 * pairing (S - T) S = pairing (S - T) (S - T) + pairing S S - pairing T T
     rw [pairing_sub_left, pairing_self_sub, pairing_comm T S]
     ring
-  have hm : pairing G G = Matrix.trace B + q * Matrix.trace A := by
-    simp only [pairing, B, filterResidual, Matrix.trace_sub, Matrix.trace_smul, smul_eq_mul, sub_add_cancel]
+  have hm : pairing G G = trace B + q * trace A := by
+    simp only [pairing, B, filterResidual, trace_sub, trace_smul, smul_eq_mul, sub_add_cancel]
   have hBI := pairing_nonneg (B - (2 * R) • (1 : Weight n n))
   rw [pairing_self_sub, pairing_smul, pairing_one, pairing_smul_left, pairing_smul, pairing_identity] at hBI
   have hphi := four_filterPotential q hA G
   change 4 * filterPotential q A G = pairing B B at hphi
   dsimp only
-  change filterPotential q A G - (pairing T T / 2 + R ^ 2 * ↑n + R * q * Matrix.trace A) ≤ _
+  change filterPotential q A G - (pairing T T / 2 + R ^ 2 * ↑n + R * q * trace A) ≤ _
   rw [hh, hm]
   nlinarith only [hBS, hBI, hphi, pairing_nonneg S]
 private theorem filter_potential_coercive (q : ℝ) {A : Weight n n} (hA : A.IsSymm) (G : Weight k n) :
-    pairing G G ≤ 2 * filterPotential q A G + (n : ℝ) / 2 + q * Matrix.trace A := by
+    pairing G G ≤ 2 * filterPotential q A G + (n : ℝ) / 2 + q * trace A := by
   let B := filterResidual q A G
   have hI := pairing_nonneg (B - (1 : Weight n n))
   rw [pairing_self_sub, pairing_one, pairing_identity] at hI
-  have hm : pairing G G = Matrix.trace B + q * Matrix.trace A := by
-    simp only [pairing, B, filterResidual, Matrix.trace_sub, Matrix.trace_smul, smul_eq_mul, sub_add_cancel]
+  have hm : pairing G G = trace B + q * trace A := by
+    simp only [pairing, B, filterResidual, trace_sub, trace_smul, smul_eq_mul, sub_add_cancel]
   have hphi : 4 * filterPotential q A G = pairing B B := four_filterPotential q hA G
   linarith only [hI, hm, hphi]
 private theorem hasDerivAt_positive_square (x : ℝ) :
@@ -2936,7 +2702,7 @@ private theorem hasDerivAt_positive_square (x : ℝ) :
     rw [max_self, mul_zero, hasDerivAt_iff_tendsto_slope_zero]
     simp only [zero_add, max_self, zero_pow (by decide : (2 : ℕ) ≠ 0), sub_zero, smul_eq_mul, heq]
     have hc : Continuous (fun y : ℝ => max 0 y) := continuous_const.max continuous_id
-    simpa only [max_self] using (hc.tendsto (0 : ℝ)).mono_left nhdsWithin_le_nhds
+    simpa using (hc.tendsto (0 : ℝ)).mono_left nhdsWithin_le_nhds
   · rw [max_eq_right hx.le]
     have hd : HasDerivAt (fun y : ℝ => y ^ 2) (2 * x) x := by simpa using (hasDerivAt_id x).fun_pow 2
     exact hd.congr_of_eventuallyEq ((lt_mem_nhds hx).mono fun y hy => by
@@ -2973,7 +2739,7 @@ private theorem upper_of_rate_nonpos_above {E J : ℝ → ℝ} {L : ℝ}
 private theorem rate_nonpos_above {q R μ : ℝ} {A : Weight n n} (hA : A.IsSymm)
     (hq : 0 ≤ q) (hR : 0 < R) (hμ : 0 ≤ μ) (G : Weight k n) {K : Weight k k}
     (hK : (K - (μ / R) • (1 : Weight k k)).PosSemidef)
-    (hE : pairing (q • A) (q • A) / 2 + R ^ 2 * (n : ℝ) + R * q * Matrix.trace A ≤ filterPotential q A G) :
+    (hE : pairing (q • A) (q • A) / 2 + R ^ 2 * (n : ℝ) + R * q * trace A ≤ filterPotential q A G) :
     let H := filterGradient q A G
     (-pairing H (K * H) + ((1 - q) * μ) * pairing H G ≤ 0) := by
   let H := filterGradient q A G
@@ -2991,7 +2757,7 @@ private theorem rate_nonpos_above {q R μ : ℝ} {A : Weight n n} (hA : A.IsSymm
     field_simp
   rw [hc] at hfloor
   have hCoeff : (1 - q) * μ ≤ μ := by
-    simpa only [one_mul] using mul_le_mul_of_nonneg_right (show 1 - q ≤ 1 by linarith only [hq]) hμ
+    simpa using mul_le_mul_of_nonneg_right (show 1 - q ≤ 1 by linarith only [hq]) hμ
   have hd := mul_le_mul_of_nonneg_right hCoeff hHG
   dsimp only
   change -pairing H (K * H) + ((1 - q) * μ) * pairing H G ≤ 0
@@ -3006,12 +2772,12 @@ theorem IsSolution.uniform_weightedFilters_sq_bound {τ : ℝ} (hτ : 0 < τ) (h
   let G := weightedFilters τ C W M
   let K := scaledInverse τ M
   let E := fun u => filterPotential q A (G u)
-  let L := pairing (q • A) (q • A) / 2 + R ^ 2 * (n : ℝ) + R * q * Matrix.trace A
+  let L := pairing (q • A) (q • A) / 2 + R ^ 2 * (n : ℝ) + R * q * trace A
   let H := fun u => filterGradient q A (G u)
   let J := fun u => -pairing (H u) (K u * H u) + ((1 - q) * u⁻¹) * pairing (H u) (G u)
   have hR : 0 < R := by dsimp only [R]; positivity
   have hq : 0 ≤ q := by dsimp only [q]; positivity
-  have hAs : A.IsSymm := Matrix.isHermitian_iff_isSymm.mp hA.isHermitian
+  have hAs : A.IsSymm := isHermitian_iff_isSymm.mp hA.isHermitian
   have hd (u : ℝ) (hu : 1 ≤ u) : HasDerivWithinAt E (J u) (Ici 1) u :=
     h.hasDerivWithinAt_filter_potential hτ hAs hC hCs hu
   have hJ (u : ℝ) (hu : 1 ≤ u) (he : L < E u) : J u ≤ 0 := by
@@ -3025,21 +2791,21 @@ theorem IsSolution.uniform_weightedFilters_sq_bound {τ : ℝ} (hτ : 0 < τ) (h
     have hFloor : (K u - (u⁻¹ / R) • (1 : Weight k k)).PosSemidef := by
       simpa only [smul_sub, smul_smul, div_eq_mul_inv, R, K, scaledInverse, t] using hLow
     exact rate_nonpos_above hAs hq hR hInv (G u) hFloor he.le
-  let U := 2 * max L (E 1) + (n : ℝ) / 2 + q * Matrix.trace A
+  let U := 2 * max L (E 1) + (n : ℝ) / 2 + q * trace A
   refine ⟨|U|, abs_nonneg _, fun u hu => ?_⟩
   have he := upper_of_rate_nonpos_above hd hJ hu
   rw [← pairing_self]
   change pairing (G u) (G u) ≤ |U|
   apply le_trans _ (le_abs_self U)
   have hh := filter_potential_coercive q hAs (G u)
-  change pairing (G u) (G u) ≤ 2 * E u + (n : ℝ) / 2 + q * Matrix.trace A at hh
+  change pairing (G u) (G u) ≤ 2 * E u + (n : ℝ) / 2 + q * trace A at hh
   dsimp only [U]
   linarith only [hh, he]
 private theorem entry_sq_le_sum {a b : ℕ} (X : Weight a b) (i : Fin a) (j : Fin b) :
     X i j ^ 2 ≤ ∑ l, ∑ m, X l m ^ 2 := by
-  have h : X i j ^ 2 ≤ ∑ m, X i m ^ 2 := Finset.single_le_sum (fun m _ => sq_nonneg (X i m)) (Finset.mem_univ j)
+  have h : X i j ^ 2 ≤ ∑ m, X i m ^ 2 := single_le_sum (fun m _ => sq_nonneg (X i m)) (Finset.mem_univ j)
   apply h.trans
-  exact Finset.single_le_sum (fun l _ => Finset.sum_nonneg fun m _ => sq_nonneg (X l m)) (Finset.mem_univ i)
+  exact single_le_sum (fun l _ => sum_nonneg fun m _ => sq_nonneg (X l m)) (Finset.mem_univ i)
 private def matrixBox {a b : ℕ} (L U : Weight a b) : Set (Weight a b) :=
   {X | ∀ i j, X i j ∈ Icc (L i j) (U i j)}
 private theorem isCompact_matrixBox {a b : ℕ} (L U : Weight a b) : IsCompact (matrixBox L U) := by
@@ -3092,11 +2858,11 @@ private theorem hasDerivWithinAt_pairing_self {a b : ℕ} {X : ℝ → Weight a 
     (hd : ∀ i j, HasDerivWithinAt (fun t => X t i j) (J i j) s u) :
     HasDerivWithinAt (fun t => pairing (X t) (X t)) (2 * pairing (X u) J) s u := by
   have hTrace : HasDerivWithinAt (fun t => pairing (X t) (X t))
-      (Matrix.trace (Jᵀ * X u + (X u)ᵀ * J)) s u :=
-    HasDerivWithinAt.fun_sum (u := Finset.univ) fun i _ =>
+      (trace (Jᵀ * X u + (X u)ᵀ * J)) s u :=
+    fun_sum (u := Finset.univ) fun i _ =>
       hasDerivWithinAt_matrix_mul_apply (X := fun t => (X t)ᵀ) (X' := Jᵀ) (fun a b => hd b a) hd i i
   convert hTrace using 1
-  rw [Matrix.trace_add, ← pairing, ← pairing, pairing_comm J (X u)]
+  rw [trace_add, ← pairing, ← pairing, pairing_comm J (X u)]
   ring
 private theorem tendsto_nonneg_dissipation {f J E : ℝ → ℝ} {Elimit : ℝ}
     (hf : ∀ t, 1 ≤ t → HasDerivWithinAt f (J t) (Ici 1) t)
@@ -3118,14 +2884,14 @@ private theorem tendsto_nonneg_dissipation {f J E : ℝ → ℝ} {Elimit : ℝ}
   have hu₁ : 1 ≤ u := (le_max_left _ _).trans hu
   have huT : T ≤ u := (le_max_left T S).trans ((le_max_right _ _).trans hu)
   have huS : S ≤ u := (le_max_right T S).trans ((le_max_right _ _).trans hu)
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg (hf_nonneg u hu₁)]
+  rw [dist_eq, sub_zero, abs_of_nonneg (hf_nonneg u hu₁)]
   by_contra! hfBad
   have hset : Icc u (u + δ) ⊆ Ici (1 : ℝ) := fun x hx => hu₁.trans hx.1
   have hlow (x : ℝ) (hx : x ∈ Icc u (u + δ)) : ε / 2 ≤ f x := by
     have habs := norm_image_sub_le_of_norm_deriv_le_segment'
       (fun t ht => (hf t (hset ht)).mono hset)
-      (fun t ht => by rw [Real.norm_eq_abs]; exact hT t (huT.trans ht.1)) x hx
-    rw [Real.norm_eq_abs] at habs
+      (fun t ht => by rw [norm_eq_abs]; exact hT t (huT.trans ht.1)) x hx
+    rw [norm_eq_abs] at habs
     have hdiff : x - u ≤ δ := sub_le_iff_le_add.mpr (by simpa only [add_comm] using hx.2)
     have hup := (mul_le_mul_of_nonneg_left hdiff hL.le).trans_eq hLδ
     have hab := (abs_le.mp (habs.trans hup)).1
@@ -3133,7 +2899,7 @@ private theorem tendsto_nonneg_dissipation {f J E : ℝ → ℝ} {Elimit : ℝ}
   let P := fun t => E t + (ε / 2) * t
   have hP (x : ℝ) (hx : x ∈ Icc u (u + δ)) :
       HasDerivWithinAt P (-f x + ε / 2) (Icc u (u + δ)) x := by
-    simpa only [P, mul_one, id_eq] using ((hE x (hset hx)).mono hset).fun_add
+    simpa [P] using ((hE x (hset hx)).mono hset).fun_add
       (((hasDerivAt_id x).const_mul (ε / 2)).hasDerivWithinAt)
   have hp : AntitoneOn P (Icc u (u + δ)) := antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc _ _)
     (fun x hx => (hP x hx).continuousWithinAt)
@@ -3147,7 +2913,7 @@ private theorem tendsto_nonneg_dissipation {f J E : ℝ → ℝ} {Elimit : ℝ}
     linarith only [hdiff]
   have hnear := hS u huS
   have hnear' := hS (u + δ) (huS.trans huv)
-  rw [Real.dist_eq, abs_lt] at hnear hnear'
+  rw [dist_eq, abs_lt] at hnear hnear'
   linarith only [hgap, hnear.2, hnear'.1, hd]
 theorem IsSolution.scaledInverse_mul_weightedFilters_tendsto_zero {τ : ℝ}
     (hτ : 0 < τ) (hhalf : τ ≤ 1 / 2) {A C : Weight n n} (hA : A.PosSemidef)
@@ -3157,11 +2923,11 @@ theorem IsSolution.scaledInverse_mul_weightedFilters_tendsto_zero {τ : ℝ}
   let K := scaledInverse τ M
   let G := weightedFilters τ C W M
   let f := fun u => pairing (K u * G u) (K u * G u)
-  let E := fun u => Matrix.trace (K u)
+  let E := fun u => trace (K u)
   let J := fun u => scaledProductRate (2 * τ) A (K u) (G u) u⁻¹
   obtain ⟨Klimit, _, hK, _⟩ := h.scaledInverse_tendsto hτ hA
   obtain ⟨B, hB, hG⟩ := h.uniform_weightedFilters_sq_bound hτ hhalf hA hC hCs
-  have hE : Tendsto E atTop (𝓝 (Matrix.trace Klimit)) :=
+  have hE : Tendsto E atTop (𝓝 (trace Klimit)) :=
     (continuous_id.matrix_trace.tendsto Klimit).comp hK
   have hf (u : ℝ) (hu : 1 ≤ u) : HasDerivWithinAt f (J u) (Ici 1) u := by
     obtain ⟨hK', hG'⟩ := h.hasDerivWithinAt_compactification hτ hC hCs hu
@@ -3176,9 +2942,9 @@ theorem IsSolution.scaledInverse_mul_weightedFilters_tendsto_zero {τ : ℝ}
   obtain ⟨u, hu⟩ := Metric.tendsto_atTop.1 hf_lim (ε ^ 2) (by positivity)
   refine ⟨u, fun t ht => ?_⟩
   change dist ((K t * G t) i j) 0 < ε
-  rw [Real.dist_eq, sub_zero]
+  rw [dist_eq, sub_zero]
   have hf_small := hu t ht
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg (pairing_nonneg (K t * G t))] at hf_small
+  rw [dist_eq, sub_zero, abs_of_nonneg (pairing_nonneg (K t * G t))] at hf_small
   have hentry := entry_sq_le_sum (K t * G t) i j
   rw [← pairing_self] at hentry
   exact abs_lt_of_sq_lt_sq (hentry.trans_lt hf_small) hε.le
@@ -3192,8 +2958,8 @@ variable {k n r d : ℕ}
 theorem entry_sq_le_frobenius_sq {a b : ℕ} (X : Weight a b) (i : Fin a) (j : Fin b) :
     X i j ^ 2 ≤ ∑ l, ∑ m, X l m ^ 2 := by
   have h : X i j ^ 2 ≤ ∑ m, X i m ^ 2 :=
-    Finset.single_le_sum (fun m _ => sq_nonneg (X i m)) (Finset.mem_univ j)
-  exact h.trans (Finset.single_le_sum (fun l _ => Finset.sum_nonneg fun m _ => sq_nonneg (X l m))
+    single_le_sum (fun m _ => sq_nonneg (X i m)) (Finset.mem_univ j)
+  exact h.trans (single_le_sum (fun l _ => sum_nonneg fun m _ => sq_nonneg (X l m))
     (Finset.mem_univ i))
 private theorem entry_abs_le_of_frobenius_sq {a b : ℕ} (X : Weight a b) {B : ℝ} (hB : 0 ≤ B)
     (hX : ∑ i, ∑ j, X i j ^ 2 ≤ B) (i : Fin a) (j : Fin b) : |X i j| ≤ B + 1 := by
@@ -3204,16 +2970,16 @@ private theorem boundedUnder_matrix_entry {a b : ℕ} {G : ℝ → Weight a b} {
     (hG : ∀ u, 1 ≤ u → ∑ i, ∑ j, G u i j ^ 2 ≤ B) (i : Fin a) (j : Fin b) :
     IsBoundedUnder (· ≤ ·) atTop (fun u => ‖G u i j‖) := by
   refine ⟨B + 1, (eventually_ge_atTop (1 : ℝ)).mono fun u hu => ?_⟩
-  simpa only [Real.norm_eq_abs, Set.mem_setOf_eq] using entry_abs_le_of_frobenius_sq (G u) hB (hG u hu) i j
+  simpa [Set.mem_setOf_eq] using entry_abs_le_of_frobenius_sq (G u) hB (hG u hu) i j
 private theorem tendsto_matrix_mul_zero_of_entry_bounds {a b c : ℕ} {X : ℝ → Weight a b}
     {Y : ℝ → Weight b c} (hX : Tendsto X atTop (𝓝 0))
     (hY : ∀ i j, IsBoundedUnder (· ≤ ·) atTop (fun u => ‖Y u i j‖)) :
     Tendsto (fun u => X u * Y u) atTop (𝓝 0) := by
   refine tendsto_pi_nhds.2 fun i => tendsto_pi_nhds.2 fun j => ?_
-  simp only [Matrix.mul_apply, Matrix.zero_apply]
+  simp only [mul_apply, Matrix.zero_apply]
   have hentry (l : Fin b) : Tendsto (fun u => X u i l) atTop (𝓝 0) :=
     (tendsto_pi_nhds.1 ((tendsto_pi_nhds.1 hX) i)) l
-  simpa only [Finset.sum_const_zero] using (tendsto_finsetSum Finset.univ fun l _ =>
+  simpa using (tendsto_finsetSum Finset.univ fun l _ =>
     (hentry l).zero_mul_isBoundedUnder_le (hY l j))
 theorem IsSolution.limitScaledInverse_mul_weightedFilters_tendsto_zero {τ : ℝ}
     (hτ : 0 < τ) (hhalf : τ ≤ 1 / 2) {A C : Weight n n} (hA : A.PosSemidef)
@@ -3225,7 +2991,7 @@ theorem IsSolution.limitScaledInverse_mul_weightedFilters_tendsto_zero {τ : ℝ
   obtain ⟨B, hB, hG⟩ := h.uniform_weightedFilters_sq_bound hτ hhalf hA hC hCs
   have hdiff : Tendsto (fun u => Klimit - K u) atTop (𝓝 0) := by
     have hc : Tendsto (fun _ : ℝ => Klimit) atTop (𝓝 Klimit) := tendsto_const_nhds
-    simpa only [sub_self] using hc.sub hK
+    simpa using hc.sub hK
   have hproduct : Tendsto (fun u => (Klimit - K u) * G u) atTop (𝓝 0) :=
     tendsto_matrix_mul_zero_of_entry_bounds hdiff (boundedUnder_matrix_entry hB hG)
   have hKG := h.scaledInverse_mul_weightedFilters_tendsto_zero hτ hhalf hA hC hCs
@@ -3233,7 +2999,7 @@ theorem IsSolution.limitScaledInverse_mul_weightedFilters_tendsto_zero {τ : ℝ
   change Tendsto (fun u => K u * G u + (Klimit - K u) * G u) atTop (𝓝 (0 + 0)) at hsum
   have heq (u : ℝ) : K u * G u + (Klimit - K u) * G u = Klimit * G u := by
     rw [← Matrix.add_mul, add_comm (K u), sub_add_cancel]
-  simpa only [heq, zero_add] using hsum
+  simpa [heq] using hsum
 private theorem projection_square_bound (U : Weight k d) {K : Weight k k} {κ : ℝ} (hκ : 0 < κ)
     (hU : (K - κ • (U * Uᵀ)).PosSemidef) (G : Weight k n) (i : Fin d) (j : Fin n) :
     κ * ((Uᵀ * G) i j) ^ 2 ≤ ∑ l, G l j * (K * G) l j := by
@@ -3241,14 +3007,13 @@ private theorem projection_square_bound (U : Weight k d) {K : Weight k k} {κ : 
   let y := Uᵀ *ᵥ x
   have hid : dotProduct x ((U * Uᵀ) *ᵥ x) = dotProduct y y := by
     have hvec : x ᵥ* U = Uᵀ *ᵥ x := by
-      simpa only [Matrix.transpose_transpose] using Matrix.vecMul_transpose Uᵀ x
-    rw [← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec, hvec]
+      simpa using vecMul_transpose Uᵀ x
+    rw [← mulVec_mulVec, dotProduct_mulVec, hvec]
   have hmul : κ * dotProduct y y ≤ dotProduct x (K *ᵥ x) := by
-    simpa only [star_trivial, Matrix.sub_mulVec, Matrix.smul_mulVec, dotProduct_sub,
-      dotProduct_smul, smul_eq_mul, sub_nonneg, hid] using hU.dotProduct_mulVec_nonneg x
+    simpa [star_trivial, sub_mulVec, smul_mulVec, hid] using hU.dotProduct_mulVec_nonneg x
   have hsum : y i ^ 2 ≤ dotProduct y y := by
     simp only [dotProduct, ← pow_two]
-    exact Finset.single_le_sum (fun a _ => sq_nonneg (y a)) (Finset.mem_univ i)
+    exact single_le_sum (fun a _ => sq_nonneg (y a)) (Finset.mem_univ i)
   exact (mul_le_mul_of_nonneg_left hsum hκ.le).trans hmul
 theorem IsSolution.rangeFrame_transpose_mul_weightedFilters_tendsto_zero {τ κ : ℝ}
     (hτ : 0 < τ) (hhalf : τ ≤ 1 / 2) (hκ : 0 < κ) {A C : Weight n n} (hA : A.PosSemidef)
@@ -3263,7 +3028,7 @@ theorem IsSolution.rangeFrame_transpose_mul_weightedFilters_tendsto_zero {τ κ 
   have hpair : Tendsto (fun u => ∑ l, G u l j * (Klimit * G u) l j) atTop (𝓝 0) := by
     have hentry (l : Fin k) : Tendsto (fun u => (Klimit * G u) l j) atTop (𝓝 0) :=
       (tendsto_pi_nhds.1 ((tendsto_pi_nhds.1 hp) l)) j
-    simpa only [Finset.sum_const_zero] using (tendsto_finsetSum Finset.univ fun l _ =>
+    simpa using (tendsto_finsetSum Finset.univ fun l _ =>
       isBoundedUnder_le_mul_tendsto_zero (boundedUnder_matrix_entry hB hG l j) (hentry l))
   rw [Metric.tendsto_atTop]
   intro ε hε
@@ -3272,13 +3037,13 @@ theorem IsSolution.rangeFrame_transpose_mul_weightedFilters_tendsto_zero {τ κ 
   obtain ⟨u, hu⟩ := eventually_atTop.1 hsmall
   refine ⟨u, fun t ht => ?_⟩
   change dist ((Uᵀ * G t) i j) 0 < ε
-  rw [Real.dist_eq, sub_zero]
+  rw [dist_eq, sub_zero]
   apply abs_lt_of_sq_lt_sq _ hε.le
   exact (mul_lt_mul_iff_of_pos_left hκ).1 ((projection_square_bound U hκ hU (G t) i j).trans_lt (hu t ht))
 private theorem factor_det_isUnit {A C : Weight n n} (hA : A.PosDef) (hC : C * C = A) : IsUnit C.det := by
   refine (isUnit_iff_ne_zero).mpr fun hzero => ?_
-  have he := congrArg Matrix.det hC
-  rw [Matrix.det_mul, hzero, zero_mul] at he
+  have he := congrArg det hC
+  rw [det_mul, hzero, zero_mul] at he
   exact hA.det_pos.ne' he.symm
 theorem IsSolution.rangeFrame_transpose_mul_filters_tendsto_zero {τ κ : ℝ}
     (hτ : 0 < τ) (hhalf : τ ≤ 1 / 2) (hκ : 0 < κ) {A C : Weight n n} (hA : A.PosDef)
@@ -3287,30 +3052,30 @@ theorem IsSolution.rangeFrame_transpose_mul_filters_tendsto_zero {τ κ : ℝ}
     (U : Weight k d) (hU : (Klimit - κ • (U * Uᵀ)).PosSemidef) :
     Tendsto (fun t => Uᵀ * filters (W t) (M t)) atTop (𝓝 0) := by
   have hproj := h.rangeFrame_transpose_mul_weightedFilters_tendsto_zero hτ hhalf hκ hA.posSemidef hC hCs hK U hU
-  have htime : Tendsto (fun t : ℝ => Real.exp (t / τ)) atTop atTop :=
+  have htime : Tendsto (fun t : ℝ => exp (t / τ)) atTop atTop :=
     Real.tendsto_exp_atTop.comp (tendsto_id.atTop_div_const hτ)
   have hmul : Continuous (fun X : Weight d n => X * C⁻¹) := continuous_id.matrix_mul continuous_const
-  have heq (t : ℝ) : (Uᵀ * weightedFilters τ C W M (Real.exp (t / τ))) * C⁻¹ = Uᵀ * filters (W t) (M t) := by
+  have heq (t : ℝ) : (Uᵀ * weightedFilters τ C W M (exp (t / τ))) * C⁻¹ = Uᵀ * filters (W t) (M t) := by
     rw [weightedFilters, originalTime_exp hτ.ne', ← Matrix.mul_assoc Uᵀ (filters (W t) (M t)) C,
-      Matrix.mul_nonsing_inv_cancel_right C _ (factor_det_isUnit hA hC)]
-  simpa only [Function.comp_def, Matrix.zero_mul, heq] using
+      mul_nonsing_inv_cancel_right C _ (factor_det_isUnit hA hC)]
+  simpa [comp_def, heq] using
     (hmul.tendsto (0 : Weight d n)).comp (hproj.comp htime)
 theorem matrix_entry_abs_mul_le {a b c : ℕ} {X : Weight a b} {Y : Weight b c} {p q : ℝ}
     (hX : ∀ i j, |X i j| ≤ p) (hY : ∀ i j, |Y i j| ≤ q) (i : Fin a) (j : Fin c) :
     |(X * Y) i j| ≤ (b : ℝ) * (p * q) := by
-  rw [Matrix.mul_apply]
+  rw [mul_apply]
   calc
-    |∑ l, X i l * Y l j| ≤ ∑ l, |X i l * Y l j| := Finset.abs_sum_le_sum_abs _ _
-    _ ≤ ∑ _ : Fin b, p * q := Finset.sum_le_sum fun l _ => by
+    |∑ l, X i l * Y l j| ≤ ∑ l, |X i l * Y l j| := abs_sum_le_sum_abs _ _
+    _ ≤ ∑ _ : Fin b, p * q := sum_le_sum fun l _ => by
       rw [abs_mul]
       exact mul_le_mul (hX i l) (hY l j) (abs_nonneg _) ((abs_nonneg _).trans (hX i l))
-    _ = _ := by simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    _ = _ := by simp only [sum_const, card_univ, card_fin, nsmul_eq_mul]
 theorem fixed_matrix_entry_abs_bound {a b : ℕ} (X : Weight a b) :
     ∃ B : ℝ, 0 ≤ B ∧ ∀ i j, |X i j| ≤ B := by
   refine ⟨∑ i, ∑ j, |X i j|, by positivity, fun i j => ?_⟩
   have h : |X i j| ≤ ∑ l, |X i l| :=
-    Finset.single_le_sum (fun l _ => abs_nonneg (X i l)) (Finset.mem_univ j)
-  exact h.trans (Finset.single_le_sum (fun l _ => Finset.sum_nonneg fun m _ => abs_nonneg (X l m))
+    single_le_sum (fun l _ => abs_nonneg (X i l)) (Finset.mem_univ j)
+  exact h.trans (single_le_sum (fun l _ => sum_nonneg fun m _ => abs_nonneg (X l m))
     (Finset.mem_univ i))
 theorem IsSolution.uniform_filter_entry_bound {τ : ℝ} (hτ : 0 < τ) (hhalf : τ ≤ 1 / 2)
     {A : Weight n n} (hA : A.PosDef) {W : ℝ → Weight k n} {M : ℝ → Weight k k}
@@ -3321,39 +3086,22 @@ theorem IsSolution.uniform_filter_entry_bound {τ : ℝ} (hτ : 0 < τ) (hhalf :
   obtain ⟨A₀, hA₀, hG⟩ := h.uniform_weightedFilters_sq_bound hτ hhalf hA.posSemidef hC hCs
   obtain ⟨B, hB, hBnd⟩ := fixed_matrix_entry_abs_bound C⁻¹
   refine ⟨(n : ℝ) * ((A₀ + 1) * B), by positivity, fun t ht i j => ?_⟩
-  let u := Real.exp (t / τ)
+  let u := exp (t / τ)
   have hu : 1 ≤ u := by
     dsimp only [u]
-    rw [← Real.exp_zero, Real.exp_le_exp]
+    rw [← exp_zero, exp_le_exp]
     exact div_nonneg ht hτ.le
   have heq : weightedFilters τ C W M u * C⁻¹ = filters (W t) (M t) := by
     dsimp only [weightedFilters, u]
-    rw [originalTime_exp hτ.ne', Matrix.mul_nonsing_inv_cancel_right C _ (factor_det_isUnit hA hC)]
+    rw [originalTime_exp hτ.ne', mul_nonsing_inv_cancel_right C _ (factor_det_isUnit hA hC)]
   rw [← heq]
   exact matrix_entry_abs_mul_le
     (entry_abs_le_of_frobenius_sq (weightedFilters τ C W M u) hA₀ (hG u hu)) hBnd i j
-private theorem identity_scale_psd {a : ℕ} {c : ℝ} (hc : 0 ≤ c) : (c • (1 : Weight a a)).PosSemidef :=
-  Matrix.PosSemidef.one.smul hc
-theorem lateral_cap_of_frobenius_bound {M : Weight k k} (hM : M.PosDef) {B : ℝ}
-    (hB : ∑ i, ∑ j, M i j ^ 2 ≤ B) : (((B + 1) : ℝ) • (1 : Weight k k) - M).PosSemidef := by
-  let a := ∑ i, ∑ j, M i j ^ 2
-  have hMs : Mᵀ = M := by simpa using hM.isHermitian.eq
-  have hGram : (a • (1 : Weight k k) - M * M).PosSemidef := by
-    simpa only [hMs, a] using gram_le_frobenius_sq M
-  have hs := Matrix.posSemidef_self_mul_conjTranspose (M - 1)
-  rw [Matrix.conjTranspose_sub, hM.isHermitian.eq, Matrix.conjTranspose_one] at hs
-  have hsum := ((hGram.add (identity_scale_psd (sub_nonneg.mpr hB))).add hs).add hM.posSemidef
-  change ((a • (1 : Weight k k) - M * M) + (B - a) • 1 + (M - 1) * (M - 1) + M).PosSemidef at hsum
-  have he : (a • (1 : Weight k k) - M * M) + (B - a) • 1 + (M - 1) * (M - 1) + M =
-      (B + 1) • 1 - M := by
-    simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one, Matrix.one_mul]
-    module
-  simpa only [he] using hsum
 private theorem compressed_filter_residual (U : Weight k d) (V : Weight k r)
     (hproj : U * Uᵀ + V * Vᵀ = 1) (W : Weight k n) {M : Weight k k} (hM : M.PosDef) :
     compress V M * (Vᵀ * filters W M) - Vᵀ * W = -(Vᵀ * M * U * (Uᵀ * filters W M)) := by
   let F := filters W M
-  have hMF : M * F = W := Matrix.mul_nonsing_inv_cancel_left M W hM.det_pos.ne'.isUnit
+  have hMF : M * F = W := mul_nonsing_inv_cancel_left M W hM.det_pos.ne'.isUnit
   have hsplit : Vᵀ * W = (Vᵀ * M * U) * (Uᵀ * F) + compress V M * (Vᵀ * F) := by
     calc
       _ = Vᵀ * (M * ((U * Uᵀ + V * Vᵀ) * F)) := by rw [hproj, Matrix.one_mul, hMF]
@@ -3368,7 +3116,7 @@ theorem IsSolution.compressed_filter_residual_entry_bound {τ κ : ℝ} (hτ : 0
     (hV : Vᵀ * V = 1) (hproj : U * Uᵀ + V * Vᵀ = 1) :
     ∃ B : ℝ, 0 ≤ B ∧ ∀ t, 0 ≤ t → ∀ i j,
       |((compress V (M t)) * (Vᵀ * filters (W t) (M t)) - Vᵀ * W t) i j| ≤
-        B * Real.exp (-(t / (2 * τ))) := by
+        B * exp (-(t / (2 * τ))) := by
   obtain ⟨B₀, hB₀, hM₀⟩ := h.uniform_frobenius_sq_bound hτ hhalf hA.posSemidef
   obtain ⟨B₁, hB₁, hF⟩ := h.uniform_filter_entry_bound hτ hhalf hA
   obtain ⟨B₂, hB₂, hUt⟩ := fixed_matrix_entry_abs_bound Uᵀ
@@ -3377,23 +3125,22 @@ theorem IsSolution.compressed_filter_residual_entry_bound {τ κ : ℝ} (hτ : 0
   let R := Real.sqrt (b / κ)
   have hb : 0 ≤ b := by dsimp only [b]; positivity
   have hL : 0 ≤ L := by dsimp only [L]; positivity
-  have hR : 0 ≤ R := Real.sqrt_nonneg _
+  have hR : 0 ≤ R := sqrt_nonneg _
   refine ⟨(d : ℝ) * (R * L), by positivity, fun t ht i j => ?_⟩
   have hM : (M t).PosDef := (h t ht).1
   have hB : ∑ a, ∑ l, (M t a l) ^ 2 ≤ B₀ := by
     exact (le_add_of_nonneg_left (show 0 ≤ ∑ a, ∑ l, (W t a l) ^ 2 by positivity)).trans (hM₀ t ht)
   have hcap : (b • (1 : Weight r r) - compress V (M t)).PosSemidef := by
-    simpa only [b, compress, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul,
-      Matrix.mul_one, hV] using compress_posSemidef (lateral_cap_of_frobenius_bound hM hB) V
-  let e := Real.exp (-(t / (2 * τ)))
-  have he : e ^ 2 = Real.exp (-(t / τ)) := by
+    simpa [b, compress, Matrix.mul_sub, Matrix.sub_mul, hV] using compress_posSemidef (lateral_cap_of_frobenius_bound hM hB) V
+  let e := exp (-(t / (2 * τ)))
+  have he : e ^ 2 = exp (-(t / τ)) := by
     dsimp only [e]
-    rw [pow_two, ← Real.exp_add]
+    rw [pow_two, ← exp_add]
     congr 1
     field_simp [hτ.ne']
     ring
   have hcross (i : Fin r) (j : Fin d) : |(Vᵀ * M t * U) i j| ≤ R * e := by
-    apply abs_le_of_sq_le_sq _ (mul_nonneg hR (Real.exp_pos _).le)
+    apply abs_le_of_sq_le_sq _ (mul_nonneg hR (exp_pos _).le)
     rw [mul_pow]
     change (Vᵀ * M t * U) i j ^ 2 ≤ (Real.sqrt (b / κ)) ^ 2 * e ^ 2
     rw [Real.sq_sqrt (div_nonneg hb hκ.le), he]
@@ -3411,13 +3158,13 @@ open scoped BigOperators Matrix Topology
 namespace HebbianPCA
 variable {k n r d : ℕ}
 private theorem trace_transpose_mul_eq_sum {a b : ℕ} (X Y : Weight a b) :
-    Matrix.trace (Xᵀ * Y) = ∑ i, ∑ j, X i j * Y i j := by
-  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Matrix.transpose_apply]
-  exact Finset.sum_comm
+    trace (Xᵀ * Y) = ∑ i, ∑ j, X i j * Y i j := by
+  simp only [trace, diag_apply, mul_apply, transpose_apply]
+  exact sum_comm
 private theorem trace_pairing_sq_le {a b : ℕ} (X Y : Weight a b) :
-    Matrix.trace (Xᵀ * Y) ^ 2 ≤ (∑ i, ∑ j, X i j ^ 2) * ∑ i, ∑ j, Y i j ^ 2 := by
+    trace (Xᵀ * Y) ^ 2 ≤ (∑ i, ∑ j, X i j ^ 2) * ∑ i, ∑ j, Y i j ^ 2 := by
   rw [trace_transpose_mul_eq_sum]
-  have h := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset (Fin a × Fin b))
+  have h := sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset (Fin a × Fin b))
     (fun p => X p.1 p.2) (fun p => Y p.1 p.2)
   simpa only [← Finset.univ_product_univ, Finset.sum_product] using h
 theorem sylvester_gap_frobenius_sq {P N : Weight r r} (hP : P.IsSymm) (hN : N.PosSemidef)
@@ -3429,27 +3176,27 @@ theorem sylvester_gap_frobenius_sq {P N : Weight r r} (hP : P.IsSymm) (hN : N.Po
   let y := ∑ i, ∑ j, E i j ^ 2
   have hD : Dᵀ = D := by
     have hNs : Nᵀ = N := by simpa using hN.isHermitian.eq
-    simp only [D, Matrix.transpose_sub, hNs, hP.eq]
+    simp only [D, transpose_sub, hNs, hP.eq]
   have hE : E = N * D + D * P := by
     dsimp only [E, D]
     noncomm_ring
-  have hcyc : Matrix.trace (Dᵀ * (D * P)) = Matrix.trace (Dᵀ * P * D) := by
-    rw [← Matrix.mul_assoc, Matrix.trace_mul_cycle Dᵀ D P, Matrix.trace_mul_cycle P Dᵀ D, hD]
-  have htrace : Matrix.trace (Dᵀ * E) = Matrix.trace (Dᵀ * N * D) + Matrix.trace (Dᵀ * P * D) := by
-    rw [hE, Matrix.mul_add, Matrix.trace_add, hcyc, ← Matrix.mul_assoc]
-  have hNtr : 0 ≤ Matrix.trace (Dᵀ * N * D) := by
-    simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using
-      trace_psd_nonneg (hN.conjTranspose_mul_mul_same D)
-  have hPtr := trace_psd_nonneg (hfloor.conjTranspose_mul_mul_same D)
-  simp only [Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.mul_sub, Matrix.sub_mul,
-    Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, Matrix.trace_sub, Matrix.trace_smul,
+  have hcyc : trace (Dᵀ * (D * P)) = trace (Dᵀ * P * D) := by
+    rw [← Matrix.mul_assoc, trace_mul_cycle Dᵀ D P, trace_mul_cycle P Dᵀ D, hD]
+  have htrace : trace (Dᵀ * E) = trace (Dᵀ * N * D) + trace (Dᵀ * P * D) := by
+    rw [hE, Matrix.mul_add, trace_add, hcyc, ← Matrix.mul_assoc]
+  have hNtr : 0 ≤ trace (Dᵀ * N * D) := by
+    simpa using
+      PosSemidef.trace_nonneg (hN.conjTranspose_mul_mul_same D)
+  have hPtr := PosSemidef.trace_nonneg (hfloor.conjTranspose_mul_mul_same D)
+  simp only [conjTranspose_eq_transpose_of_trivial, Matrix.mul_sub, Matrix.sub_mul,
+    Matrix.mul_smul, smul_mul, Matrix.mul_one, trace_sub, trace_smul,
     smul_eq_mul, trace_transpose_mul_eq_sum, ← pow_two] at hPtr
   have hx : 0 ≤ x := by dsimp only [x]; positivity
   have hy : 0 ≤ y := by dsimp only [y]; positivity
-  have hlow : c * x ≤ Matrix.trace (Dᵀ * E) := by
+  have hlow : c * x ≤ trace (Dᵀ * E) := by
     change 0 ≤ _ - c * x at hPtr
     linarith only [htrace, hNtr, hPtr]
-  have hcs : Matrix.trace (Dᵀ * E) ^ 2 ≤ x * y := trace_pairing_sq_le D E
+  have hcs : trace (Dᵀ * E) ^ 2 ≤ x * y := trace_pairing_sq_le D E
   change x ≤ y / c ^ 2
   by_cases hxz : x = 0
   · rw [hxz]
@@ -3469,35 +3216,35 @@ theorem compressed_square_eq (U : Weight k d) (V : Weight k r)
     _ = Vᵀ * M * (V * Vᵀ + U * Uᵀ) * M * V := by
       rw [add_comm (V * Vᵀ), hproj, Matrix.mul_one, compress, Matrix.mul_assoc Vᵀ M M]
     _ = _ := by
-      simp only [compress, Matrix.transpose_mul, hM.eq, Matrix.transpose_transpose,
+      simp only [compress, transpose_mul, hM.eq, transpose_transpose,
         Matrix.mul_add, Matrix.add_mul, Matrix.mul_assoc]
 theorem square_floor_of_floor {P : Weight r r} {c : ℝ} (hc : 0 < c)
     (hP : (P - c • (1 : Weight r r)).PosSemidef) :
     (P * P - c ^ 2 • (1 : Weight r r)).PosSemidef := by
   let L := P - c • (1 : Weight r r)
   have hL : Lᴴ = L := hP.isHermitian.eq
-  have hSq := Matrix.posSemidef_self_mul_conjTranspose L
+  have hSq := posSemidef_self_mul_conjTranspose L
   rw [hL] at hSq
   have hp := hSq.add (psd_scale hP (show 0 ≤ 2 * c by positivity))
   change (L * L + (2 * c) • L).PosSemidef at hp
   have he : L * L + (2 * c) • L = P * P - c ^ 2 • (1 : Weight r r) := by
-    simp only [L, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul,
+    simp only [L, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, smul_mul,
       Matrix.mul_one, Matrix.one_mul, smul_smul]
     module
   rwa [he] at hp
 theorem posDef_of_square_floor {N : Weight r r} (hN : N.PosSemidef) {c : ℝ} (hc : 0 < c)
     (hfloor : (N * N - c ^ 2 • (1 : Weight r r)).PosSemidef) : N.PosDef := by
-  apply Matrix.PosDef.of_dotProduct_mulVec_pos hN.isHermitian
+  apply PosDef.of_dotProduct_mulVec_pos hN.isHermitian
   intro v hv
   by_contra! hneg
   have hzero := le_antisymm hneg (hN.dotProduct_mulVec_nonneg v)
   have hmul := (hN.dotProduct_mulVec_zero_iff v).mp hzero
   have hp := hfloor.dotProduct_mulVec_nonneg v
-  rw [star_trivial, Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec,
-    dotProduct_sub, dotProduct_smul, smul_eq_mul, ← Matrix.mulVec_mulVec, hmul,
-    Matrix.mulVec_zero, dotProduct_zero, zero_sub] at hp
+  rw [star_trivial, sub_mulVec, smul_mulVec, one_mulVec,
+    dotProduct_sub, dotProduct_smul, smul_eq_mul, ← mulVec_mulVec, hmul,
+    mulVec_zero, dotProduct_zero, zero_sub] at hp
   have hself : 0 < dotProduct v v := by
-    refine lt_of_le_of_ne (Finset.sum_nonneg fun i _ => mul_self_nonneg (v i)) ?_
+    refine lt_of_le_of_ne (sum_nonneg fun i _ => mul_self_nonneg (v i)) ?_
     exact Ne.symm (mt dotProduct_self_eq_zero.mp hv)
   exact (not_lt_of_ge hp) (neg_neg_of_pos (mul_pos (pow_pos hc 2) hself))
 theorem inverse_entry_le_of_square_floor {N : Weight r r} (hN : N.PosDef) {c : ℝ} (hc : 0 < c)
@@ -3507,21 +3254,21 @@ theorem inverse_entry_le_of_square_floor {N : Weight r r} (hN : N.PosDef) {c : �
   have hJs : Jᵀ = J := by simpa using hJh
   have hdet := hN.det_pos.ne'.isUnit
   have hId : J * (N * N) * J = 1 := by
-    exact (congrArg (fun M : Weight r r => M * N⁻¹) (Matrix.nonsing_inv_mul_cancel_left N N hdet)).trans
-      (Matrix.mul_nonsing_inv N hdet)
+    exact (congrArg (fun M : Weight r r => M * N⁻¹) (nonsing_inv_mul_cancel_left N N hdet)).trans
+      (mul_nonsing_inv N hdet)
   have hs : ((1 : Weight r r) - c ^ 2 • (J * J)).PosSemidef := by
     have hp := hfloor.conjTranspose_mul_mul_same J
-    simpa only [hJh, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul,
+    simpa only [hJh, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, smul_mul,
       Matrix.mul_one, hId] using hp
   have hdiag := hs.diag_nonneg (i := j)
   simp only [Matrix.sub_apply, Matrix.one_apply_eq, Matrix.smul_apply, smul_eq_mul, sub_nonneg] at hdiag
   have hGram : (J * J) j j = ∑ l, J l j ^ 2 := by
     calc
       _ = (Jᵀ * J) j j := by rw [hJs]
-      _ = _ := by simp only [Matrix.mul_apply, Matrix.transpose_apply, pow_two]
+      _ = _ := by simp only [mul_apply, transpose_apply, pow_two]
   rw [hGram] at hdiag
   have hentry : J i j ^ 2 ≤ ∑ l, J l j ^ 2 :=
-    Finset.single_le_sum (fun l _ => sq_nonneg (J l j)) (Finset.mem_univ i)
+    single_le_sum (fun l _ => sq_nonneg (J l j)) (Finset.mem_univ i)
   apply abs_le_of_sq_le_sq _ (inv_nonneg.mpr hc.le)
   rw [inv_pow, ← one_div (c ^ 2)]
   apply (le_div_iff₀ (pow_pos hc 2)).2
@@ -3534,13 +3281,12 @@ theorem square_root_sub_entry_le {P N : Weight r r} (hP : P.IsSymm) (hN : N.PosS
     |(N - P) i j| ≤ (r : ℝ) * D / c := by
   have hsum : (∑ a, ∑ b, (N * N - P * P) a b ^ 2) ≤ (r : ℝ) ^ 2 * D ^ 2 := by
     calc
-      _ ≤ ∑ _ : Fin r, ∑ _ : Fin r, D ^ 2 := Finset.sum_le_sum fun a _ =>
-        Finset.sum_le_sum fun b _ => by
+      _ ≤ ∑ _ : Fin r, ∑ _ : Fin r, D ^ 2 := sum_le_sum fun a _ =>
+        sum_le_sum fun b _ => by
           rw [← sq_abs ((N * N - P * P) a b)]
           exact pow_le_pow_left₀ (abs_nonneg _) (hgap a b) 2
       _ = _ := by
-        simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-        ring
+        simp <;> ring
   apply abs_le_of_sq_le_sq _ (by positivity)
   calc
     _ ≤ ∑ a, ∑ b, (N - P) a b ^ 2 := entry_sq_le_frobenius_sq (N - P) i j
@@ -3555,10 +3301,83 @@ theorem compressedGramRoot_spec (V : Weight k r) {M : Weight k k} (hM : M.PosDef
     (compressedGramRoot V M).PosSemidef ∧
       compressedGramRoot V M * compressedGramRoot V M = compress V (M * M) := by
   have hSq : (M * M).PosSemidef := by
-    simpa only [hM.isHermitian.eq] using Matrix.posSemidef_self_mul_conjTranspose M
+    simpa only [hM.isHermitian.eq] using posSemidef_self_mul_conjTranspose M
   have hP := compress_posSemidef hSq V
   rw [compressedGramRoot, dif_pos hP]
   exact ⟨hP.posSemidef_sqrt, by simpa only [pow_two] using hP.sq_sqrt⟩
+theorem filter_gap_from_square_gap {P N : Weight r r} (hPs : P.IsSymm) (hN : N.PosSemidef)
+    {c d e R B D : ℝ} (hc : 0 < c) (hd : 0 < d) (he : 0 ≤ e) (he' : e ≤ 1) (hR : 0 ≤ R) (hD : 0 ≤ D)
+    (hfloor : (P - c • (1 : Weight r r)).PosSemidef)
+    (hNfloor : (N * N - d ^ 2 • (1 : Weight r r)).PosSemidef)
+    {F X : Weight r n} (hF : ∀ i j, |F i j| ≤ R) (hres : ∀ i j, |(P * F - X) i j| ≤ B * e)
+    (hgap : ∀ i j, |(N * N - P * P) i j| ≤ D * e ^ 2) :
+    N.PosDef ∧ ∀ i j, |(F - N⁻¹ * X) i j| ≤
+      (r : ℝ) * (d⁻¹ * ((r : ℝ) * (((r : ℝ) * D / c) * R) + B)) * e := by
+  have hN' := posDef_of_square_floor hN hd hNfloor
+  let C := (r : ℝ) * D / c
+  have hC : 0 ≤ C := by dsimp only [C]; positivity
+  have heSq : e ^ 2 ≤ e := by simpa [pow_two] using mul_le_mul_of_nonneg_left he' he
+  have hDiff (i j : Fin r) : |(N - P) i j| ≤ C * e ^ 2 :=
+    (square_root_sub_entry_le hPs hN hc (by positivity) hfloor hgap i j).trans_eq (by dsimp only [C]; ring)
+  have hNres (i : Fin r) (j : Fin n) : |(N * F - X) i j| ≤ ((r : ℝ) * (C * R) + B) * e := by
+    have hid : N * F - X = (N - P) * F + (P * F - X) := by rw [Matrix.sub_mul]; abel
+    rw [hid, Matrix.add_apply]
+    calc
+      _ ≤ |((N - P) * F) i j| + |(P * F - X) i j| := abs_add_le _ _
+      _ ≤ (r : ℝ) * ((C * e ^ 2) * R) + B * e := add_le_add (matrix_entry_abs_mul_le hDiff hF i j) (hres i j)
+      _ = ((r : ℝ) * (C * R)) * e ^ 2 + B * e := by ring
+      _ ≤ ((r : ℝ) * (C * R)) * e + B * e := add_le_add (mul_le_mul_of_nonneg_left heSq (by positivity)) le_rfl
+      _ = _ := by ring
+  refine ⟨hN', fun i j => ?_⟩
+  have hId : F - N⁻¹ * X = N⁻¹ * (N * F - X) := by
+    rw [Matrix.mul_sub, nonsing_inv_mul_cancel_left N F hN'.det_pos.ne'.isUnit]
+  rw [hId]
+  exact (matrix_entry_abs_mul_le (inverse_entry_le_of_square_floor hN' hd hNfloor) hNres i j).trans_eq
+    (by dsimp only [C]; ring)
+theorem IsSolution.projected_filter_gap_bounds {τ κ : ℝ}
+    (hτ : 0 < τ) (hhalf : τ ≤ 1 / 2) (hκ : 0 < κ)
+    {A : Weight n n} (hA : A.PosDef) {W : ℝ → Weight k n} {M : ℝ → Weight k k}
+    (h : IsSolution τ A W M) {Klimit : Weight k k}
+    (hdom : ∀ u, 1 ≤ u → (scaledInverse τ M u - Klimit).PosSemidef)
+    (U : Weight k d) (V : Weight k r) (hU : (Klimit - κ • (U * Uᵀ)).PosSemidef)
+    (hV : Vᵀ * V = 1) (hproj : U * Uᵀ + V * Vᵀ = 1) :
+    ∃ R B D : ℝ, 0 ≤ R ∧ 0 ≤ B ∧ 0 ≤ D ∧ ∀ t, 0 ≤ t →
+      let F := Vᵀ * filters (W t) (M t)
+      let P := compress V (M t)
+      let S := Vᵀ * M t * U
+      let e := exp (-(t / (2 * τ)))
+      (∀ i j, |F i j| ≤ R) ∧ (∀ i j, |(P * F - Vᵀ * W t) i j| ≤ B * e) ∧
+        ∀ i j, |(S * Sᵀ) i j| ≤ D * e ^ 2 := by
+  obtain ⟨B₀, hB₀, hM₀⟩ := h.uniform_frobenius_sq_bound hτ hhalf hA.posSemidef
+  obtain ⟨B₁, hB₁, hF⟩ := h.uniform_filter_entry_bound hτ hhalf hA
+  obtain ⟨B₂, hB₂, hVt⟩ := fixed_matrix_entry_abs_bound Vᵀ
+  obtain ⟨B₃, hB₃, hres⟩ := h.compressed_filter_residual_entry_bound hτ hhalf hκ hA hdom U V hU hV hproj
+  let b := B₀ + 1
+  let D := Real.sqrt (b / κ)
+  refine ⟨(k : ℝ) * (B₂ * B₁), B₃, (d : ℝ) * D ^ 2, by positivity, hB₃, by positivity, ?_⟩
+  intro t ht
+  dsimp only
+  refine ⟨matrix_entry_abs_mul_le hVt (hF t ht), hres t ht, ?_⟩
+  let e := exp (-(t / (2 * τ)))
+  have he : e ^ 2 = exp (-(t / τ)) := by
+    dsimp only [e]
+    rw [pow_two, ← exp_add]
+    congr 1
+    field_simp [hτ.ne']
+    ring
+  have hb : 0 ≤ b := by dsimp only [b]; positivity
+  have hB : ∑ a, ∑ l, (M t a l) ^ 2 ≤ B₀ :=
+    (le_add_of_nonneg_left (show 0 ≤ ∑ a, ∑ l, (W t a l) ^ 2 by positivity)).trans (hM₀ t ht)
+  have hcap : (b • (1 : Weight r r) - compress V (M t)).PosSemidef := by
+    simpa [b, compress, Matrix.mul_sub, Matrix.sub_mul, hV] using compress_posSemidef (lateral_cap_of_frobenius_bound (h t ht).1 hB) V
+  have hcross (i : Fin r) (j : Fin d) : |(Vᵀ * M t * U) i j| ≤ D * e := by
+    apply abs_le_of_sq_le_sq _ (mul_nonneg (sqrt_nonneg _) (exp_pos _).le)
+    rw [mul_pow]
+    change (Vᵀ * M t * U) i j ^ 2 ≤ (Real.sqrt (b / κ)) ^ 2 * e ^ 2
+    rw [Real.sq_sqrt (div_nonneg hb hκ.le), he]
+    exact (h.cross_block_entry_sq_le hτ hκ hb U V hdom hU ht hcap i j).trans_eq (by ring)
+  intro i j
+  exact (matrix_entry_abs_mul_le hcross (fun a b => hcross b a) i j).trans_eq (by ring)
 theorem IsSolution.eventually_compressedGramRoot_filter_error_of_floor {τ κ c : ℝ}
     (hτ : 0 < τ) (hhalf : τ ≤ 1 / 2) (hκ : 0 < κ) (hc : 0 < c)
     {A : Weight n n} (hA : A.PosDef) {W : ℝ → Weight k n} {M : ℝ → Weight k k}
@@ -3570,20 +3389,10 @@ theorem IsSolution.eventually_compressedGramRoot_filter_error_of_floor {τ κ c 
     ∃ B : ℝ, 0 ≤ B ∧ ∀ᶠ t in atTop,
       let N := compressedGramRoot V (M t)
       N.PosDef ∧ ∀ i j,
-        |(Vᵀ * filters (W t) (M t) - N⁻¹ * (Vᵀ * W t)) i j| ≤ B * Real.exp (-(t / (2 * τ))) := by
-  obtain ⟨B₀, hB₀, hM₀⟩ := h.uniform_frobenius_sq_bound hτ hhalf hA.posSemidef
-  obtain ⟨B₁, hB₁, hF⟩ := h.uniform_filter_entry_bound hτ hhalf hA
-  obtain ⟨B₂, hB₂, hVt⟩ := fixed_matrix_entry_abs_bound Vᵀ
-  obtain ⟨B₃, hB₃, hres⟩ := h.compressed_filter_residual_entry_bound hτ hhalf hκ hA hdom U V hU hV hproj
-  let b := B₀ + 1
-  let R := Real.sqrt (b / κ)
-  let D := (r : ℝ) * ((d : ℝ) * R ^ 2) / c
-  let Fcap := (k : ℝ) * (B₂ * B₁)
-  let L := (r : ℝ) * (D * Fcap) + B₃
-  have hb : 0 ≤ b := by dsimp only [b]; positivity
-  have hR : 0 ≤ R := Real.sqrt_nonneg _
-  have hD : 0 ≤ D := by dsimp only [D]; positivity
-  have hFcap : 0 ≤ Fcap := by dsimp only [Fcap]; positivity
+        |(Vᵀ * filters (W t) (M t) - N⁻¹ * (Vᵀ * W t)) i j| ≤ B * exp (-(t / (2 * τ))) := by
+  obtain ⟨R, B, D, hR, hB, hD, hbounds⟩ :=
+    h.projected_filter_gap_bounds hτ hhalf hκ hA hdom U V hU hV hproj
+  let L := (r : ℝ) * (((r : ℝ) * D / c) * R) + B
   have hL : 0 ≤ L := by dsimp only [L]; positivity
   refine ⟨(r : ℝ) * (c⁻¹ * L), by positivity, ?_⟩
   filter_upwards [hfloor, eventually_ge_atTop (0 : ℝ)] with t hfloor ht
@@ -3592,68 +3401,28 @@ theorem IsSolution.eventually_compressedGramRoot_filter_error_of_floor {τ κ c 
   let F := Vᵀ * filters (W t) (M t)
   let X := Vᵀ * W t
   let S := Vᵀ * M t * U
-  let e := Real.exp (-(t / (2 * τ)))
+  let e := exp (-(t / (2 * τ)))
   have hM := (h t ht).1
-  have hMs : (M t).IsSymm := Matrix.isHermitian_iff_isSymm.mp hM.isHermitian
+  have hMs : (M t).IsSymm := isHermitian_iff_isSymm.mp hM.isHermitian
   have hPs : P.IsSymm := by
     change Pᵀ = P
-    simp only [P, compress, Matrix.transpose_mul, Matrix.transpose_transpose, hMs.eq, Matrix.mul_assoc]
-  have he₀ : 0 ≤ e := (Real.exp_pos _).le
-  have he₁ : e ≤ 1 := Real.exp_le_one_iff.mpr (neg_nonpos.mpr (div_nonneg ht (by positivity)))
-  have heSq : e ^ 2 ≤ e := by simpa only [pow_two, mul_one] using mul_le_mul_of_nonneg_left he₁ he₀
-  have he : e ^ 2 = Real.exp (-(t / τ)) := by
-    dsimp only [e]
-    rw [pow_two, ← Real.exp_add]
-    congr 1
-    field_simp [hτ.ne']
-    ring
-  have hB : ∑ a, ∑ l, (M t a l) ^ 2 ≤ B₀ :=
-    (le_add_of_nonneg_left (show 0 ≤ ∑ a, ∑ l, (W t a l) ^ 2 by positivity)).trans (hM₀ t ht)
-  have hcap : (b • (1 : Weight r r) - P).PosSemidef := by
-    simpa only [b, P, compress, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul,
-      Matrix.mul_one, hV] using compress_posSemidef (lateral_cap_of_frobenius_bound hM hB) V
-  have hcross (i : Fin r) (j : Fin d) : |S i j| ≤ R * e := by
-    apply abs_le_of_sq_le_sq _ (mul_nonneg hR he₀)
-    rw [mul_pow]
-    change (Vᵀ * M t * U) i j ^ 2 ≤ (Real.sqrt (b / κ)) ^ 2 * e ^ 2
-    rw [Real.sq_sqrt (div_nonneg hb hκ.le), he]
-    exact (h.cross_block_entry_sq_le hτ hκ hb U V hdom hU ht hcap i j).trans_eq (by ring)
+    simp only [P, compress, transpose_mul, transpose_transpose, hMs.eq, Matrix.mul_assoc]
+  have he₀ : 0 ≤ e := (exp_pos _).le
+  have he₁ : e ≤ 1 := exp_le_one_iff.mpr (neg_nonpos.mpr (div_nonneg ht (by positivity)))
   obtain ⟨hNp, hN2⟩ := compressedGramRoot_spec V hM
   have hN2 : N * N = P * P + S * Sᵀ := hN2.trans (compressed_square_eq U V hproj hMs)
   have hgap : N * N - P * P = S * Sᵀ := by rw [hN2]; abel
   have hNfloor : (N * N - c ^ 2 • (1 : Weight r r)).PosSemidef := by
     have hGram : (S * Sᵀ).PosSemidef := by
-      simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using Matrix.posSemidef_self_mul_conjTranspose S
+      simpa using posSemidef_self_mul_conjTranspose S
     have hs := (square_floor_of_floor hc hfloor).add hGram
     have hs' : P * P - c ^ 2 • (1 : Weight r r) + S * Sᵀ = N * N - c ^ 2 • 1 := by rw [hN2]; abel
     rwa [hs'] at hs
-  have hNp' := posDef_of_square_floor hNp hc hNfloor
-  refine ⟨hNp', fun i j => ?_⟩
-  have hMatGap (i j : Fin r) : |(N * N - P * P) i j| ≤ ((d : ℝ) * R ^ 2) * e ^ 2 := by
+  obtain ⟨hF, hres, hcross⟩ := hbounds t ht
+  have hgap' (i j : Fin r) : |(N * N - P * P) i j| ≤ D * e ^ 2 := by
     rw [hgap]
-    exact (matrix_entry_abs_mul_le hcross (fun a b => hcross b a) i j).trans_eq (by ring)
-  have hDiff (i j : Fin r) : |(N - P) i j| ≤ D * e ^ 2 := by
-    exact (square_root_sub_entry_le hPs hNp hc (by positivity) hfloor hMatGap i j).trans_eq
-      (by dsimp only [D]; ring)
-  have hFcap' (i : Fin r) (j : Fin n) : |F i j| ≤ Fcap :=
-    matrix_entry_abs_mul_le hVt (hF t ht) i j
-  have hNres (i : Fin r) (j : Fin n) : |(N * F - X) i j| ≤ L * e := by
-    have hid : N * F - X = (N - P) * F + (P * F - X) := by rw [Matrix.sub_mul]; abel
-    rw [hid, Matrix.add_apply]
-    calc
-      _ ≤ |((N - P) * F) i j| + |(P * F - X) i j| := abs_add_le _ _
-      _ ≤ (r : ℝ) * ((D * e ^ 2) * Fcap) + B₃ * e :=
-        add_le_add (matrix_entry_abs_mul_le hDiff hFcap' i j) (hres t ht i j)
-      _ = ((r : ℝ) * (D * Fcap)) * e ^ 2 + B₃ * e := by ring
-      _ ≤ ((r : ℝ) * (D * Fcap)) * e + B₃ * e :=
-        add_le_add (mul_le_mul_of_nonneg_left heSq (by positivity)) le_rfl
-      _ = L * e := by dsimp only [L]; ring
-  have hId : F - N⁻¹ * X = N⁻¹ * (N * F - X) := by
-    rw [Matrix.mul_sub, Matrix.nonsing_inv_mul_cancel_left N F hNp'.det_pos.ne'.isUnit]
-  change |(F - N⁻¹ * X) i j| ≤ (r : ℝ) * (c⁻¹ * L) * e
-  rw [hId]
-  exact (matrix_entry_abs_mul_le (inverse_entry_le_of_square_floor hNp' hc hNfloor) hNres i j).trans_eq
-    (by ring)
+    exact hcross i j
+  exact filter_gap_from_square_gap hPs hNp hc hc he₀ he₁ hR hD hfloor hNfloor hF hres hgap'
 theorem IsSolution.eventually_compressedGramRoot_filter_error {τ κ : ℝ}
     (hτ : 0 < τ) (hhalf : τ ≤ 1 / 2) (hκ : 0 < κ)
     {A : Weight n n} (hA : A.PosDef) {W : ℝ → Weight k n} {M : ℝ → Weight k k}
@@ -3665,15 +3434,15 @@ theorem IsSolution.eventually_compressedGramRoot_filter_error {τ κ : ℝ}
     ∃ B : ℝ, 0 ≤ B ∧ ∀ᶠ t in atTop,
       let N := compressedGramRoot V (M t)
       N.PosDef ∧ ∀ i j,
-        |(Vᵀ * filters (W t) (M t) - N⁻¹ * (Vᵀ * W t)) i j| ≤ B * Real.exp (-(t / (2 * τ))) := by
+        |(Vᵀ * filters (W t) (M t) - N⁻¹ * (Vᵀ * W t)) i j| ≤ B * exp (-(t / (2 * τ))) := by
   obtain ⟨a, ha, hAfloor⟩ := exists_posSemidef_sub_smul_one_of_posDef hA
-  have hAs : A.IsSymm := Matrix.isHermitian_iff_isSymm.mp hA.isHermitian
+  have hAs : A.IsSymm := isHermitian_iff_isSymm.mp hA.isHermitian
   have hMs : (M 0)ᵀ = M 0 := by
     simpa using (h 0 (show (0 : ℝ) ∈ Ici 0 from mem_Ici.mpr le_rfl)).1.isHermitian.eq
   have hDs : (defect τ (W 0) (M 0)).IsSymm := by
     change _ᵀ = _
-    simp only [defect, Matrix.transpose_sub, Matrix.transpose_mul, Matrix.transpose_transpose,
-      Matrix.transpose_smul, hMs]
+    simp only [defect, transpose_sub, transpose_mul, transpose_transpose,
+      transpose_smul, hMs]
   obtain ⟨dneg, hdn, hD⟩ := exists_posSemidef_add_smul_one_of_isSymm hDs
   have hc : 0 < τ * a := mul_pos hτ ha
   have hct : τ * a < 2 * τ * a := by nlinarith only [hc]
@@ -3690,11 +3459,11 @@ theorem compressedGramRoot_sq_in_coordinates {τ : ℝ} (hε : 1 - 2 * τ ≠ 0)
   have heq : (1 - 2 * τ) • compress V (normalizedDefect τ W M) = compress V (defect τ W M) := by
     calc
       _ = Vᵀ * ((1 - 2 * τ) • normalizedDefect τ W M) * V := by
-        simp only [compress, Matrix.mul_smul, Matrix.smul_mul]
+        simp only [compress, Matrix.mul_smul, smul_mul]
       _ = _ := by rw [smul_normalizedDefect hε W M, compress]
   rw [heq]
-  simp only [compress, defect, Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.mul_sub,
-    Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc]
+  simp only [compress, defect, transpose_mul, transpose_transpose, Matrix.mul_sub,
+    Matrix.sub_mul, Matrix.mul_smul, smul_mul, Matrix.mul_assoc]
   module
 end HebbianPCA
 end
@@ -3713,14 +3482,14 @@ private theorem symOf_scale (r : ℝ) (u : UpperTriangular k → ℝ) : symOf (r
   by_cases h : i ≤ j <;> simp [symOf,h]
 theorem extendedField_scaleClock (q : ℝ) (A : Weight n n) (r : ℝ) (x : ExtendedCoordinates k n) :
     extendedField q A (scaleClock r x) = r • scaleClock r (extendedField q A x) := by
-  let G := Matrix.of x.1.1
+  let G := of x.1.1
   let K := symOf x.1.2
   have h₁ : (r • K) * G * (q • A - Gᵀ * G) + ((1-q)*(r*x.2)) • G =
       r • (K * G * (q • A - Gᵀ * G) + ((1-q)*x.2) • G) := by
-    simp only [Matrix.smul_mul,smul_add,smul_smul,← mul_assoc]
+    simp only [smul_mul,smul_add,smul_smul,← mul_assoc]
     rw [mul_comm (1-q) r]
   have h₂ : -((r • K) * G * Gᵀ * (r • K)) = r • (r • (-(K * G * Gᵀ * K))) := by
-    simp only [Matrix.smul_mul,Matrix.mul_smul,smul_neg]
+    simp only [smul_mul,Matrix.mul_smul,smul_neg]
   ext
   · change ((symOf (r • x.1.2) * G * (q • A - Gᵀ * G) + ((1-q)*(r*x.2)) • G) _ _) = _
     rw [symOf_scale]
@@ -3733,10 +3502,10 @@ theorem extendedField_scaleClock (q : ℝ) (A : Weight n n) (r : ℝ) (x : Exten
 theorem scaleClock_preserves_boundary {r : ℝ} (hr : 0 < r) {p : ExtendedCoordinates k n}
     (hp : p ∈ singularBoundary k n) : scaleClock r p ∈ singularBoundary k n := by
   change r * p.2 = 0 ∧ (symOf (r • p.1.2)).PosSemidef ∧ symOf (r • p.1.2) ≠ 0 ∧
-    symOf (r • p.1.2) * Matrix.of p.1.1 = 0
+    symOf (r • p.1.2) * of p.1.1 = 0
   rw [symOf_scale]
   refine ⟨by rw [hp.1,mul_zero],psd_scale hp.2.1 hr.le,smul_ne_zero hr.ne' hp.2.2.1,?_⟩
-  rw [Matrix.smul_mul,hp.2.2.2,smul_zero]
+  rw [smul_mul,hp.2.2.2,smul_zero]
 theorem scaled_initial_mem_singularBoundaryBasin {τ : ℝ} (hτ : 0 < τ) {A C : Weight n n}
     (hC : C*C = A) (hCs : C.IsSymm) {W : ℝ → Weight k n} {M : ℝ → Weight k k}
     (h : IsSolution τ A W M) {p : ExtendedCoordinates k n} (hp : p ∈ singularBoundary k n)
@@ -3768,12 +3537,12 @@ def positiveClockCoordinates (k n : ℕ) : Set (ExtendedCoordinates k n) :=
 noncomputable def extendedInitialCoordinates (C : Weight n n) (z : ExtendedCoordinates k n) :
     ExtendedCoordinates k n :=
   let M := symOf z.1.2
-  let W := Matrix.of z.1.1
+  let W := of z.1.1
   (encodeWeights (M⁻¹ * W * C) (z.2 • M⁻¹), z.2)
 noncomputable def decodeExtendedInitial (C : Weight n n) (z : ExtendedCoordinates k n) :
     ExtendedCoordinates k n :=
   let K := symOf z.1.2
-  let G := Matrix.of z.1.1
+  let G := of z.1.1
   let M := z.2 • K⁻¹
   (encodeWeights (M * G * C⁻¹) M, z.2)
 theorem extendedInitialCoordinates_lateral (C : Weight n n) (z : ExtendedCoordinates k n) :
@@ -3781,7 +3550,7 @@ theorem extendedInitialCoordinates_lateral (C : Weight n n) (z : ExtendedCoordin
   change symOf (fun ij : UpperTriangular k => (z.2 • (symOf z.1.2)⁻¹) ij.1.1 ij.1.2) = _
   apply symOf_restrict_upper
   change (z.2 • (symOf z.1.2)⁻¹)ᵀ = z.2 • (symOf z.1.2)⁻¹
-  rw [Matrix.transpose_smul, Matrix.transpose_nonsing_inv, (symOf_isSymm z.1.2).eq]
+  rw [transpose_smul, Matrix.transpose_nonsing_inv, (symOf_isSymm z.1.2).eq]
 theorem extendedInitialCoordinates_mapsTo (C : Weight n n) :
     MapsTo (extendedInitialCoordinates (k := k) C) (positiveClockCoordinates k n)
       (positiveClockCoordinates k n) := by
@@ -3795,20 +3564,20 @@ theorem decode_extendedInitialCoordinates {C : Weight n n} (hC : IsUnit C.det)
     {z : ExtendedCoordinates k n} (hz : z ∈ positiveClockCoordinates k n) :
     decodeExtendedInitial C (extendedInitialCoordinates C z) = z := by
   let M := symOf z.1.2
-  let W := Matrix.of z.1.1
+  let W := of z.1.1
   have hM : M.PosDef := hz.1
   have hr : 0 < z.2 := hz.2
   have hMd : IsUnit M.det := hM.det_pos.ne'.isUnit
   have hKinv : (z.2 • M⁻¹)⁻¹ = z.2⁻¹ • M := by
     apply Matrix.inv_eq_left_inv
-    rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul, inv_mul_cancel₀ hr.ne', one_smul,
-      Matrix.mul_nonsing_inv M hMd]
+    rw [smul_mul, Matrix.mul_smul, smul_smul, inv_mul_cancel₀ hr.ne', one_smul,
+      mul_nonsing_inv M hMd]
   have hMrecover : z.2 • (z.2 • M⁻¹)⁻¹ = M := by
     rw [hKinv, smul_smul, mul_inv_cancel₀ hr.ne', one_smul]
   have hWrecover : M * (M⁻¹ * W * C) * C⁻¹ = W := by
-    rw [← Matrix.mul_assoc M (M⁻¹ * W) C, Matrix.mul_nonsing_inv_cancel_left M W hMd,
-      Matrix.mul_nonsing_inv_cancel_right C W hC]
-  have hG : Matrix.of (extendedInitialCoordinates C z).1.1 = M⁻¹ * W * C := rfl
+    rw [← Matrix.mul_assoc M (M⁻¹ * W) C, mul_nonsing_inv_cancel_left M W hMd,
+      mul_nonsing_inv_cancel_right C W hC]
+  have hG : of (extendedInitialCoordinates C z).1.1 = M⁻¹ * W * C := rfl
   have hClock : (extendedInitialCoordinates C z).2 = z.2 := rfl
   unfold decodeExtendedInitial
   dsimp only
@@ -3836,7 +3605,7 @@ private theorem contDiff_read_lateral (k n : ℕ) :
     ContDiff ℝ 1 (fun z : ExtendedCoordinates k n => symOf z.1.2) :=
   (symOfLinear k).toContinuousLinearMap.contDiff.comp (contDiff_snd.comp contDiff_fst)
 private theorem contDiff_read_feedforward (k n : ℕ) :
-    ContDiff ℝ 1 (fun z : ExtendedCoordinates k n => Matrix.of z.1.1) := by
+    ContDiff ℝ 1 (fun z : ExtendedCoordinates k n => of z.1.1) := by
   let L : (Fin k → Fin n → ℝ) →L[ℝ] Weight k n :=
     (Matrix.ofLinearEquiv ℝ).toLinearMap.toContinuousLinearMap
   exact L.contDiff.comp (contDiff_fst.comp contDiff_fst)
@@ -3845,7 +3614,7 @@ private theorem contDiffAt_inverse_matrix {E : Type*} [NormedAddCommGroup E] [No
     ContDiffAt ℝ 1 (fun p => (X p)⁻¹) z := by
   obtain ⟨u, hu⟩ := h
   have hi : ContDiffAt ℝ 1 (fun M : Weight k k => M⁻¹) (X z) := by
-    simp only [Matrix.nonsing_inv_eq_ringInverse, ← hu]
+    simp only [nonsing_inv_eq_ringInverse, ← hu]
     exact contDiffAt_ringInverse ℝ u
   exact hi.comp z hX
 private theorem contDiffAt_matrix_product {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -3853,7 +3622,7 @@ private theorem contDiffAt_matrix_product {E : Type*} [NormedAddCommGroup E] [No
     (hX : ContDiffAt ℝ 1 X z) (hY : ContDiffAt ℝ 1 Y z) :
     ContDiffAt ℝ 1 (fun p => X p * Y p) z := by
   let L : Weight a b →L[ℝ] Weight b c →L[ℝ] Weight a c := (mulLinearMap ℝ).mkContinuous₂ 1
-    (fun J K => by rw [one_mul]; exact Matrix.frobenius_norm_mul J K)
+    (fun J K => by rw [one_mul]; exact frobenius_norm_mul J K)
   exact L.isBoundedBilinearMap.contDiff.comp₂_contDiffAt hX hY
 private theorem contDiffAt_encode {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {W : E → Weight k n} {M : E → Weight k k} {z : E}
@@ -3868,15 +3637,6 @@ private theorem contDiffAt_encode {E : Type*} [NormedAddCommGroup E] [NormedSpac
     let L : Weight k k →L[ℝ] ℝ := (Matrix.entryLinearMap ℝ ℝ ij.1.1 ij.1.2).toContinuousLinearMap
     have hL : ContDiffAt ℝ 1 L (M z) := L.contDiff.contDiffAt
     exact hL.comp z hM
-theorem contDiffAt_extendedInitialCoordinates (C : Weight n n) {z : ExtendedCoordinates k n}
-    (hz : z ∈ positiveClockCoordinates k n) : ContDiffAt ℝ 1 (extendedInitialCoordinates C) z := by
-  have hPos : (symOf z.1.2).PosDef := hz.1
-  have hInverse := contDiffAt_inverse_matrix (contDiff_read_lateral k n).contDiffAt hPos.isUnit
-  have hFeed := (contDiff_read_feedforward k n).contDiffAt (x := z)
-  have hFilter := contDiffAt_matrix_product (contDiffAt_matrix_product hInverse hFeed)
-    (contDiffAt_const : ContDiffAt ℝ 1 (fun _ : ExtendedCoordinates k n => C) z)
-  have hScaled := contDiffAt_snd.smul hInverse
-  exact (contDiffAt_encode hFilter hScaled).prodMk contDiffAt_snd
 theorem contDiffAt_decodeExtendedInitial (C : Weight n n) {z : ExtendedCoordinates k n}
     (hz : z ∈ positiveClockCoordinates k n) : ContDiffAt ℝ 1 (decodeExtendedInitial C) z := by
   have hPos : (symOf z.1.2).PosDef := hz.1
@@ -3886,19 +3646,6 @@ theorem contDiffAt_decodeExtendedInitial (C : Weight n n) {z : ExtendedCoordinat
     (contDiffAt_const : ContDiffAt ℝ 1 (fun _ : ExtendedCoordinates k n => C⁻¹) z)
   exact (contDiffAt_encode hW hM).prodMk contDiffAt_snd
 end Smoothness
-theorem extendedInitialCoordinates_locally_inverse_lipschitz {C : Weight n n} (hC : IsUnit C.det)
-    {z : ExtendedCoordinates k n} (hz : z ∈ positiveClockCoordinates k n) :
-    ∃ B : Set (ExtendedCoordinates k n), IsOpen B ∧ z ∈ B ∧ ∃ L : ℝ≥0,
-      ∀ x ∈ B ∩ positiveClockCoordinates k n, ∀ y ∈ B ∩ positiveClockCoordinates k n,
-        dist x y ≤ (L : ℝ) * dist (extendedInitialCoordinates C x) (extendedInitialCoordinates C y) := by
-  have hTarget := extendedInitialCoordinates_mapsTo C hz
-  obtain ⟨L, V, hV, hLip⟩ := (contDiffAt_decodeExtendedInitial C hTarget).exists_lipschitzOnWith
-  have hPre : extendedInitialCoordinates C ⁻¹' V ∈ 𝓝 z :=
-    (contDiffAt_extendedInitialCoordinates C hz).continuousAt hV
-  obtain ⟨δ, hδ, hB⟩ := Metric.mem_nhds_iff.mp hPre
-  refine ⟨ball z δ, isOpen_ball, mem_ball_self hδ, L, fun x hx y hy => ?_⟩
-  have h := hLip.dist_le_mul _ (hB hx.1) _ (hB hy.1)
-  simpa only [decode_extendedInitialCoordinates hC hx.2, decode_extendedInitialCoordinates hC hy.2] using h
 open MeasureTheory in
 theorem extendedInitialCoordinates_null_preimage {C : Weight n n} (hC : IsUnit C.det)
     {Z : Set (ExtendedCoordinates k n)} (hZ : volume Z = 0) :
@@ -3906,8 +3653,35 @@ theorem extendedInitialCoordinates_null_preimage {C : Weight n n} (hC : IsUnit C
   haveI := isAddHaarMeasure_initialCoordinates k n
   haveI : Measure.IsAddHaarMeasure (volume : Measure (ExtendedCoordinates k n)) :=
     Measure.prod.instIsAddHaarMeasure (volume : Measure (InitialCoordinates k n)) (volume : Measure ℝ)
-  exact null_preimage_on_of_locally_dist_le volume volume rfl
-    (fun _ hz => extendedInitialCoordinates_locally_inverse_lipschitz hC hz) hZ
+  classical
+  let s := positiveClockCoordinates k n ∩ Z
+  let f := decodeExtendedInitial (k := k) C
+  have hex (x : s) : ∃ V : Set (ExtendedCoordinates k n), IsOpen V ∧ x.1 ∈ V ∧
+      ∃ K, LipschitzOnWith K f V := by
+    obtain ⟨K, V, hV, hLip⟩ := (contDiffAt_decodeExtendedInitial C x.2.1).exists_lipschitzOnWith
+    exact ⟨interior V, isOpen_interior, mem_interior_iff_mem_nhds.mpr hV, K,
+      hLip.mono interior_subset⟩
+  choose V hOpen hMem K hLip using hex
+  obtain ⟨I, hI, hCover⟩ := (HereditarilyLindelofSpace.isLindelof s).elim_countable_subcover V hOpen
+    (fun x hx => mem_iUnion.mpr ⟨⟨x, hx⟩, hMem ⟨x, hx⟩⟩)
+  apply measure_mono_null (t := ⋃ i ∈ I, f '' (V i ∩ s))
+  · rintro x ⟨hx, hxZ⟩
+    let y := extendedInitialCoordinates C x
+    have hy : y ∈ s := ⟨extendedInitialCoordinates_mapsTo C hx, hxZ⟩
+    obtain ⟨i, hi⟩ := mem_iUnion.mp (hCover hy)
+    obtain ⟨hiI, hiV⟩ := mem_iUnion.mp hi
+    exact mem_iUnion.mpr ⟨i, mem_iUnion.mpr ⟨hiI, y, ⟨hiV, hy⟩,
+      decode_extendedInitialCoordinates hC hx⟩⟩
+  · refine (measure_biUnion_null_iff hI).mpr fun i _ => ?_
+    let d : ℝ := Module.finrank ℝ (ExtendedCoordinates k n)
+    have h := (hLip i).mono (inter_subset_left : V i ∩ s ⊆ V i)
+    have hle := h.hausdorffMeasure_image_le (d := d) (by positivity)
+    have hz : Measure.hausdorffMeasure d (V i ∩ s) = 0 :=
+      Measure.absolutelyContinuous_isAddHaarMeasure _ volume
+        (measure_mono_null (fun _ hx => hx.2.2) hZ)
+    rw [hz, mul_zero] at hle
+    exact Measure.absolutelyContinuous_isAddHaarMeasure volume (Measure.hausdorffMeasure d)
+      (nonpos_iff_eq_zero.mp hle)
 end HebbianPCA
 end
 section
@@ -3921,46 +3695,46 @@ theorem equilibrium_filter_identities {τ : ℝ} (hτ : 0 < τ) {A : Weight n n}
   let F := filters W M
   have hM := heq.1
   have hdet := hM.det_pos.ne'.isUnit
-  have hMF : M * F = W := Matrix.mul_nonsing_inv_cancel_left M W hdet
+  have hMF : M * F = W := mul_nonsing_inv_cancel_left M W hdet
   have hFA : F * A = W := sub_eq_zero.mp ((smul_eq_zero.mp heq.2.1).resolve_left (by norm_num))
   have hInv : M⁻¹ᵀ = M⁻¹ := by simpa using hM.inv.isHermitian.eq
   have hCov : M⁻¹ * W * A * Wᵀ * M⁻¹ = F * A * Fᵀ := by
-    simp only [F, filters, Matrix.transpose_mul, hInv, Matrix.mul_assoc]
+    simp only [F, filters, transpose_mul, hInv, Matrix.mul_assoc]
   have hMforce : F * A * Fᵀ = M := by
     rw [← hCov]
     exact sub_eq_zero.mp ((smul_eq_zero.mp heq.2.2).resolve_left (inv_ne_zero hτ.ne'))
   have hInvariant : F * A = M * F := hFA.trans hMF.symm
   have hGram : M * (F * Fᵀ) = M * 1 := by
     rw [← Matrix.mul_assoc, ← hInvariant, hMforce, Matrix.mul_one]
-  rw [← Matrix.nonsing_inv_mul_cancel_left M (F * Fᵀ) hdet, hGram,
-    Matrix.nonsing_inv_mul_cancel_left M _ hdet]
+  rw [← nonsing_inv_mul_cancel_left M (F * Fᵀ) hdet, hGram,
+    nonsing_inv_mul_cancel_left M _ hdet]
   exact ⟨hInvariant, rfl⟩
 theorem exists_eigenvalue_crossing_of_nonprincipal_frame {A : Weight n n} (hA : A.IsSymm)
     {c : ℝ} (hc : Module.finrank ℝ (topSpace A c) = k) {M : Weight k k}
     (hM : M.PosDef) {F : Weight k n} (hFA : F * A = M * F) (hGram : F * Fᵀ = 1)
-    (hwrong : Submodule.span ℝ (range fun i => F i) ≠ topSpace A c) :
+    (hwrong : span ℝ (range fun i => F i) ≠ topSpace A c) :
     ∃ (w : Fin k → ℝ) (v : Fin n → ℝ) (σ ρ : ℝ),
       w ≠ 0 ∧ v ≠ 0 ∧ 0 < σ ∧ σ ≤ c ∧ c < ρ ∧
       M *ᵥ w = σ • w ∧ A *ᵥ v = ρ • v ∧ F *ᵥ v = 0 := by
-  let L := Matrix.toLin' Fᵀ
+  let L := toLin' Fᵀ
   let S := LinearMap.range L
-  have hS : S = Submodule.span ℝ (range fun i => F i) := by
+  have hS : S = span ℝ (range fun i => F i) := by
     change LinearMap.range (Matrix.mulVecLin Fᵀ) = _
     rw [Matrix.range_mulVecLin]
     rfl
   have hFright (u : Fin k → ℝ) : F *ᵥ (Fᵀ *ᵥ u) = u := by
-    rw [Matrix.mulVec_mulVec, hGram, Matrix.one_mulVec]
-  have hInj : Function.Injective L :=
+    rw [mulVec_mulVec, hGram, one_mulVec]
+  have hInj : Injective L :=
     (show Function.LeftInverse (fun v => F *ᵥ v) L from hFright).injective
   have hSdim : Module.finrank ℝ S = k := by
-    rw [← (LinearEquiv.ofInjective L hInj).finrank_eq, Module.finrank_fin_fun]
+    rw [← (LinearEquiv.ofInjective L hInj).finrank_eq, finrank_fin_fun]
   have hST : S ≠ topSpace A c := by simpa only [hS] using hwrong
   have hMs : Mᵀ = M := by simpa using hM.isHermitian.eq
   have hAF : A * Fᵀ = Fᵀ * M := by
-    simpa only [Matrix.transpose_mul, hA.eq, hMs] using congrArg Matrix.transpose hFA
+    simpa [hA.eq, hMs] using congrArg transpose hFA
   have hLift {u : Fin k → ℝ} {σ : ℝ} (hu : M *ᵥ u = σ • u) :
       A *ᵥ (Fᵀ *ᵥ u) = σ • (Fᵀ *ᵥ u) := by
-    rw [Matrix.mulVec_mulVec, hAF, ← Matrix.mulVec_mulVec, hu, Matrix.mulVec_smul]
+    rw [mulVec_mulVec, hAF, ← mulVec_mulVec, hu, mulVec_smul]
   let e := hM.isHermitian.eigenvalues
   let b := hM.isHermitian.eigenvectorBasis.toBasis.map (WithLp.linearEquiv 2 ℝ (Fin k → ℝ))
   have he (i : Fin k) : M *ᵥ b i = e i • b i := hM.isHermitian.mulVec_eigenvectorBasis i
@@ -3974,30 +3748,30 @@ theorem exists_eigenvalue_crossing_of_nonprincipal_frame {A : Weight n n} (hA : 
     apply Submodule.sum_mem
     intro i _
     rw [map_smul]
-    exact Submodule.smul_mem _ _ ((le_iSup
-      (fun a : Ioi c => Module.End.eigenspace (Matrix.toLin' A) a.1) ⟨e i, hHigh i⟩)
-        (Module.End.mem_eigenspace_iff.mpr (hLift (he i))))
+    exact smul_mem _ _ ((le_iSup
+      (fun a : Ioi c => End.eigenspace (toLin' A) a.1) ⟨e i, hHigh i⟩)
+        (End.mem_eigenspace_iff.mpr (hLift (he i))))
   obtain ⟨i, hi⟩ := hLow
   have hTS : ¬topSpace A c ≤ S := fun h => hST
     (Submodule.eq_of_le_of_finrank_le h (by rw [hc, hSdim])).symm
   have hMissing : ∃ a : Ioi c, ∃ x : Fin n → ℝ,
-      x ∈ Module.End.eigenspace (Matrix.toLin' A) a.1 ∧ x ∉ S := by
+      x ∈ End.eigenspace (toLin' A) a.1 ∧ x ∉ S := by
     by_contra hn
     apply hTS
     unfold topSpace
     exact iSup_le fun a x hx => not_not.mp (fun hxS => hn ⟨a, x, hx, hxS⟩)
   obtain ⟨a, x, hx, hxS⟩ := hMissing
-  have hAx : A *ᵥ x = a.1 • x := Module.End.mem_eigenspace_iff.mp hx
+  have hAx : A *ᵥ x = a.1 • x := End.mem_eigenspace_iff.mp hx
   have hFx : M *ᵥ (F *ᵥ x) = a.1 • (F *ᵥ x) := by
-    rw [Matrix.mulVec_mulVec, ← hFA, ← Matrix.mulVec_mulVec, hAx, Matrix.mulVec_smul]
+    rw [mulVec_mulVec, ← hFA, ← mulVec_mulVec, hAx, mulVec_smul]
   let v := x - Fᵀ *ᵥ (F *ᵥ x)
   have hv : v ≠ 0 := by
     intro hz
     exact hxS ⟨F *ᵥ x, (sub_eq_zero.mp hz).symm⟩
   have hAv : A *ᵥ v = a.1 • v := by
-    simp only [v, Matrix.mulVec_sub, hAx, hLift hFx, smul_sub]
+    simp only [v, mulVec_sub, hAx, hLift hFx, smul_sub]
   have hFv : F *ᵥ v = 0 := by
-    simp only [v, Matrix.mulVec_sub, hFright, sub_self]
+    simp only [v, mulVec_sub, hFright, sub_self]
   exact ⟨b i, v, e i, a.1, b.ne_zero i,
     hv, hM.eigenvalues_pos i, hi, a.2, he i, hAv, hFv⟩
 private theorem exists_positive_weight_direction {τ : ℝ} (hτ : 0 < τ)
@@ -4010,87 +3784,83 @@ private theorem exists_positive_weight_direction {τ : ℝ} (hτ : 0 < τ)
   let F := filters W M
   have hM := heq.1
   have hdet := hM.det_pos.ne'.isUnit
-  have hMF : M * F = W := Matrix.mul_nonsing_inv_cancel_left M W hdet
+  have hMF : M * F = W := mul_nonsing_inv_cancel_left M W hdet
   obtain ⟨hFA, hGram⟩ := equilibrium_filter_identities hτ heq
-  have hWrongSpan : Submodule.span ℝ (range fun i => F i) ≠ topSpace A c :=
+  have hWrongSpan : span ℝ (range fun i => F i) ≠ topSpace A c :=
     fun h => hwrong ⟨heq, hGram, h⟩
   obtain ⟨w, v, σ, ρ, hwn, hvn, hσ, hσc, hcρ, hMw, hAv, hFv⟩ :=
     exists_eigenvalue_crossing_of_nonprincipal_frame hA hc hM hFA hGram hWrongSpan
-  let Δ := Matrix.vecMulVec w v
+  let Δ := vecMulVec w v
   let η := 2 * (ρ / σ - 1)
   have hη : 0 < η := by
     have hratio : 1 < ρ / σ := (lt_div_iff₀ hσ).mpr (by simpa using hσc.trans_lt hcρ)
     exact mul_pos (by norm_num) (sub_pos.mpr hratio)
   have hΔ : Δ ≠ 0 := by
-    obtain ⟨i, hi⟩ := Function.ne_iff.mp hwn
-    obtain ⟨j, hj⟩ := Function.ne_iff.mp hvn
+    obtain ⟨i, hi⟩ := ne_iff.mp hwn
+    obtain ⟨j, hj⟩ := ne_iff.mp hvn
     intro hz
     exact mul_ne_zero hi hj (congrArg (fun X : Weight k n => X i j) hz)
   have hLeft : M * Δ = σ • Δ := by
-    have hMul : M * Δ = Matrix.vecMulVec (M *ᵥ w) v := by
+    have hMul : M * Δ = vecMulVec (M *ᵥ w) v := by
       ext i j
-      simp only [Δ, Matrix.mul_apply, Matrix.vecMulVec_apply, Matrix.mulVec, dotProduct,
-        Finset.sum_mul, mul_assoc]
+      simp only [Δ, mul_apply, vecMulVec_apply, mulVec, dotProduct,
+        sum_mul, mul_assoc]
     rw [hMul, hMw]
     ext i j
-    simp only [Δ, Matrix.vecMulVec_apply, Matrix.smul_apply, Pi.smul_apply, smul_eq_mul,
+    simp only [Δ, vecMulVec_apply, Matrix.smul_apply, Pi.smul_apply, smul_eq_mul,
       mul_assoc]
   have hInvΔ : M⁻¹ * Δ = σ⁻¹ • Δ := by
     have h := congrArg (fun X : Weight k n => M⁻¹ * X) hLeft
     change M⁻¹ * (M * Δ) = M⁻¹ * (σ • Δ) at h
-    rw [Matrix.nonsing_inv_mul_cancel_left M Δ hdet, Matrix.mul_smul] at h
+    rw [nonsing_inv_mul_cancel_left M Δ hdet, Matrix.mul_smul] at h
     calc
       M⁻¹ * Δ = σ⁻¹ • (σ • (M⁻¹ * Δ)) := by
         rw [smul_smul, inv_mul_cancel₀ hσ.ne', one_smul]
       _ = σ⁻¹ • Δ := congrArg (σ⁻¹ • ·) h.symm
-  have hMulRight {m : ℕ} (X : Weight n m) : Δ * X = Matrix.vecMulVec w (v ᵥ* X) := by
+  have hMulRight {m : ℕ} (X : Weight n m) : Δ * X = vecMulVec w (v ᵥ* X) := by
     ext i j
-    simp only [Δ, Matrix.mul_apply, Matrix.vecMulVec_apply, Matrix.vecMul, dotProduct,
-      Finset.mul_sum, mul_assoc]
+    simp only [Δ, mul_apply, vecMulVec_apply, vecMul, dotProduct,
+      mul_sum, mul_assoc]
   have hRight : Δ * A = ρ • Δ := by
-    have h : v ᵥ* A = ρ • v := by rw [← hA.eq, Matrix.vecMul_transpose, hAv]
+    have h : v ᵥ* A = ρ • v := by rw [← hA.eq, vecMul_transpose, hAv]
     rw [hMulRight, h]
     ext i j
-    simp only [Δ, Matrix.vecMulVec_apply, Matrix.smul_apply, Pi.smul_apply, smul_eq_mul]
-    ring
+    simp [Δ, vecMulVec_apply] <;> ring
   have hLinear : M⁻¹ * Δ * A = (ρ / σ) • Δ := by
-    rw [hInvΔ, Matrix.smul_mul, hRight, smul_smul, div_eq_mul_inv, mul_comm σ⁻¹ ρ]
+    rw [hInvΔ, smul_mul, hRight, smul_smul, div_eq_mul_inv, mul_comm σ⁻¹ ρ]
   have hWv : W *ᵥ v = 0 := by
-    rw [← hMF, ← Matrix.mulVec_mulVec, hFv, Matrix.mulVec_zero]
+    rw [← hMF, ← mulVec_mulVec, hFv, mulVec_zero]
   have hCross₁ : Δ * A * Wᵀ = 0 := by
-    rw [hRight, Matrix.smul_mul, hMulRight, Matrix.vecMul_transpose, hWv]
+    rw [hRight, smul_mul, hMulRight, vecMul_transpose, hWv]
     ext i j
-    simp only [Matrix.smul_apply, Matrix.vecMulVec_apply, Pi.zero_apply, mul_zero,
+    simp only [Matrix.smul_apply, vecMulVec_apply, Pi.zero_apply, mul_zero,
       smul_zero, Matrix.zero_apply]
   have hCross₂ : W * A * Δᵀ = 0 := by
-    simpa only [Matrix.transpose_mul, Matrix.transpose_transpose, hA.eq, Matrix.transpose_zero,
-      Matrix.mul_assoc] using congrArg Matrix.transpose hCross₁
+    simpa [hA.eq, Matrix.mul_assoc] using congrArg transpose hCross₁
   have hCov (s : ℝ) : (W + s • Δ) * A * (W + s • Δ)ᵀ =
       W * A * Wᵀ + (s * s) • (Δ * A * Δᵀ) := by
-    simp only [Matrix.transpose_add, Matrix.transpose_smul, Matrix.add_mul, Matrix.mul_add,
-      Matrix.smul_mul, Matrix.mul_smul, hCross₁, hCross₂, smul_zero, zero_add, add_zero, smul_smul]
+    simp only [transpose_add, transpose_smul, Matrix.add_mul, Matrix.mul_add,
+      smul_mul, Matrix.mul_smul, hCross₁, hCross₂, smul_zero, zero_add, add_zero, smul_smul]
   have hWbase : M⁻¹ * W * A = W := hFA.trans hMF
   have hMbase : M⁻¹ * (W * A * Wᵀ) * M⁻¹ = M := by
     simpa only [Matrix.mul_assoc] using
       sub_eq_zero.mp ((smul_eq_zero.mp heq.2.2).resolve_left (inv_ne_zero hτ.ne'))
   refine ⟨Δ, η, τ⁻¹ • (M⁻¹ * (Δ * A * Δᵀ) * M⁻¹), hΔ, hη, ?_, ?_⟩
   · intro s
-    rw [rhsW, filters, Matrix.mul_add, Matrix.mul_smul, Matrix.add_mul, Matrix.smul_mul,
+    rw [rhsW, filters, Matrix.mul_add, Matrix.mul_smul, Matrix.add_mul, smul_mul,
       hWbase, hLinear]
     ext i j
-    simp only [η, Matrix.smul_apply, Matrix.add_apply, Matrix.sub_apply, smul_eq_mul]
-    ring
+    simp [η] <;> ring
   · intro s
     rw [rhsM, Matrix.mul_assoc M⁻¹ (W + s • Δ) A,
       Matrix.mul_assoc M⁻¹ ((W + s • Δ) * A) ((W + s • Δ)ᵀ),
-      hCov, Matrix.mul_add, Matrix.mul_smul, Matrix.add_mul, Matrix.smul_mul, hMbase]
+      hCov, Matrix.mul_add, Matrix.mul_smul, Matrix.add_mul, smul_mul, hMbase]
     ext i j
-    simp only [Matrix.smul_apply, Matrix.add_apply, Matrix.sub_apply, smul_eq_mul]
-    ring
+    simp <;> ring
 theorem exists_positive_eigendirection_of_nonprincipal_equilibrium {τ : ℝ} (hτ : 0 < τ)
     {A : Weight n n} (hA : A.IsSymm) {c : ℝ} (hc : Module.finrank ℝ (topSpace A c) = k)
-    {p : InitialCoordinates k n} (heq : IsEquilibrium τ A (Matrix.of p.1, symOf p.2))
-    (hwrong : (Matrix.of p.1, symOf p.2) ∉ principalEquilibria τ A c) :
+    {p : InitialCoordinates k n} (heq : IsEquilibrium τ A (of p.1, symOf p.2))
+    (hwrong : (of p.1, symOf p.2) ∉ principalEquilibria τ A c) :
     ∃ (d : InitialCoordinates k n) (η : ℝ), d ≠ 0 ∧ 0 < η ∧
       fderiv ℝ (coordinateField τ A) p d = η • d := by
   obtain ⟨Δ, η, Q, hΔ, hη, hWpath, hMpath⟩ :=
@@ -4104,7 +3874,7 @@ theorem exists_positive_eigendirection_of_nonprincipal_equilibrium {τ : ℝ} (h
     exact congrArg (fun x : InitialCoordinates k n => x.1 i j) hz
   have hPath (s : ℝ) : coordinateField τ A (p + s • d) = s • (η • d) + (s * s) • q := by
     have hLat : symOf (p + s • d).2 = symOf p.2 := by simp [d]
-    have hFeed : Matrix.of (p + s • d).1 = Matrix.of p.1 + s • Δ := rfl
+    have hFeed : of (p + s • d).1 = of p.1 + s • Δ := rfl
     simp only [coordinateField, hFeed, hLat, hWpath, hMpath]
     apply Prod.ext
     · funext i j
@@ -4114,18 +3884,18 @@ theorem exists_positive_eigendirection_of_nonprincipal_equilibrium {τ : ℝ} (h
   have hAlong : HasDerivAt (fun s : ℝ => coordinateField τ A (p + s • d)) (η • d) 0 := by
     have hLinear := (hasDerivAt_id (0 : ℝ)).smul_const (η • d)
     have hSquare : HasDerivAt (fun s : ℝ => s * s) 0 0 := by
-      simpa only [Pi.mul_apply, id_eq, zero_mul, mul_zero, add_zero] using
+      simpa [zero_mul, mul_zero] using
         (hasDerivAt_id (0 : ℝ)).fun_mul (hasDerivAt_id (0 : ℝ))
     rw [show (fun s => coordinateField τ A (p + s • d)) =
       (fun s => s • (η • d) + (s * s) • q) from funext hPath]
-    simpa only [Pi.add_apply, id_eq, one_smul, zero_smul, add_zero] using
+    simpa using
       hLinear.fun_add (hSquare.smul_const q)
   have hLine : HasDerivAt (fun s : ℝ => p + s • d) d 0 := by
     simpa using ((hasDerivAt_id (0 : ℝ)).smul_const d).const_add p
   have hDiff := (contDiffAt_coordinateField τ A p heq.1.det_pos.ne').hasStrictFDerivAt (by norm_num)
   have hDiff' : HasFDerivAt (coordinateField τ A) (fderiv ℝ (coordinateField τ A) p)
       (p + (0 : ℝ) • d) := by
-    simpa only [zero_smul, add_zero] using hDiff.hasFDerivAt
+    simpa using hDiff.hasFDerivAt
   have hJac : HasDerivAt (fun s : ℝ => coordinateField τ A (p + s • d))
       (fderiv ℝ (coordinateField τ A) p d) 0 := by
     exact hDiff'.comp_hasDerivAt 0 hLine
@@ -4142,7 +3912,7 @@ private theorem hasDerivAt_matrix_mul_entry {a b c : ℕ}
     (hX : ∀ i j, HasDerivAt (fun s => X s i j) (P i j) 0)
     (hY : ∀ i j, HasDerivAt (fun s => Y s i j) (Q i j) 0) (i : Fin a) (j : Fin c) :
     HasDerivAt (fun s => (X s * Y s) i j) ((P * Y 0 + X 0 * Q) i j) 0 := by
-  simp only [Matrix.mul_apply, Matrix.add_apply, ← Finset.sum_add_distrib]
+  simp only [mul_apply, Matrix.add_apply, ← sum_add_distrib]
   exact HasDerivAt.fun_sum (u := Finset.univ) fun l _ => (hX i l).fun_mul (hY l j)
 private theorem hasDerivAt_filters_along_line {W X : Weight k n} {M Y : Weight k k}
     (hM : M.PosDef) (i : Fin k) (j : Fin n) :
@@ -4153,7 +3923,7 @@ private theorem hasDerivAt_filters_along_line {W X : Weight k n} {M Y : Weight k
   have hL0 : L 0 = M := by simp [L]
   have hCont : Continuous L := by
     refine continuous_matrix fun a b => ?_
-    simpa only [L, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, Pi.add_apply] using
+    simpa [L] using
       (continuous_const.fun_add (continuous_id.fun_mul continuous_const) :
         Continuous (fun s : ℝ => M a b + s * Y a b))
   have hDet : ∀ᶠ s in 𝓝 (0 : ℝ), (L s).det ≠ 0 :=
@@ -4172,12 +3942,11 @@ private theorem hasDerivAt_filters_along_line {W X : Weight k n} {M Y : Weight k
     exact hc.continuousAt.comp hInv0
   have hFactor : ∀ᶠ s : ℝ in 𝓝 0, filters (W + s • X) (L s) = F + s • P s := by
     filter_upwards [hDet] with s hs
-    have hMF : M * F = W := Matrix.mul_nonsing_inv_cancel_left M W hM.det_pos.ne'.isUnit
+    have hMF : M * F = W := mul_nonsing_inv_cancel_left M W hM.det_pos.ne'.isUnit
     have hSplit : W + s • X = L s * F + s • (X - Y * F) := by
-      simp only [L, Matrix.add_mul, Matrix.smul_mul, hMF, smul_sub]
-      abel
+      simp [L, Matrix.add_mul, hMF, smul_sub] <;> abel
     rw [filters, hSplit, Matrix.mul_add, Matrix.mul_smul,
-      Matrix.nonsing_inv_mul_cancel_left _ _ (isUnit_iff_ne_zero.mpr hs)]
+      nonsing_inv_mul_cancel_left _ _ (isUnit_iff_ne_zero.mpr hs)]
   have hRate : HasDerivAt (fun s : ℝ => F i j + s * P s i j) (P 0 i j) 0 := by
     rw [hasDerivAt_iff_tendsto_slope_zero]
     refine hP.tendsto.mono_left nhdsWithin_le_nhds |>.congr' ?_
@@ -4193,16 +3962,16 @@ private theorem hasDerivAt_filters_along_line {W X : Weight k n} {M Y : Weight k
 theorem coordinateField_jacobian_apply (τ : ℝ) (A : Weight n n) (p d : InitialCoordinates k n)
     (hp : (symOf p.2).PosDef) :
     let M := symOf p.2
-    let F := filters (Matrix.of p.1) M
-    let X := Matrix.of d.1
+    let F := filters (of p.1) M
+    let X := of d.1
     let Y := symOf d.2
     let D := M⁻¹ * (X - Y * F)
     fderiv ℝ (coordinateField τ A) p d =
       (fun i j => ((2 : ℝ) • (D * A - X)) i j,
         fun ij => (τ⁻¹ • (D * A * Fᵀ + F * A * Dᵀ - Y)) ij.1.1 ij.1.2) := by
-  let W := Matrix.of p.1
+  let W := of p.1
   let M := symOf p.2
-  let X := Matrix.of d.1
+  let X := of d.1
   let Y := symOf d.2
   let F := filters W M
   let D := M⁻¹ * (X - Y * F)
@@ -4210,7 +3979,7 @@ theorem coordinateField_jacobian_apply (τ : ℝ) (A : Weight n n) (p d : Initia
   let Ws := fun s : ℝ => W + s • X
   let Ms := fun s : ℝ => M + s • Y
   let Fs := fun s : ℝ => filters (Ws s) (Ms s)
-  have hW (s : ℝ) : Matrix.of (l s).1 = Ws s := rfl
+  have hW (s : ℝ) : of (l s).1 = Ws s := rfl
   have hM (s : ℝ) : symOf (l s).2 = Ms s := by
     ext i j
     by_cases h : i ≤ j <;> simp [l, Ms, M, Y, symOf, h]
@@ -4219,13 +3988,13 @@ theorem coordinateField_jacobian_apply (τ : ℝ) (A : Weight n n) (p d : Initia
       Fs s * A * (Fs s)ᵀ := by
     have hSym : (Ms s)ᵀ = Ms s := by rw [← hM]; exact (symOf_isSymm (l s).2).eq
     have hInv : ((Ms s)⁻¹)ᵀ = (Ms s)⁻¹ := by rw [Matrix.transpose_nonsing_inv, hSym]
-    simp only [Fs, filters, Matrix.transpose_mul, hInv, Matrix.mul_assoc]
+    simp only [Fs, filters, transpose_mul, hInv, Matrix.mul_assoc]
   have hFs (i : Fin k) (j : Fin n) : HasDerivAt (fun s => Fs s i j) (D i j) 0 :=
     hasDerivAt_filters_along_line hp i j
   have hAconst (i j : Fin n) : HasDerivAt (fun _ : ℝ => A i j) ((0 : Weight n n) i j) 0 :=
     hasDerivAt_const _ _
   have hFA (i : Fin k) (j : Fin n) : HasDerivAt (fun s => (Fs s * A) i j) ((D * A) i j) 0 := by
-    simpa only [Matrix.mul_zero, add_zero] using
+    simpa using
       hasDerivAt_matrix_mul_entry hFs hAconst i j
   have hFF (i j : Fin k) : HasDerivAt (fun s => (Fs s * A * (Fs s)ᵀ) i j)
       ((D * A * Fᵀ + F * A * Dᵀ) i j) 0 := by
@@ -4239,9 +4008,7 @@ theorem coordinateField_jacobian_apply (τ : ℝ) (A : Weight n n) (p d : Initia
       refine hasDerivAt_pi.mpr fun i => hasDerivAt_pi.mpr fun j => ?_
       have hx : HasDerivAt (fun s : ℝ => W i j + s * X i j) (X i j) 0 :=
         (hasDerivAt_mul_const (x := (0 : ℝ)) (X i j)).const_add (W i j)
-      simpa only [coordinateField, hW, hM, rhsW, Fs, Ws, Matrix.add_apply, Matrix.smul_apply, Matrix.sub_apply,
-        Pi.sub_apply,
-        smul_eq_mul] using ((hFA i j).fun_sub hx).const_mul 2
+      simpa [coordinateField, hW, hM, rhsW, Fs, Ws] using ((hFA i j).fun_sub hx).const_mul 2
     have hLat : HasDerivAt (fun s : ℝ => (coordinateField τ A (l s)).2)
         (fun ij => (τ⁻¹ • (D * A * Fᵀ + F * A * Dᵀ - Y)) ij.1.1 ij.1.2) 0 := by
       refine hasDerivAt_pi.mpr fun ij => ?_
@@ -4249,43 +4016,41 @@ theorem coordinateField_jacobian_apply (τ : ℝ) (A : Weight n n) (p d : Initia
       let j := ij.1.2
       have hy : HasDerivAt (fun s : ℝ => M i j + s * Y i j) (Y i j) 0 :=
         (hasDerivAt_mul_const (x := (0 : ℝ)) (Y i j)).const_add (M i j)
-      simpa only [coordinateField, hW, hM, rhsM, hCov, Ms, Matrix.add_apply, Matrix.smul_apply, Matrix.sub_apply,
-        Pi.sub_apply,
-        smul_eq_mul, i, j] using ((hFF i j).fun_sub hy).const_mul τ⁻¹
+      simpa [coordinateField, hW, hM, rhsM, hCov, Ms, i, j] using ((hFF i j).fun_sub hy).const_mul τ⁻¹
     exact hFeed.prodMk hLat
   have hl : HasDerivAt l d 0 := by
-    simpa only [l, id_eq, one_smul] using ((hasDerivAt_id (0 : ℝ)).smul_const d).const_add p
+    simpa [l] using ((hasDerivAt_id (0 : ℝ)).smul_const d).const_add p
   have hSmooth : HasFDerivAt (coordinateField τ A) (fderiv ℝ (coordinateField τ A) p) (l 0) := by
-    simpa only [l, zero_smul, add_zero] using
+    simpa [l] using
       ((contDiffAt_coordinateField τ A p hp.det_pos.ne').hasStrictFDerivAt (by norm_num)).hasFDerivAt
   exact (hSmooth.comp_hasDerivAt 0 hl).unique hPath
 theorem coordinateField_jacobian_invariant_blocks {τ : ℝ} (hτ : 0 < τ)
     {A : Weight n n} (hA : A.IsSymm) (p d : InitialCoordinates k n)
-    (heq : IsEquilibrium τ A (Matrix.of p.1, symOf p.2)) :
+    (heq : IsEquilibrium τ A (of p.1, symOf p.2)) :
     let M := symOf p.2
-    let F := filters (Matrix.of p.1) M
-    let X := Matrix.of d.1
+    let F := filters (of p.1) M
+    let X := of d.1
     let Y := symOf d.2
     let U := X * Fᵀ
     let V := X - U * F
     let L := M⁻¹ * (U - Y) * M
     let rate := fderiv ℝ (coordinateField τ A) p d
-    let dW := Matrix.of rate.1
+    let dW := of rate.1
     let dM := symOf rate.2
     V * Fᵀ = 0 ∧
       dW * Fᵀ = (2 : ℝ) • (L - U) ∧
       dW - (dW * Fᵀ) * F = (2 : ℝ) • (M⁻¹ * V * A - V) ∧
       dM = τ⁻¹ • (L + Lᵀ - Y) := by
   let M := symOf p.2
-  let F := filters (Matrix.of p.1) M
-  let X := Matrix.of d.1
+  let F := filters (of p.1) M
+  let X := of d.1
   let Y := symOf d.2
   let U := X * Fᵀ
   let V := X - U * F
   let L := M⁻¹ * (U - Y) * M
   let D := M⁻¹ * (X - Y * F)
   let rate := fderiv ℝ (coordinateField τ A) p d
-  let dW := Matrix.of rate.1
+  let dW := of rate.1
   let dM := symOf rate.2
   have hp := heq.1
   obtain ⟨hFA, hGram⟩ := equilibrium_filter_identities hτ heq
@@ -4293,7 +4058,7 @@ theorem coordinateField_jacobian_invariant_blocks {τ : ℝ} (hτ : 0 < τ)
   change F * Fᵀ = 1 at hGram
   have hMs : Mᵀ = M := (symOf_isSymm p.2).eq
   have hAF : A * Fᵀ = Fᵀ * M := by
-    simpa only [Matrix.transpose_mul, hA.eq, hMs] using congrArg Matrix.transpose hFA
+    simpa [hA.eq, hMs] using congrArg transpose hFA
   have hProj : D * A * Fᵀ = L := by
     have hDF : D * Fᵀ = M⁻¹ * (U - Y) := by
       simp only [D, U, Matrix.mul_assoc M⁻¹ _ Fᵀ, Matrix.sub_mul, Matrix.mul_assoc Y F Fᵀ,
@@ -4301,22 +4066,22 @@ theorem coordinateField_jacobian_invariant_blocks {τ : ℝ} (hτ : 0 < τ)
     rw [Matrix.mul_assoc D A Fᵀ, hAF, ← Matrix.mul_assoc D Fᵀ M, hDF]
   have hProjT : F * A * Dᵀ = Lᵀ := by
     rw [← hProj]
-    simp only [Matrix.transpose_mul, Matrix.transpose_transpose, hA.eq, Matrix.mul_assoc]
+    simp only [transpose_mul, transpose_transpose, hA.eq, Matrix.mul_assoc]
   have hW : dW = (2 : ℝ) • (D * A - X) := by
-    change Matrix.of rate.1 = _
+    change of rate.1 = _
     rw [show rate = _ from coordinateField_jacobian_apply τ A p d hp]
     rfl
   have hSym : (τ⁻¹ • (L + Lᵀ - Y)).IsSymm := by
     change (τ⁻¹ • (L + Lᵀ - Y))ᵀ = _
-    simp only [Matrix.transpose_smul, Matrix.transpose_add, Matrix.transpose_sub,
-      Matrix.transpose_transpose, show Yᵀ = Y from (symOf_isSymm d.2).eq, add_comm Lᵀ L]
+    simp only [transpose_smul, transpose_add, transpose_sub,
+      transpose_transpose, show Yᵀ = Y from (symOf_isSymm d.2).eq, add_comm Lᵀ L]
   have hMrate : dM = τ⁻¹ • (L + Lᵀ - Y) := by
     change symOf rate.2 = _
     rw [show rate = _ from coordinateField_jacobian_apply τ A p d hp]
     change symOf (fun ij => (τ⁻¹ • (D * A * Fᵀ + F * A * Dᵀ - Y)) ij.1.1 ij.1.2) = _
     rw [hProj, hProjT, symOf_restrict_upper hSym]
   have hSelected : dW * Fᵀ = (2 : ℝ) • (L - U) := by
-    rw [hW, Matrix.smul_mul, Matrix.sub_mul, hProj]
+    rw [hW, smul_mul, Matrix.sub_mul, hProj]
   have hV : V * Fᵀ = 0 := by
     rw [show V = X - U * F from rfl, Matrix.sub_mul, Matrix.mul_assoc U F Fᵀ, hGram,
       Matrix.mul_one, sub_self]
@@ -4328,7 +4093,7 @@ theorem coordinateField_jacobian_invariant_blocks {τ : ℝ} (hτ : 0 < τ)
       congr 2
       simp only [D, V, Matrix.sub_mul]
       abel
-    rw [hSelected, hW, Matrix.smul_mul, ← smul_sub, Matrix.sub_mul, ← hDA]
+    rw [hSelected, hW, smul_mul, ← smul_sub, Matrix.sub_mul, ← hDA]
     congr 1
     dsimp only [V]
     abel
@@ -4340,30 +4105,28 @@ noncomputable def offDiagonalSelectedBlock (τ r : ℝ) : Weight 3 3 :=
     0, 2 * (r⁻¹ - 1), -2 * r⁻¹;
     r / τ, r⁻¹ / τ, -(r + r⁻¹ + 1) / τ]
 private theorem inverse_diagonal_of_pos (σ : Fin k → ℝ) (hσ : ∀ i, 0 < σ i) :
-    (Matrix.diagonal σ)⁻¹ = Matrix.diagonal (fun i => (σ i)⁻¹) := by
+    (diagonal σ)⁻¹ = diagonal (fun i => (σ i)⁻¹) := by
   apply Matrix.inv_eq_left_inv
   ext i j
   by_cases hij : i = j
   · subst j
-    simp [Matrix.diagonal_mul, (hσ i).ne']
-  · simp [Matrix.diagonal_mul, Matrix.one_apply, hij]
+    simp [diagonal_mul, (hσ i).ne']
+  · simp [diagonal_mul, one_apply, hij]
 theorem selectedBlock_rates_in_diagonal_basis (τ : ℝ) (σ : Fin k → ℝ) (hσ : ∀ i, 0 < σ i)
     (X Y : Weight k k) (hY : Y.IsSymm) :
-    let M := Matrix.diagonal σ
+    let M := diagonal σ
     let L := M⁻¹ * (X - Y) * M
     let dX := (2 : ℝ) • (L - X)
     let dY := τ⁻¹ • (L + Lᵀ - Y)
     (∀ i, ![dX i i, dY i i] = diagonalSelectedBlock τ *ᵥ ![X i i, Y i i]) ∧
       (∀ i j, i < j → ![dX i j, dX j i, dY i j] =
         offDiagonalSelectedBlock τ (σ j / σ i) *ᵥ ![X i j, X j i, Y i j]) := by
-  let M := Matrix.diagonal σ
+  let M := diagonal σ
   let L := M⁻¹ * (X - Y) * M
   let dX := (2 : ℝ) • (L - X)
   let dY := τ⁻¹ • (L + Lᵀ - Y)
   have hL (i j : Fin k) : L i j = (σ j / σ i) * (X i j - Y i j) := by
-    simp only [L, M, inverse_diagonal_of_pos σ hσ, Matrix.mul_diagonal,
-      Matrix.diagonal_mul, Matrix.sub_apply, div_eq_mul_inv]
-    ring
+    simp [L, M, inverse_diagonal_of_pos σ hσ, div_eq_mul_inv] <;> ring
   have hDiag (i : Fin k) : L i i = X i i - Y i i := by
     rw [hL, div_self (hσ i).ne', one_mul]
   change (∀ i, _ = _) ∧ (∀ i j, i < j → _)
@@ -4372,17 +4135,17 @@ theorem selectedBlock_rates_in_diagonal_basis (τ : ℝ) (σ : Fin k → ℝ) (h
     change ![dX i i, dY i i] = _
     funext a
     simp only [dX, dY, Matrix.smul_apply, Matrix.sub_apply, Matrix.add_apply,
-      Matrix.transpose_apply, smul_eq_mul, hDiag]
-    fin_cases a <;> simp [diagonalSelectedBlock, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
+      transpose_apply, smul_eq_mul, hDiag]
+    fin_cases a <;> simp [diagonalSelectedBlock, mulVec, dotProduct, Fin.sum_univ_two,
       div_eq_mul_inv]
     all_goals ring
   · intro i j _
     change ![dX i j, dX j i, dY i j] = _
     funext a
     simp only [dX, dY, Matrix.smul_apply, Matrix.sub_apply, Matrix.add_apply,
-      Matrix.transpose_apply, smul_eq_mul, hL, hY.apply i j]
+      transpose_apply, smul_eq_mul, hL, hY.apply i j]
     fin_cases a <;>
-      simp [offDiagonalSelectedBlock, Matrix.mulVec, dotProduct,
+      simp [offDiagonalSelectedBlock, mulVec, dotProduct,
         Fin.sum_univ_three, inv_div, div_eq_mul_inv] <;> ring
 private theorem orthogonal_conjugate_mul (Q X Y : Weight k k) (hQ : Q * Qᵀ = 1) :
     Qᵀ * (X * Y) * Q = (Qᵀ * X * Q) * (Qᵀ * Y * Q) := by
@@ -4393,21 +4156,21 @@ private theorem orthogonal_conjugate_inverse {Q M : Weight k k}
     (hLeft : Qᵀ * Q = 1) (hRight : Q * Qᵀ = 1) (hM : M.PosDef) :
     (Qᵀ * M * Q)⁻¹ = Qᵀ * M⁻¹ * Q := by
   apply Matrix.inv_eq_right_inv
-  rw [← orthogonal_conjugate_mul _ _ _ hRight, Matrix.mul_nonsing_inv _ hM.det_pos.ne'.isUnit,
+  rw [← orthogonal_conjugate_mul _ _ _ hRight, mul_nonsing_inv _ hM.det_pos.ne'.isUnit,
     Matrix.mul_one, hLeft]
 theorem selectedBlock_rates_under_orthogonal_change (τ : ℝ) {Q M : Weight k k}
     (hLeft : Qᵀ * Q = 1) (hRight : Q * Qᵀ = 1) (hM : M.PosDef)
-    {σ : Fin k → ℝ} (hDiag : Qᵀ * M * Q = Matrix.diagonal σ) (X Y : Weight k k) :
+    {σ : Fin k → ℝ} (hDiag : Qᵀ * M * Q = diagonal σ) (X Y : Weight k k) :
     let L := M⁻¹ * (X - Y) * M
     let X' := Qᵀ * X * Q
     let Y' := Qᵀ * Y * Q
-    let D := Matrix.diagonal σ
+    let D := diagonal σ
     let L' := D⁻¹ * (X' - Y') * D
     Qᵀ * ((2 : ℝ) • (L - X)) * Q = (2 : ℝ) • (L' - X') ∧
       Qᵀ * (τ⁻¹ • (L + Lᵀ - Y)) * Q = τ⁻¹ • (L' + (L')ᵀ - Y') := by
   let C (P : Weight k k) := Qᵀ * P * Q
   let L := M⁻¹ * (X - Y) * M
-  let D := Matrix.diagonal σ
+  let D := diagonal σ
   let L' := D⁻¹ * (C X - C Y) * D
   have hMul (P R : Weight k k) : C (P * R) = C P * C R :=
     orthogonal_conjugate_mul _ _ _ hRight
@@ -4416,9 +4179,9 @@ theorem selectedBlock_rates_under_orthogonal_change (τ : ℝ) {Q M : Weight k k
   have hAdd (P R : Weight k k) : C (P + R) = C P + C R := by
     simp only [C, Matrix.mul_add, Matrix.add_mul]
   have hSmul (a : ℝ) (P : Weight k k) : C (a • P) = a • C P := by
-    simp only [C, Matrix.mul_smul, Matrix.smul_mul]
+    simp only [C, Matrix.mul_smul, smul_mul]
   have hTranspose (P : Weight k k) : C Pᵀ = (C P)ᵀ := by
-    simp only [C, Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.mul_assoc]
+    simp only [C, transpose_mul, transpose_transpose, Matrix.mul_assoc]
   have hD : C M = D := hDiag
   have hInverse : C M⁻¹ = D⁻¹ := by
     rw [← hD]
@@ -4430,11 +4193,11 @@ theorem selectedBlock_rates_under_orthogonal_change (τ : ℝ) {Q M : Weight k k
 theorem complementaryBlock_rates_under_orthogonal_changes {Q M : Weight k k} {P A : Weight n n}
     (hLeft : Qᵀ * Q = 1) (hRight : Q * Qᵀ = 1) (hInput : P * Pᵀ = 1) (hM : M.PosDef)
     {σ : Fin k → ℝ} (hσ : ∀ i, 0 < σ i) {ρ : Fin n → ℝ}
-    (hDiagM : Qᵀ * M * Q = Matrix.diagonal σ) (hDiagA : Pᵀ * A * P = Matrix.diagonal ρ)
+    (hDiagM : Qᵀ * M * Q = diagonal σ) (hDiagA : Pᵀ * A * P = diagonal ρ)
     (V : Weight k n) (i : Fin k) (j : Fin n) :
     (Qᵀ * ((2 : ℝ) • (M⁻¹ * V * A - V)) * P) i j =
       (2 * (ρ j / σ i - 1)) * (Qᵀ * V * P) i j := by
-  have hInverse : Qᵀ * M⁻¹ * Q = (Matrix.diagonal σ)⁻¹ := by
+  have hInverse : Qᵀ * M⁻¹ * Q = (diagonal σ)⁻¹ := by
     rw [← hDiagM]
     exact (orthogonal_conjugate_inverse hLeft hRight hM).symm
   have hProd : Qᵀ * (M⁻¹ * V * A) * P =
@@ -4443,17 +4206,15 @@ theorem complementaryBlock_rates_under_orthogonal_changes {Q M : Weight k k} {P 
       _ = Qᵀ * (M⁻¹ * (Q * Qᵀ) * V * (P * Pᵀ) * A) * P := by
         rw [hRight, hInput, Matrix.mul_one, Matrix.mul_one]
       _ = _ := by simp only [Matrix.mul_assoc]
-  rw [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_sub, Matrix.sub_mul, hProd,
+  rw [Matrix.mul_smul, smul_mul, Matrix.mul_sub, Matrix.sub_mul, hProd,
     hInverse, hDiagA, inverse_diagonal_of_pos σ hσ]
-  simp only [Matrix.smul_apply, Matrix.sub_apply, Matrix.diagonal_mul, Matrix.mul_diagonal,
-    smul_eq_mul, div_eq_mul_inv]
-  ring
+  simp [div_eq_mul_inv] <;> ring
 private theorem quadratic_factors_of_pos {b c : ℝ} (hb : 0 < b) (hc : 0 < c)
     (hdisc : 0 < b ^ 2 - 4 * c) :
     ∃ lo hi : ℝ, lo < hi ∧ hi < 0 ∧
       ∀ z : ℝ, z ^ 2 + b * z + c = (z - lo) * (z - hi) := by
   let d := Real.sqrt (b ^ 2 - 4 * c)
-  have hd : 0 < d := Real.sqrt_pos.2 hdisc
+  have hd : 0 < d := sqrt_pos.2 hdisc
   have hd2 : d ^ 2 = b ^ 2 - 4 * c := Real.sq_sqrt hdisc.le
   have hlt : d < b := lt_of_mul_self_lt_mul_self₀ hb.le (by nlinarith only [hd2, hc])
   refine ⟨(-b - d) / 2, (-b + d) / 2, by linarith, by linarith, fun z => ?_⟩
@@ -4471,7 +4232,7 @@ theorem diagonalSelectedBlock_det_factors {τ : ℝ} (hτ : 0 < τ) (hhalf : τ 
     (div_pos (by norm_num) hτ) (div_pos (by norm_num) hτ) hdisc
   refine ⟨lo, hi, hlo, hhi, fun z => ?_⟩
   rw [← hFactor]
-  simp [diagonalSelectedBlock, Matrix.det_fin_two, Matrix.one_apply, div_eq_mul_inv]
+  simp [diagonalSelectedBlock, Matrix.det_fin_two, one_apply, div_eq_mul_inv]
   ring
 theorem offDiagonalSelectedBlock_det_factors {τ r : ℝ} (hτ : 0 < τ) (hhalf : τ ≤ 1 / 2)
     (hr : 0 < r) : ∃ lo hi : ℝ, lo < hi ∧ hi < 0 ∧ ∀ z : ℝ,
@@ -4495,29 +4256,29 @@ theorem offDiagonalSelectedBlock_det_factors {τ r : ℝ} (hτ : 0 < τ) (hhalf 
     (div_pos (by positivity : 0 < u + 1) hτ) (div_pos (by positivity : 0 < 2 * u) hτ) hdisc
   refine ⟨lo, hi, hlo, hhi, fun z => ?_⟩
   rw [← hFactor]
-  simp [offDiagonalSelectedBlock, Matrix.det_fin_three, Matrix.one_apply, u, ε, s]
+  simp [offDiagonalSelectedBlock, Matrix.det_fin_three, one_apply, u, ε, s]
   field_simp [hτ.ne', hr.ne']
   ring
 private theorem eigenbasis_of_distinct_determinant_roots {d : ℕ} [Nonempty (Fin d)]
-    (B : Weight d d) (e : Fin d → ℝ) (he : Function.Injective e)
+    (B : Weight d d) (e : Fin d → ℝ) (he : Injective e)
     (hdet : ∀ i, (e i • (1 : Weight d d) - B).det = 0) :
     ∃ b : Basis (Fin d) ℝ (Fin d → ℝ), ∀ i, B *ᵥ b i = e i • b i := by
   classical
   have hEigens (i : Fin d) : ∃ v : Fin d → ℝ,
-      Module.End.HasEigenvector (Matrix.toLin' B) (e i) v := by
-    let L := Matrix.toLin' (e i • (1 : Weight d d) - B)
+      End.HasEigenvector (toLin' B) (e i) v := by
+    let L := toLin' (e i • (1 : Weight d d) - B)
     have h0 : LinearMap.det L = 0 := by
       dsimp only [L]
       rw [LinearMap.det_toLin', hdet]
     obtain ⟨v, hv, hvne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
       (LinearMap.bot_lt_ker_of_det_eq_zero h0).ne'
-    have hzero : (e i • (1 : Weight d d) - B) *ᵥ v = 0 := LinearMap.mem_ker.mp hv
-    rw [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec] at hzero
-    exact ⟨v, Module.End.mem_eigenspace_iff.mpr (sub_eq_zero.mp hzero).symm, hvne⟩
+    have hzero : (e i • (1 : Weight d d) - B) *ᵥ v = 0 := mem_ker.mp hv
+    rw [sub_mulVec, smul_mulVec, one_mulVec] at hzero
+    exact ⟨v, End.mem_eigenspace_iff.mpr (sub_eq_zero.mp hzero).symm, hvne⟩
   choose v hv using hEigens
-  have hLI := Module.End.eigenvectors_linearIndependent' (Matrix.toLin' B) e he v hv
-  have hc : Fintype.card (Fin d) = Module.finrank ℝ (Fin d → ℝ) := by
-    rw [Fintype.card_fin, Module.finrank_fin_fun]
+  have hLI := End.eigenvectors_linearIndependent' (toLin' B) e he v hv
+  have hc : card (Fin d) = Module.finrank ℝ (Fin d → ℝ) := by
+    rw [card_fin, finrank_fin_fun]
   refine ⟨basisOfLinearIndependentOfCardEqFinrank hLI hc, fun i => ?_⟩
   rw [coe_basisOfLinearIndependentOfCardEqFinrank]
   exact (hv i).apply_eq_smul
@@ -4526,7 +4287,7 @@ theorem diagonalSelectedBlock_has_eigenbasis {τ : ℝ} (hτ : 0 < τ) (hhalf : 
       (∀ i, e i < 0) ∧ ∀ i, diagonalSelectedBlock τ *ᵥ b i = e i • b i := by
   obtain ⟨lo, hi, hlo, hhi, hdet⟩ := diagonalSelectedBlock_det_factors hτ hhalf
   let e : Fin 2 → ℝ := ![lo, hi]
-  have he : Function.Injective e := by
+  have he : Injective e := by
     intro i j h
     fin_cases i <;> fin_cases j <;> simp [e, hlo.ne, hlo.ne'] at h ⊢
   have hroots (i : Fin 2) : (e i • (1 : Weight 2 2) - diagonalSelectedBlock τ).det = 0 := by
@@ -4541,7 +4302,7 @@ theorem offDiagonalSelectedBlock_has_eigenbasis {τ r : ℝ} (hτ : 0 < τ) (hha
   obtain ⟨lo, hi, hlo, hhi, hdet⟩ := offDiagonalSelectedBlock_det_factors hτ hhalf hr
   have hlo0 := hlo.trans hhi
   let e : Fin 3 → ℝ := ![lo, hi, 0]
-  have he : Function.Injective e := by
+  have he : Injective e := by
     intro i j h
     fin_cases i <;> fin_cases j <;> simp [e, hlo.ne, hlo.ne', hlo0.ne, hlo0.ne',
       hhi.ne, hhi.ne'] at h ⊢
@@ -4565,94 +4326,70 @@ theorem diagonal_coordinates_of_separating_eigenfunctionals {I : Type*} (D : E �
       ∀ v i, e (D v) i = r i * e v i := by
   classical
   let S : Set (E →ₗ[ℝ] ℝ) := range l
-  have hS : Submodule.span ℝ S = ⊤ := by
+  have hS : span ℝ S = ⊤ := by
     apply Submodule.span_eq_top_of_ne_zero
     intro v hv
     by_contra! hn
     exact hv (hsep v fun i => hn (l i) ⟨i, rfl⟩)
   let hEmpty : LinearIndepOn ℝ id (∅ : Set (E →ₗ[ℝ] ℝ)) := linearIndepOn_empty ℝ id
   let hSub : (∅ : Set (E →ₗ[ℝ] ℝ)) ⊆ S := empty_subset S
-  let hTop : ⊤ ≤ Submodule.span ℝ S := hS.ge
+  let hTop : ⊤ ≤ span ℝ S := hS.ge
   let B := Basis.extendLe hEmpty hSub hTop
   let t := hEmpty.extend hSub
   letI : Fintype t := FiniteDimensional.fintypeBasisIndex B
-  let m := Fintype.card t
-  let ι : t ≃ Fin m := Fintype.equivFin t
+  let m := card t
+  let ι : t ≃ Fin m := equivFin t
   let b := B.reindex ι
   have hBasis (i : Fin m) : ∃ j, l j = b i := by
     have hMem : B (ι.symm i) ∈ S := Basis.extendLe_subset hEmpty hSub hTop ⟨_, rfl⟩
     rw [show b i = B (ι.symm i) by simp only [b, Basis.reindex_apply]]
     exact hMem
   choose j hj using hBasis
-  let e := ((Module.evalEquiv ℝ E).trans b.dualBasis.equivFun).toContinuousLinearEquiv
+  let e := ((evalEquiv ℝ E).trans b.dualBasis.equivFun).toContinuousLinearEquiv
   refine ⟨m, e, fun i => a (j i), fun v i => ?_⟩
-  change b.dualBasis.equivFun (Module.evalEquiv ℝ E (D v)) i =
-    a (j i) * b.dualBasis.equivFun (Module.evalEquiv ℝ E v) i
-  simpa only [Basis.dualBasis_equivFun, Module.evalEquiv_apply, Module.Dual.eval_apply, ← hj i]
+  change b.dualBasis.equivFun (evalEquiv ℝ E (D v)) i =
+    a (j i) * b.dualBasis.equivFun (evalEquiv ℝ E v) i
+  simpa [Basis.dualBasis_equivFun, ← hj i]
     using hl (j i) v
 theorem cone_of_real_diagonal_coordinates (D : E →L[ℝ] E) {m : ℕ}
     (e : E ≃L[ℝ] (Fin m → ℝ)) (r : Fin m → ℝ) (he : ∀ v i, e (D v) i = r i * e v i)
     (hr : ∃ i, 0 < r i) {T : ℝ} (hT : 0 < T) :
-    ∃ (u : E ≃L[ℝ] (({i // r i ≤ 0} → ℝ) × ({i // ¬r i ≤ 0} → ℝ))) (b : ℝ),
-      1 < b ∧ ∀ v, ‖v.1‖ ≤ ‖v.2‖ →
+    ∃ (u : E ≃L[ℝ] ((PUnit × ({i // r i ≤ 0} → ℝ)) × ({i // ¬r i ≤ 0} → ℝ))) (a b : ℝ),
+      a < b ∧ 1 < b ∧ ∀ v, ‖v.1‖ ≤ ‖v.2‖ →
         let w := u (NormedSpace.exp (T • D) (u.symm v))
-        ‖w.1‖ ≤ ‖v.2‖ ∧ b * ‖v.2‖ ≤ ‖w.2‖ := by
+        ‖w.1‖ ≤ a * ‖v.2‖ ∧ b * ‖v.2‖ ≤ ‖w.2‖ := by
   classical
   let I := {i // r i ≤ 0}
   let J := {i // ¬r i ≤ 0}
-  let split : (Fin m → ℝ) ≃ₗ[ℝ] ((I → ℝ) × (J → ℝ)) :=
-    { Equiv.piEquivPiSubtypeProd (fun i => r i ≤ 0) (fun _ => ℝ) with
-      map_add' := fun _ _ => rfl
-      map_smul' := fun _ _ => rfl }
-  let u := (e.toLinearEquiv.trans split).toContinuousLinearEquiv
   letI : Nonempty J := by obtain ⟨i, hi⟩ := hr; exact ⟨⟨i, not_le_of_gt hi⟩⟩
-  obtain ⟨j, _, hmin⟩ := Finset.exists_min_image Finset.univ (fun i : J => r i)
-    Finset.univ_nonempty
-  let b := Real.exp (T * r j)
-  have hb : 1 < b := Real.one_lt_exp_iff.mpr (mul_pos hT (lt_of_not_ge j.2))
-  have hExp (v : E) (i : Fin m) : e (NormedSpace.exp (T • D) v) i =
-      Real.exp (T * r i) * e v i := by
-    let L := (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin m => ℝ) i).comp
-      e.toContinuousLinearMap
-    exact eigenfunctional_exp_apply D L (r i) (fun x => he x i) v T
-  refine ⟨u, b, hb, fun v hv => ?_⟩
-  let w := u (NormedSpace.exp (T • D) (u.symm v))
-  have hI (i : I) : w.1 i = Real.exp (T * r i) * v.1 i := by
-    have h : e (u.symm v) i = v.1 i := by
-      change (u (u.symm v)).1 i = v.1 i
-      rw [u.apply_symm_apply]
-    change e (NormedSpace.exp (T • D) (u.symm v)) i = _
-    rw [hExp, h]
-  have hJ (i : J) : w.2 i = Real.exp (T * r i) * v.2 i := by
-    have h : e (u.symm v) i = v.2 i := by
-      change (u (u.symm v)).2 i = v.2 i
-      rw [u.apply_symm_apply]
-    change e (NormedSpace.exp (T • D) (u.symm v)) i = _
-    rw [hExp, h]
-  change ‖w.1‖ ≤ ‖v.2‖ ∧ b * ‖v.2‖ ≤ ‖w.2‖
-  constructor
-  · refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i => ?_
-    rw [hI, norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le]
-    exact ((mul_le_of_le_one_left (norm_nonneg _) (Real.exp_le_one_iff.mpr
-      (mul_nonpos_of_nonneg_of_nonpos hT.le i.2))).trans (norm_le_pi_norm v.1 i)).trans hv
-  · rw [← norm_smul_of_nonneg (zero_le_one.trans hb.le) v.2]
-    refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i => ?_
-    apply le_trans _ (norm_le_pi_norm w.2 i)
-    rw [hJ]
-    change ‖b * v.2 i‖ ≤ _
-    rw [norm_mul, norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le,
-      Real.norm_of_nonneg (Real.exp_pos _).le]
-    exact mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr
-      (mul_le_mul_of_nonneg_left (hmin _ (Finset.mem_univ _)) hT.le)) (norm_nonneg _)
+  let u : E ≃L[ℝ] ((PUnit × (I → ℝ)) × (J → ℝ)) :=
+    ((e.toLinearEquiv.trans (splitRates r)).trans
+      ((LinearEquiv.uniqueProd (R := ℝ) (M := I → ℝ) (M₂ := PUnit)).symm.prodCongr
+        (LinearEquiv.refl ℝ (J → ℝ)))).toContinuousLinearEquiv
+  let D' := u.toContinuousLinearMap.comp (D.comp u.symm.toContinuousLinearMap)
+  have hs (w) (i : I) : (D' w).1.2 i = r i * w.1.2 i := by
+    have hi := he (u.symm w) i
+    change (D' w).1.2 i = r i * (u (u.symm w)).1.2 i at hi
+    simpa only [u.apply_symm_apply] using hi
+  have hu (w) (i : J) : (D' w).2 i = r i * w.2 i := by
+    have hi := he (u.symm w) i
+    change (D' w).2 i = r i * (u (u.symm w)).2 i at hi
+    simpa only [u.apply_symm_apply] using hi
+  obtain ⟨g, a, b, hab, hb, hcone⟩ := cone_of_diagonal_generator D' (fun i : I => r i)
+    (fun i : J => r i) (fun i => i.2) (fun i => lt_of_not_ge i.2)
+    (fun _ => Subsingleton.elim _ _) (fun w _ => hs w) (fun w _ => hu w) hT
+  refine ⟨u.trans g, a, b, hab, hb, fun w hw => ?_⟩
+  have hh := hcone w hw
+  rwa [show NormedSpace.exp (T • D') (g.symm w) = _ from exp_conjugate_apply u D (g.symm w) T] at hh
 end DiagonalCone
 variable {k n : ℕ}
 private def matrixSandwich {a b c d : ℕ} (X : Weight a b) (Y : Weight c d) :
     Weight b c →ₗ[ℝ] Weight a d where
   toFun Z := X * Z * Y
   map_add' U V := by simp only [Matrix.mul_add, Matrix.add_mul]
-  map_smul' t U := by simp only [Matrix.mul_smul, Matrix.smul_mul, RingHom.id_apply]
+  map_smul' t U := by simp only [Matrix.mul_smul, smul_mul, RingHom.id_apply]
 private def weightProjection (k n : ℕ) : InitialCoordinates k n →ₗ[ℝ] Weight k n where
-  toFun x := Matrix.of x.1
+  toFun x := of x.1
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 private def lateralProjection (k n : ℕ) : InitialCoordinates k n →ₗ[ℝ] Weight k k where
@@ -4668,28 +4405,26 @@ private def matrixEntryMap {a b : ℕ} (i : Fin a) (j : Fin b) : Weight a b →�
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 private theorem orthogonal_diagonalizing_frame {m : ℕ} {B : Weight m m} (hB : B.IsHermitian) :
-    ∃ Q : Weight m m, Qᵀ * Q = 1 ∧ Q * Qᵀ = 1 ∧ Qᵀ * B * Q = Matrix.diagonal hB.eigenvalues := by
+    ∃ Q : Weight m m, Qᵀ * Q = 1 ∧ Q * Qᵀ = 1 ∧ Qᵀ * B * Q = diagonal hB.eigenvalues := by
   let Q : Weight m m := hB.eigenvectorUnitary
   have hLeft : Qᵀ * Q = 1 := by
-    simpa only [Q, Unitary.coe_star, ← Matrix.conjTranspose_eq_transpose_of_trivial, ← Matrix.star_eq_conjTranspose]
-      using Unitary.coe_star_mul_self hB.eigenvectorUnitary
+    simpa [Q, ← conjTranspose_eq_transpose_of_trivial, ← star_eq_conjTranspose]
+      using coe_star_mul_self hB.eigenvectorUnitary
   have hRight : Q * Qᵀ = 1 := by
-    simpa only [Q, Unitary.coe_star, ← Matrix.conjTranspose_eq_transpose_of_trivial, ← Matrix.star_eq_conjTranspose]
-      using Unitary.coe_mul_star_self hB.eigenvectorUnitary
-  have hSpec : B = Q * Matrix.diagonal hB.eigenvalues * Qᵀ := by
-    simpa only [Unitary.conjStarAlgAut_apply, Unitary.coe_star,
-      RCLike.ofReal_real_eq_id, Function.id_comp, ← Matrix.conjTranspose_eq_transpose_of_trivial,
-      ← Matrix.star_eq_conjTranspose] using hB.spectral_theorem
+    simpa [Q, ← conjTranspose_eq_transpose_of_trivial, ← star_eq_conjTranspose]
+      using coe_mul_star_self hB.eigenvectorUnitary
+  have hSpec : B = Q * diagonal hB.eigenvalues * Qᵀ := by
+    simpa [← conjTranspose_eq_transpose_of_trivial, ← star_eq_conjTranspose] using hB.spectral_theorem
   refine ⟨Q, hLeft, hRight, ?_⟩
   calc
-    _ = Qᵀ * (Q * Matrix.diagonal hB.eigenvalues * Qᵀ) * Q := by rw [← hSpec]
-    _ = (Qᵀ * Q) * Matrix.diagonal hB.eigenvalues * (Qᵀ * Q) := by simp only [Matrix.mul_assoc]
+    _ = Qᵀ * (Q * diagonal hB.eigenvalues * Qᵀ) * Q := by rw [← hSpec]
+    _ = (Qᵀ * Q) * diagonal hB.eigenvalues * (Qᵀ * Q) := by simp only [Matrix.mul_assoc]
     _ = _ := by rw [hLeft, Matrix.one_mul, Matrix.mul_one]
 private theorem eigenbasis_coord_mulVec {m : ℕ} (B : Weight m m)
     (b : Basis (Fin m) ℝ (Fin m → ℝ)) (e : Fin m → ℝ)
     (he : ∀ i, B *ᵥ b i = e i • b i) (v : Fin m → ℝ) (i : Fin m) :
     b.coord i (B *ᵥ v) = e i * b.coord i v := by
-  have h : (b.coord i).comp (Matrix.toLin' B) = e i • b.coord i := by
+  have h : (b.coord i).comp (toLin' B) = e i • b.coord i := by
     apply b.ext
     intro j
     rw [LinearMap.comp_apply, Matrix.toLin'_apply, he, map_smul, LinearMap.smul_apply]
@@ -4706,16 +4441,16 @@ private theorem matrix_eq_zero_of_orthogonal_sandwich {Q : Weight k k} {P : Weig
     _ = 0 := by rw [hZ, Matrix.mul_zero, Matrix.zero_mul]
 theorem interior_jacobian_has_real_diagonal_coordinates {τ : ℝ} (hτ : 0 < τ) (hhalf : τ ≤ 1 / 2)
     {A : Weight n n} (hA : A.IsSymm) {p : InitialCoordinates k n}
-    (heq : IsEquilibrium τ A (Matrix.of p.1, symOf p.2)) :
+    (heq : IsEquilibrium τ A (of p.1, symOf p.2)) :
     ∃ m : ℕ, ∃ e : InitialCoordinates k n ≃L[ℝ] (Fin m → ℝ), ∃ r : Fin m → ℝ,
       ∀ v i, e (fderiv ℝ (coordinateField τ A) p v) i = r i * e v i := by
   classical
   let E := InitialCoordinates k n
   let J := fderiv ℝ (coordinateField τ A) p
   let M := symOf p.2
-  let F := filters (Matrix.of p.1) M
+  let F := filters (of p.1) M
   have hM : M.PosDef := heq.1
-  have hAh : A.IsHermitian := Matrix.isHermitian_iff_isSymm.mpr hA
+  have hAh : A.IsHermitian := isHermitian_iff_isSymm.mpr hA
   let σ := hM.isHermitian.eigenvalues
   let ρ := hAh.eigenvalues
   have hσ (i : Fin k) : 0 < σ i := hM.eigenvalues_pos i
@@ -4727,12 +4462,12 @@ theorem interior_jacobian_has_real_diagonal_coordinates {τ : ℝ} (hτ : 0 < τ
   let Uc := (matrixSandwich Qᵀ Q).comp U
   let Yc := (matrixSandwich Qᵀ Q).comp Y
   let Vc := (matrixSandwich Qᵀ P).comp V
-  have hUview (v : E) : U v = Matrix.of v.1 * Fᵀ := by
-    change (1 : Weight k k) * Matrix.of v.1 * Fᵀ = _
+  have hUview (v : E) : U v = of v.1 * Fᵀ := by
+    change (1 : Weight k k) * of v.1 * Fᵀ = _
     rw [Matrix.one_mul]
   have hYview (v : E) : Y v = symOf v.2 := rfl
-  have hVview (v : E) : V v = Matrix.of v.1 - U v * F := by
-    change Matrix.of v.1 - ((1 : Weight k k) * U v * F) = _
+  have hVview (v : E) : V v = of v.1 - U v * F := by
+    change of v.1 - ((1 : Weight k k) * U v * F) = _
     rw [Matrix.one_mul]
   have hRates (v : E) :
       let L := M⁻¹ * (U v - Y v) * M
@@ -4741,7 +4476,7 @@ theorem interior_jacobian_has_real_diagonal_coordinates {τ : ℝ} (hτ : 0 < τ
     simpa only [J, hUview, hYview, hVview, M, F] using
       (coordinateField_jacobian_invariant_blocks hτ hA p v heq).2
   have hRatesC (v : E) :
-      let D := Matrix.diagonal σ
+      let D := diagonal σ
       let L := D⁻¹ * (Uc v - Yc v) * D
       Uc (J v) = (2 : ℝ) • (L - Uc v) ∧ Yc (J v) = τ⁻¹ • (L + Lᵀ - Yc v) := by
     have h := hRates v
@@ -4756,12 +4491,12 @@ theorem interior_jacobian_has_real_diagonal_coordinates {τ : ℝ} (hτ : 0 < τ
       (V v) i j
   have hSym (v : E) : (Yc v).IsSymm := by
     change (Qᵀ * Y v * Q)ᵀ = Qᵀ * Y v * Q
-    simp only [Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.mul_assoc,
+    simp only [transpose_mul, transpose_transpose, Matrix.mul_assoc,
       show (Y v)ᵀ = Y v from (symOf_isSymm v.2).eq]
   let Pairs := {ij : Fin k × Fin k // ij.1 < ij.2}
-  let B2 (i : Fin k) : E →ₗ[ℝ] (Fin 2 → ℝ) := LinearMap.pi
+  let B2 (i : Fin k) : E →ₗ[ℝ] (Fin 2 → ℝ) := pi
     ![(matrixEntryMap i i).comp Uc, (matrixEntryMap i i).comp Yc]
-  let B3 (ij : Pairs) : E →ₗ[ℝ] (Fin 3 → ℝ) := LinearMap.pi
+  let B3 (ij : Pairs) : E →ₗ[ℝ] (Fin 3 → ℝ) := pi
     ![(matrixEntryMap ij.1.1 ij.1.2).comp Uc, (matrixEntryMap ij.1.2 ij.1.1).comp Uc,
       (matrixEntryMap ij.1.1 ij.1.2).comp Yc]
   have hB2 (i : Fin k) (v : E) : B2 i v = ![Uc v i i, Yc v i i] := by
@@ -4841,26 +4576,26 @@ theorem interior_jacobian_has_real_diagonal_coordinates {τ : ℝ} (hτ : 0 < τ
     have hV : V v = 0 := matrix_eq_zero_of_orthogonal_sandwich hQr hPr hVzero
     have hY : symOf v.2 = 0 := matrix_eq_zero_of_orthogonal_sandwich hQr hQr hYzero
     apply Prod.ext
-    · have hW : Matrix.of v.1 = 0 := by
-        simpa only [hVview, hU, Matrix.zero_mul, sub_zero] using hV
+    · have hW : of v.1 = 0 := by
+        simpa [hVview, hU] using hV
       funext i j
       change v.1 i j = 0
       exact congrArg (fun X : Weight k n => X i j) hW
     · funext ij
       change v.2 ij = 0
       obtain ⟨⟨i, j⟩, hij⟩ := ij
-      simpa only [symOf, Matrix.of_apply, dif_pos hij, Matrix.zero_apply] using
+      simpa [symOf, dif_pos hij] using
         congrArg (fun N : Weight k k => N i j) hY
 theorem nonprincipal_equilibrium_exponential_cone {τ T : ℝ} (hτ : 0 < τ) (hhalf : τ ≤ 1 / 2)
     (hT : 0 < T) {A : Weight n n} (hA : A.IsSymm) {c : ℝ}
     (hc : Module.finrank ℝ (topSpace A c) = k) {p : InitialCoordinates k n}
-    (heq : IsEquilibrium τ A (Matrix.of p.1, symOf p.2))
-    (hwrong : (Matrix.of p.1, symOf p.2) ∉ principalEquilibria τ A c) :
+    (heq : IsEquilibrium τ A (of p.1, symOf p.2))
+    (hwrong : (of p.1, symOf p.2) ∉ principalEquilibria τ A c) :
     ∃ (m : ℕ) (r : Fin m → ℝ), Nonempty {i // ¬r i ≤ 0} ∧
-      ∃ (e : InitialCoordinates k n ≃L[ℝ] (({i // r i ≤ 0} → ℝ) × ({i // ¬r i ≤ 0} → ℝ)))
-        (b : ℝ), 1 < b ∧ ∀ v, ‖v.1‖ ≤ ‖v.2‖ →
+      ∃ (e : InitialCoordinates k n ≃L[ℝ] ((PUnit × ({i // r i ≤ 0} → ℝ)) × ({i // ¬r i ≤ 0} → ℝ)))
+        (a b : ℝ), a < b ∧ 1 < b ∧ ∀ v, ‖v.1‖ ≤ ‖v.2‖ →
           let w := e (NormedSpace.exp (T • fderiv ℝ (coordinateField τ A) p) (e.symm v))
-          ‖w.1‖ ≤ ‖v.2‖ ∧ b * ‖v.2‖ ≤ ‖w.2‖ := by
+          ‖w.1‖ ≤ a * ‖v.2‖ ∧ b * ‖v.2‖ ≤ ‖w.2‖ := by
   obtain ⟨m, e, r, hDiag⟩ := interior_jacobian_has_real_diagonal_coordinates hτ hhalf hA heq
   obtain ⟨v, η, hv, hη, hEig⟩ :=
     exists_positive_eigendirection_of_nonprincipal_equilibrium hτ hA hc heq hwrong
@@ -4888,33 +4623,32 @@ theorem nonprincipal_interior_basin_null {τ : ℝ} (hτ : 0 < τ) (hhalf : τ �
     {A : Weight n n} (hA : A.PosDef) {c : ℝ}
     (hc : Module.finrank ℝ (topSpace A c) = k) :
     volume {x : InitialCoordinates k n | ∃ γ : ℝ → InitialCoordinates k n, γ 0 = x ∧
-      (∀ t, 0 ≤ t → γ t ∈ admissibleCoordinates k n ∧
+      (∀ t, 0 ≤ t → γ t ∈ nonsingularCoordinates k n ∧
         HasDerivWithinAt γ (coordinateField τ A (γ t)) (Ici 0) t) ∧
-      ∃ p, IsEquilibrium τ A (Matrix.of p.1, symOf p.2) ∧
-        (Matrix.of p.1, symOf p.2) ∉ principalEquilibria τ A c ∧ Tendsto γ atTop (𝓝 p)} = 0 := by
+      ∃ p, IsEquilibrium τ A (of p.1, symOf p.2) ∧
+        (of p.1, symOf p.2) ∉ principalEquilibria τ A c ∧ Tendsto γ atTop (𝓝 p)} = 0 := by
   haveI := isAddHaarMeasure_initialCoordinates k n
   let P : Set (InitialCoordinates k n) :=
-    {p | IsEquilibrium τ A (Matrix.of p.1, symOf p.2) ∧
-      (Matrix.of p.1, symOf p.2) ∉ principalEquilibria τ A c}
-  have smooth (p : InitialCoordinates k n) (hp : p ∈ admissibleCoordinates k n) :
+    {p | IsEquilibrium τ A (of p.1, symOf p.2) ∧
+      (of p.1, symOf p.2) ∉ principalEquilibria τ A c}
+  have smooth (p : InitialCoordinates k n) (hp : p ∈ nonsingularCoordinates k n) :
       ContDiffAt ℝ 1 (coordinateField τ A) p :=
-    contDiffAt_coordinateField τ A p (show (symOf p.2).PosDef from hp).det_pos.ne'
+    contDiffAt_coordinateField τ A p hp
   have hNull := null_basin_continuous_flow (volume : Measure (InitialCoordinates k n))
-    (P := P) (isOpen_admissibleCoordinates k n) smooth (fun p hp => by
+    (P := P) (isOpen_nonsingularCoordinates k n) smooth (fun p hp => by
       obtain ⟨heq, hwrong⟩ := hp
-      have hf := smooth p heq.1
+      have hf := smooth p heq.1.det_pos.ne'
       obtain ⟨S⟩ := exists_localFlowSegment hf
       have hField : coordinateField τ A p = 0 := by
         simp only [coordinateField, heq.2.1, heq.2.2]
         rfl
-      obtain ⟨m, r, hUnstable, e, b, hb, hCone⟩ :=
+      obtain ⟨m, r, hUnstable, e, a, b, hab, hb, hCone⟩ :=
         nonprincipal_equilibrium_exponential_cone hτ hhalf S.duration_pos
-          (Matrix.isHermitian_iff_isSymm.mp hA.isHermitian) hc heq hwrong
+          (isHermitian_iff_isSymm.mp hA.isHermitian) hc heq hwrong
       letI : Nonempty {i : Fin m // ¬r i ≤ 0} := hUnstable
       have hder := S.timeMap_hasStrictFDerivAt hField (hf.hasStrictFDerivAt (by decide))
         (show S.duration ∈ Icc 0 S.duration from ⟨S.duration_pos.le, le_rfl⟩)
-      exact ⟨S, null_local_flow_trap volume Measure.addHaar Measure.addHaar S hder e hb hb
-        (fun v hv => by simpa only [one_mul] using hCone v hv)⟩)
+      exact ⟨S, null_local_flow_trap volume Measure.addHaar Measure.addHaar S hder e hab hb hCone⟩)
   simpa only [P, mem_ofPred_eq, and_assoc] using hNull
 end HebbianPCA
 end
@@ -4938,13 +4672,13 @@ namespace HebbianPCA
 variable {k n : ℕ}
 theorem original_boundary_basin_null {τ : ℝ} (hτ : 0 < τ) (hkn : k < n) {A C : Weight n n}
     (hA : A.PosDef) (hC : C*C = A) (hCs : C.IsSymm) :
-    volume {x : InitialCoordinates k n | ∃ W M, IsSolution τ A W M ∧ W 0 = Matrix.of x.1 ∧
+    volume {x : InitialCoordinates k n | ∃ W M, IsSolution τ A W M ∧ W 0 = of x.1 ∧
       M 0 = symOf x.2 ∧ ∃ p ∈ singularBoundary k n, Tendsto (extendedTrajectory τ C W M) atTop (𝓝 p)} = 0 := by
   have hdet : IsUnit C.det := by
     apply isUnit_iff_ne_zero.mpr
     intro h
-    have hd := congrArg Matrix.det hC
-    rw [Matrix.det_mul,h,zero_mul] at hd
+    have hd := congrArg det hC
+    rw [det_mul,h,zero_mul] at hd
     exact hA.det_pos.ne' hd.symm
   have hbad := extendedInitialCoordinates_null_preimage hdet
     (singularBoundaryBasin_null (k := k) hkn (show 0 < 2*τ by positivity) hA)
@@ -4974,20 +4708,20 @@ theorem almostEvery_excludes_bad_point_limits {τ : ℝ} (hτ : 0 < τ) (hhalf :
   rintro ⟨w,m⟩ heq ht
   by_contra hwrong
   let y := encodeWeights w m
-  have hy : (Matrix.of y.1,symOf y.2) = (w,m) := by
+  have hy : (of y.1,symOf y.2) = (w,m) := by
     change (w,symOf (fun ij : UpperTriangular k => m ij.1.1 ij.1.2)) = (w,m)
-    rw [symOf_restrict_upper (Matrix.isHermitian_iff_isSymm.mp heq.1.isHermitian)]
+    rw [symOf_restrict_upper (isHermitian_iff_isSymm.mp heq.1.isHermitian)]
   apply hx (Or.inr ?_)
   let γ (t : ℝ) := encodeWeights (W t) (M t)
   have decode (t : ℝ) (ht : 0 ≤ t) : symOf (γ t).2 = M t :=
-    symOf_restrict_upper (Matrix.isHermitian_iff_isSymm.mp (hs t ht).1.isHermitian)
+    symOf_restrict_upper (isHermitian_iff_isSymm.mp (hs t ht).1.isHermitian)
   refine ⟨γ, ?_, ?_, y, hy ▸ heq, hy ▸ hwrong, ?_⟩
   · change encodeWeights (W 0) (M 0) = x
     rw [hW₀, hM₀]
     exact Prod.ext rfl (funext fun ij => dif_pos ij.2)
   · intro t ht
     have hd := decode t ht
-    refine ⟨(show (symOf (γ t).2).PosDef by rw [hd]; exact (hs t ht).1), ?_⟩
+    refine ⟨(show (symOf (γ t).2).det ≠ 0 by rw [hd]; exact (hs t ht).1.det_pos.ne'), ?_⟩
     have hfeed : HasDerivWithinAt (fun s => (γ s).1)
         (fun i j => rhsW A (W t) (M t) i j) (Ici 0) t :=
       hasDerivWithinAt_pi.mpr fun i => hasDerivWithinAt_pi.mpr ((hs t ht).2.1 i)
@@ -4996,7 +4730,7 @@ theorem almostEvery_excludes_bad_point_limits {τ : ℝ} (hτ : 0 < τ) (hhalf :
       hasDerivWithinAt_pi.mpr fun ij => (hs t ht).2.2 ij.1.1 ij.1.2
     change HasDerivWithinAt (fun s => ((γ s).1, (γ s).2))
       (coordinateField τ A (γ t)) (Ici 0) t
-    have hW : Matrix.of (γ t).1 = W t := rfl
+    have hW : of (γ t).1 = W t := rfl
     simpa only [coordinateField, hW, hd] using hfeed.prodMk hlat
   · have enc : Continuous (fun z : State k n => encodeWeights z.1 z.2) :=
       continuous_fst.prodMk (continuous_pi fun ij =>
@@ -5027,7 +4761,7 @@ private theorem rate_le_desingularized_derivative {h dh g r a b θ : ℝ}
       _ ≤ (2 * b / a) * (-dh) := mul_le_mul_of_nonneg_left hdsquare (by positivity)
   have hpow : h ^ (θ - 1) * h ^ (1 - θ) = 1 := by
     rw [← Real.rpow_add hh, show θ - 1 + (1 - θ) = 0 by ring, Real.rpow_zero]
-  have hnonneg : 0 ≤ h ^ (θ - 1) := Real.rpow_nonneg hh.le _
+  have hnonneg : 0 ≤ h ^ (θ - 1) := rpow_nonneg hh.le _
   calc
     g + r = h ^ (θ - 1) * (h ^ (1 - θ) * (g + r)) := by rw [← mul_assoc, hpow, one_mul]
     _ ≤ h ^ (θ - 1) * ((b * (g + r)) * (g + r)) :=
@@ -5057,10 +4791,10 @@ theorem finiteLength_of_corrected_energy {E : Type*} [NormedAddCommGroup E] [Nor
     have hdissnonneg : 0 ≤ a * (g t ^ 2 + r t ^ 2) := by positivity
     have hdh : dh t ≤ 0 := neg_nonneg.mp (hdissnonneg.trans (hdiss t ht'))
     exact neg_nonneg.mpr (mul_nonpos_of_nonpos_of_nonneg
-      (mul_nonpos_of_nonpos_of_nonneg hdh hθ.le) (Real.rpow_nonneg (hpos t ht').le _))
+      (mul_nonpos_of_nonpos_of_nonneg hdh hθ.le) (rpow_nonneg (hpos t ht').le _))
   have hψlim : Tendsto ψ atTop (𝓝 0) := by
     have hp := (Real.continuousAt_rpow_const 0 θ (Or.inr hθ.le)).tendsto.comp hlim
-    simpa only [ψ, Function.comp_def, Real.zero_rpow hθ.ne', neg_zero] using hp.neg
+    simpa [ψ, comp_def, Real.zero_rpow hθ.ne'] using hp.neg
   have hint : IntegrableOn dψ (Ioi t₀) :=
     integrableOn_Ioi_deriv_of_nonneg' hψ hdψnonneg hψlim
   let C := L * (2 * b / (a * θ))
@@ -5084,23 +4818,23 @@ theorem finiteLength_of_exponential_error {E : Type*} [NormedAddCommGroup E] [No
     (hderiv : ∀ t ∈ Ici t₀, HasDerivAt energy (dEnergy t) t)
     (hlim : Tendsto energy atTop (𝓝 ℓ)) (hg : ∀ t ∈ Ici t₀, 0 ≤ g t)
     (hgrad : ∀ t ∈ Ici t₀, |energy t - ℓ| ^ (1 - θ) ≤ b * g t)
-    (hdiss : ∀ t ∈ Ici t₀, dEnergy t ≤ -a * g t ^ 2 + c * Real.exp (-(2 * β) * t))
-    (hspeed : ∀ t ∈ Ici t₀, ‖dx t‖ ≤ L * (g t + Real.exp (-β * t))) :
+    (hdiss : ∀ t ∈ Ici t₀, dEnergy t ≤ -a * g t ^ 2 + c * exp (-(2 * β) * t))
+    (hspeed : ∀ t ∈ Ici t₀, ‖dx t‖ ≤ L * (g t + exp (-β * t))) :
     IntegrableOn (fun t => ‖dx t‖) (Ioi t₀) ∧ ∃ p : E, Tendsto x atTop (𝓝 p) := by
   let δ := (c + 1) / (2 * β)
-  let r := fun t : ℝ => Real.exp (-β * t)
-  let h := fun t : ℝ => energy t - ℓ + δ * Real.exp (-(2 * β) * t)
-  let dh := fun t : ℝ => dEnergy t - (c + 1) * Real.exp (-(2 * β) * t)
+  let r := fun t : ℝ => exp (-β * t)
+  let h := fun t : ℝ => energy t - ℓ + δ * exp (-(2 * β) * t)
+  let dh := fun t : ℝ => dEnergy t - (c + 1) * exp (-(2 * β) * t)
   have hδ : 0 < δ := by dsimp [δ]; positivity
-  have hdecay (t : ℝ) : HasDerivAt (fun s : ℝ => Real.exp (-(2 * β) * s))
-      (Real.exp (-(2 * β) * t) * (-(2 * β))) t := by
+  have hdecay (t : ℝ) : HasDerivAt (fun s : ℝ => exp (-(2 * β) * s))
+      (exp (-(2 * β) * t) * (-(2 * β))) t := by
     simpa only [mul_comm] using (hasDerivAt_mul_const (x := t) (-(2 * β))).exp
   have hhderiv (t : ℝ) (ht : t ∈ Ici t₀) : HasDerivAt h (dh t) t := by
     convert ((hderiv t ht).sub_const ℓ).add ((hdecay t).const_mul δ) using 1
     all_goals first | rfl | (dsimp [dh, δ]; field_simp [hβ.ne'] <;> ring) | (field_simp [dh, δ, hβ.ne'] <;> ring)
-  have hr_sq (t : ℝ) : r t ^ 2 = Real.exp (-(2 * β) * t) := by
+  have hr_sq (t : ℝ) : r t ^ 2 = exp (-(2 * β) * t) := by
     dsimp [r]
-    rw [pow_two, ← Real.exp_add]
+    rw [pow_two, ← exp_add]
     congr 1
     ring
   have hhdecay (t : ℝ) (ht : t ∈ Ici t₀) : a * g t ^ 2 + r t ^ 2 ≤ -(dh t) := by
@@ -5108,8 +4842,8 @@ theorem finiteLength_of_exponential_error {E : Type*} [NormedAddCommGroup E] [No
     dsimp [dh]
     linarith only [hdiss t ht]
   have hhlim : Tendsto h atTop (𝓝 0) := by
-    have hExp : Tendsto (fun t : ℝ => Real.exp (-(2 * β) * t)) atTop (𝓝 0) :=
-      Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atTop_of_neg (by linarith : -(2 * β) < 0))
+    have hExp : Tendsto (fun t : ℝ => exp (-(2 * β) * t)) atTop (𝓝 0) :=
+      tendsto_exp_atBot.comp (tendsto_id.const_mul_atTop_of_neg (by linarith : -(2 * β) < 0))
     simpa [h] using (hlim.sub_const ℓ).add (hExp.const_mul δ)
   have hhanti : StrictAntiOn h (Ici t₀) := by
     apply strictAntiOn_of_deriv_neg (convex_Ici _) (fun t ht => (hhderiv t ht).continuousAt.continuousWithinAt)
@@ -5131,13 +4865,13 @@ theorem finiteLength_of_exponential_error {E : Type*} [NormedAddCommGroup E] [No
   let B := max b (δ ^ (1 - θ))
   have hB : 0 < B := hb.trans_le (le_max_left _ _)
   have hhgrad (t : ℝ) (ht : t ∈ Ici t₀) : h t ^ (1 - θ) ≤ B * (g t + r t) := by
-    let e := Real.exp (-(2 * β) * t)
+    let e := exp (-(2 * β) * t)
     have hsum : h t ≤ |energy t - ℓ| + δ * e := by
       exact add_le_add_left (le_abs_self _) _
     have ht' : 0 ≤ t := ht₀.trans (mem_Ici.mp ht)
     have hexp : e ^ (1 - θ) ≤ r t := by
       dsimp [e, r]
-      rw [← Real.exp_mul, Real.exp_le_exp]
+      rw [← Real.exp_mul, exp_le_exp]
       have hmul : 0 ≤ (β * t) * (1 - 2 * θ) := by
         exact mul_nonneg (mul_nonneg hβ.le ht') (by linarith)
       nlinarith only [hmul]
@@ -5145,22 +4879,22 @@ theorem finiteLength_of_exponential_error {E : Type*} [NormedAddCommGroup E] [No
       h t ^ (1 - θ) ≤ (|energy t - ℓ| + δ * e) ^ (1 - θ) :=
         Real.rpow_le_rpow (hhpos t ht).le hsum hα.le
       _ ≤ |energy t - ℓ| ^ (1 - θ) + (δ * e) ^ (1 - θ) :=
-        Real.rpow_add_le_add_rpow (abs_nonneg _) (mul_nonneg hδ.le (Real.exp_nonneg _))
+        Real.rpow_add_le_add_rpow (abs_nonneg _) (mul_nonneg hδ.le (exp_nonneg _))
           hα.le (by linarith)
       _ ≤ b * g t + δ ^ (1 - θ) * r t := by
-        rw [Real.mul_rpow hδ.le (Real.exp_nonneg _)]
-        exact add_le_add (hgrad t ht) (mul_le_mul_of_nonneg_left hexp (Real.rpow_nonneg hδ.le _))
+        rw [Real.mul_rpow hδ.le (exp_nonneg _)]
+        exact add_le_add (hgrad t ht) (mul_le_mul_of_nonneg_left hexp (rpow_nonneg hδ.le _))
       _ ≤ B * (g t + r t) := by
         rw [mul_add]
         exact add_le_add (mul_le_mul_of_nonneg_right (le_max_left _ _) (hg t ht))
-          (mul_le_mul_of_nonneg_right (le_max_right _ _) (Real.exp_nonneg _))
+          (mul_le_mul_of_nonneg_right (le_max_right _ _) (exp_nonneg _))
   refine finiteLength_of_corrected_energy (a := min a 1) (b := B) (θ := θ)
     (lt_min ha zero_lt_one) hB hθ hL hx hxm hhderiv hhpos hhlim hg
-    (fun _ _ => Real.exp_nonneg _) hhgrad ?_ hspeed
+    (fun _ _ => exp_nonneg _) hhgrad ?_ hspeed
   intro t ht
   rw [mul_add]
   have hrate : min a 1 * r t ^ 2 ≤ r t ^ 2 := by
-    simpa only [one_mul] using mul_le_mul_of_nonneg_right (min_le_right a 1) (sq_nonneg (r t))
+    simpa using mul_le_mul_of_nonneg_right (min_le_right a 1) (sq_nonneg (r t))
   exact (add_le_add (mul_le_mul_of_nonneg_right (min_le_left _ _) (sq_nonneg (g t))) hrate).trans
     (hhdecay t ht)
 end HebbianPCA
@@ -5173,13 +4907,13 @@ theorem energy_limit_and_residual_zero {H J g : ℝ → ℝ} {T a b C m : ℝ}
     (ha : 0 < a) (hb : 0 < b) (hC : 0 ≤ C)
     (hd : ∀ t ∈ Ici T, HasDerivAt H (J t) t) (hlower : ∀ t ∈ Ici T, m ≤ H t)
     (hg : UniformContinuousOn g (Ici T)) (hpos : ∀ t ∈ Ici T, 0 ≤ g t)
-    (hdis : ∀ t ∈ Ici T, J t ≤ -(a * (g t)^2) + C * Real.exp (-b*t)) :
+    (hdis : ∀ t ∈ Ici T, J t ≤ -(a * (g t)^2) + C * exp (-b*t)) :
     ∃ ℓ : ℝ, Tendsto H atTop (𝓝 ℓ) ∧ Tendsto g atTop (𝓝 0) := by
   classical
-  let z (t : ℝ) := (C/b)*Real.exp (-b*t)
+  let z (t : ℝ) := (C/b)*exp (-b*t)
   let E (t : ℝ) := H t + z t
-  let dE (t : ℝ) := J t - C * Real.exp (-b*t)
-  have dz (t : ℝ) : HasDerivAt z (-(C*Real.exp (-b*t))) t := by
+  let dE (t : ℝ) := J t - C * exp (-b*t)
+  have dz (t : ℝ) : HasDerivAt z (-(C*exp (-b*t))) t := by
     convert (((hasDerivAt_id t).const_mul (-b)).exp.const_mul (C/b)) using 1
     all_goals first | rfl | (field_simp [z] <;> ring <;> rfl)
   have d (t : ℝ) (ht : T ≤ t) : HasDerivAt E (dE t) t := (hd t ht).add (dz t)
@@ -5196,12 +4930,12 @@ theorem energy_limit_and_residual_zero {H J g : ℝ → ℝ} {T a b C m : ℝ}
     refine ⟨m,?_⟩
     rintro _ ⟨t,rfl⟩
     exact (hlower _ (show T ≤ max T t from le_max_left _ _)).trans (le_add_of_nonneg_right
-      (mul_nonneg (div_nonneg hC hb.le) (Real.exp_nonneg _)))
+      (mul_nonneg (div_nonneg hC hb.le) (exp_nonneg _)))
   let ℓ := ⨅ t, Q t
   have hE : Tendsto E atTop (𝓝 ℓ) := (tendsto_atTop_ciInf hantiQ hbounded).congr'
     ((eventually_ge_atTop T).mono fun t ht => by simp [Q,max_eq_right ht])
   have hz : Tendsto z atTop (𝓝 0) := by
-    simpa [z] using (Real.tendsto_exp_atBot.comp
+    simpa [z] using (tendsto_exp_atBot.comp
       (tendsto_id.const_mul_atTop_of_neg (neg_lt_zero.mpr hb))).const_mul (C/b)
   refine ⟨ℓ,by simpa [E] using hE.sub hz,?_⟩
   rw [Metric.tendsto_atTop]
@@ -5213,11 +4947,11 @@ theorem energy_limit_and_residual_zero {H J g : ℝ → ℝ} {T a b C m : ℝ}
   refine ⟨max t₁ T,fun t ht => ?_⟩
   have htT := (le_max_right t₁ T).trans ht
   have htt := (le_max_left t₁ T).trans ht
-  rw [Real.dist_eq,sub_zero,abs_of_nonneg (hpos t htT)]
+  rw [dist_eq,sub_zero,abs_of_nonneg (hpos t htT)]
   by_contra! bad
   have nonpos (u : ℝ) (hu : u ∈ Icc t (t+δ)) : dE u + s ≤ 0 := by
-    have h := huc t htT u (htT.trans hu.1) (by rw [Real.dist_eq,abs_of_nonpos (sub_nonpos.mpr hu.1)]; linarith [hu.2])
-    rw [Real.dist_eq,abs_le] at h
+    have h := huc t htT u (htT.trans hu.1) (by rw [dist_eq,abs_of_nonpos (sub_nonpos.mpr hu.1)]; linarith [hu.2])
+    rw [dist_eq,abs_le] at h
     have hh : ε/2 ≤ g u := by linarith only [h.2,bad]
     have hs' := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by linarith : 0 ≤ ε/2) hh 2) ha.le
     exact (add_le_add (hrate u (htT.trans hu.1)) hs').trans_eq (neg_add_cancel _)
@@ -5231,7 +4965,7 @@ theorem energy_limit_and_residual_zero {H J g : ℝ → ℝ} {T a b C m : ℝ}
   have gap := hP (left_mem_Icc.mpr hle) (right_mem_Icc.mpr hle) hle
   have h₁ := ht₁ t htt
   have h₂ := ht₁ (t+δ) (htt.trans hle)
-  rw [Real.dist_eq,abs_lt] at h₁ h₂
+  rw [dist_eq,abs_lt] at h₁ h₂
   change E (t+δ) + s*(t+δ) ≤ E t + s*t at gap
   rw [mul_add] at gap
   have drop : s*δ ≤ E t - E (t+δ) := by linarith only [gap]
@@ -5267,28 +5001,42 @@ theorem uniform_tail_gap_of_compact {X : Type*} [MetricSpace X] {K : Set X}
   obtain ⟨j,hj,hj'⟩ := (hbound.and hlarge).exists
   exact (not_lt_of_ge (hj.trans (mul_le_mul_of_nonneg_right
     (hj'.trans (le_add_of_nonneg_right zero_le_one)) (sq_nonneg _)))) (hfail (φ j))
-theorem finiteLength_of_compact_gradient {E X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] [MetricSpace X] {K : Set X} (hK : IsCompact K)
-    {x dx : ℝ → E} {z : ℝ → X} {H g : X → ℝ} {J : ℝ → ℝ} {T a b C L : ℝ}
+theorem finiteLength_of_compact_gradient {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] {K : Set E} (hK : IsCompact K)
+    {x dx : ℝ → E} {H g : E → ℝ} {J : ℝ → ℝ} {T a b C L : ℝ}
     (ha : 0 < a) (hb : 0 < b) (hC : 0 ≤ C) (hL : 0 ≤ L)
-    (hz : ∀ t ∈ Ici T, z t ∈ K) (hcH : ContinuousOn H K) (hcg : ContinuousOn g K)
-    (huc : UniformContinuousOn (g ∘ z) (Ici T)) (hpos : ∀ t ∈ Ici T, 0 ≤ g (z t))
-    (hd : ∀ t ∈ Ici T, HasDerivAt x (dx t) t) (he : ∀ t ∈ Ici T, HasDerivAt (H ∘ z) (J t) t)
-    (hdis : ∀ t ∈ Ici T, J t ≤ -(a * g (z t)^2) + C * Real.exp (-(2*b)*t))
-    (hspeed : ∀ t ∈ Ici T, ‖dx t‖ ≤ L * (g (z t) + Real.exp (-b*t)))
-    (hgap : ∀ p ∈ K, g p = 0 → ∃ c : ℝ, ∀ᶠ t in atTop ⊓ comap z (𝓝 p),
-      |H (z t) - H p| ≤ c * (g (z t))^2) :
+    (hz : ∀ t ∈ Ici T, x t ∈ K) (hcH : ContinuousOn H K) (hcg : ContinuousOn g K)
+    (hpos : ∀ t ∈ Ici T, 0 ≤ g (x t))
+    (hd : ∀ t ∈ Ici T, HasDerivAt x (dx t) t) (he : ∀ t ∈ Ici T, HasDerivAt (H ∘ x) (J t) t)
+    (hdis : ∀ t ∈ Ici T, J t ≤ -(a * g (x t)^2) + C * exp (-(2*b)*t))
+    (hspeed : ∀ t ∈ Ici T, ‖dx t‖ ≤ L * (g (x t) + exp (-b*t)))
+    (hgap : ∀ p ∈ K, g p = 0 → ∃ c : ℝ, ∀ᶠ t in atTop ⊓ comap x (𝓝 p),
+      |H (x t) - H p| ≤ c * (g (x t))^2) :
     (∃ T' : ℝ, MeasureTheory.IntegrableOn (fun t => ‖dx t‖) (Ioi T')) ∧
-      (∃ w : E, Tendsto x atTop (𝓝 w)) ∧ Tendsto (g ∘ z) atTop (𝓝 0) := by
+      (∃ w : E, Tendsto x atTop (𝓝 w)) ∧ Tendsto (g ∘ x) atTop (𝓝 0) := by
+  obtain ⟨p, _, hp⟩ := hK.exists_isMaxOn ⟨x T, hz T self_mem_Ici⟩ hcg
+  let v := L * (g p + exp (-b * T))
+  have hv : 0 ≤ v := mul_nonneg hL (add_nonneg
+    ((hpos T self_mem_Ici).trans (hp (hz T self_mem_Ici))) (exp_nonneg _))
+  have hLip : LipschitzOnWith ⟨v, hv⟩ x (Ici T) := by
+    apply (convex_Ici T).lipschitzOnWith_of_nnnorm_hasDerivWithin_le
+      (fun t ht => (hd t ht).hasDerivWithinAt)
+    intro t ht
+    change ‖dx t‖ ≤ v
+    exact (hspeed t ht).trans (mul_le_mul_of_nonneg_left
+      (add_le_add (hp (hz t ht)) (exp_le_exp.mpr
+        (mul_le_mul_of_nonpos_left ht (neg_nonpos.mpr hb.le)))) hL)
+  have huc := (hK.uniformContinuousOn_of_continuous hcg).comp hLip.uniformContinuousOn
+    (fun _ ht => hz _ ht)
   obtain ⟨m,hm₀,hm⟩ := hK.exists_isMinOn ⟨_,hz T self_mem_Ici⟩ hcH
-  obtain ⟨ℓ,hℓ,hg⟩ := energy_limit_and_residual_zero (g := g ∘ z) ha (mul_pos two_pos hb)
+  obtain ⟨ℓ,hℓ,hg⟩ := energy_limit_and_residual_zero (g := g ∘ x) ha (mul_pos two_pos hb)
     hC he (fun t ht => hm (hz t ht)) huc hpos hdis
   have hmem := (eventually_ge_atTop T).mono hz
-  obtain ⟨c,hc,hbound⟩ := uniform_tail_gap_of_compact hK hmem (gap := fun t => |H (z t)-ℓ|)
-    (g := g ∘ z) (fun p hp hcluster => by
-      let F := atTop ⊓ comap z (𝓝 p)
+  obtain ⟨c,hc,hbound⟩ := uniform_tail_gap_of_compact hK hmem (gap := fun t => |H (x t)-ℓ|)
+    (g := g ∘ x) (fun p hp hcluster => by
+      let F := atTop ⊓ comap x (𝓝 p)
       haveI : NeBot F := neBot_inf_comap_iff_map.mpr (by rwa [inf_comm])
-      have hto : Tendsto z F (𝓝[K] p) := tendsto_nhdsWithin_iff.mpr
+      have hto : Tendsto x F (𝓝[K] p) := tendsto_nhdsWithin_iff.mpr
         ⟨tendsto_comap.mono_left inf_le_right, hmem.filter_mono inf_le_left⟩
       have hgp : g p = 0 := tendsto_nhds_unique ((hcg p hp).tendsto.comp hto) (hg.mono_left inf_le_left)
       have hep : H p = ℓ := tendsto_nhds_unique ((hcH p hp).tendsto.comp hto) (hℓ.mono_left inf_le_left)
@@ -5297,18 +5045,18 @@ theorem finiteLength_of_compact_gradient {E X : Type*} [NormedAddCommGroup E] [N
   let T₁ := max 0 (max T T')
   have htT : T ≤ T₁ := (le_max_left T T').trans (le_max_right _ _)
   have htT' : T' ≤ T₁ := (le_max_right T T').trans (le_max_right _ _)
-  have hgd (t : ℝ) (ht : T₁ ≤ t) : |(H ∘ z) t - ℓ| ^ (1-(1/2:ℝ)) ≤ Real.sqrt c * (g ∘ z) t := by
+  have hgd (t : ℝ) (ht : T₁ ≤ t) : |(H ∘ x) t - ℓ| ^ (1-(1/2:ℝ)) ≤ Real.sqrt c * (g ∘ x) t := by
     rw [show 1-(1/2:ℝ) = 1/2 by norm_num,← Real.sqrt_eq_rpow]
-    simpa only [Function.comp_apply,Real.sqrt_mul hc.le,Real.sqrt_sq (hpos t (htT.trans ht))] using
-      Real.sqrt_le_sqrt (hT' t (htT'.trans ht))
+    simpa [Real.sqrt_mul hc.le, Real.sqrt_sq (hpos t (htT.trans ht))] using
+      sqrt_le_sqrt (hT' t (htT'.trans ht))
   have hmDx : MeasureTheory.AEStronglyMeasurable dx (MeasureTheory.volume.restrict (Ioi T₁)) :=
     (aestronglyMeasurable_deriv x _).congr ((MeasureTheory.ae_restrict_iff' measurableSet_Ioi).mpr
       (Eventually.of_forall fun t ht => (hd t (htT.trans (mem_Ioi.mp ht).le)).deriv))
   obtain ⟨hint,hw⟩ := finiteLength_of_exponential_error (t₀ := T₁) (θ := 1/2)
-    (le_max_left _ _) ha (Real.sqrt_pos.mpr hc) hC (by norm_num) le_rfl hb hL
+    (le_max_left _ _) ha (sqrt_pos.mpr hc) hC (by norm_num) le_rfl hb hL
     (fun t ht => hd t (htT.trans ht)) hmDx (fun t ht => he t (htT.trans ht)) hℓ
     (fun t ht => hpos t (htT.trans ht)) hgd (fun t ht => by
-      simpa only [neg_mul] using hdis t (htT.trans ht)) (fun t ht => hspeed t (htT.trans ht))
+      simpa using hdis t (htT.trans ht)) (fun t ht => hspeed t (htT.trans ht))
   exact ⟨⟨T₁,hint⟩,hw,hg⟩
 end HebbianPCA
 end
@@ -5318,35 +5066,35 @@ open scoped BigOperators Matrix
 namespace HebbianPCA
 variable {k n : ℕ}
 theorem trace_inv_sub_mul_sq_sub {M N : Weight k k} (hM : M.PosDef) (hN : N.PosDef) :
-    Matrix.trace ((M⁻¹ - N⁻¹) * (M * M - N * N)) =
-      -Matrix.trace ((M - N)ᵀ * M⁻¹ * (M - N)) -
-        Matrix.trace ((M - N)ᵀ * N⁻¹ * (M - N)) := by
+    trace ((M⁻¹ - N⁻¹) * (M * M - N * N)) =
+      -trace ((M - N)ᵀ * M⁻¹ * (M - N)) -
+        trace ((M - N)ᵀ * N⁻¹ * (M - N)) := by
   let Δ := M - N
-  change _ = -Matrix.trace (Δᵀ * M⁻¹ * Δ) - Matrix.trace (Δᵀ * N⁻¹ * Δ)
+  change _ = -trace (Δᵀ * M⁻¹ * Δ) - trace (Δᵀ * N⁻¹ * Δ)
   have hΔ : Δᵀ = Δ := by
     have hMs : Mᵀ = M := by simpa using hM.isHermitian.eq
     have hNs : Nᵀ = N := by simpa using hN.isHermitian.eq
-    simp only [Δ, Matrix.transpose_sub, hMs, hNs]
+    simp only [Δ, transpose_sub, hMs, hNs]
   have hMd : IsUnit M.det := hM.det_pos.ne'.isUnit
   have hNd : IsUnit N.det := hN.det_pos.ne'.isUnit
   have hInv : M⁻¹ - N⁻¹ = -(M⁻¹ * Δ * N⁻¹) := by
-    simp only [Δ, Matrix.mul_sub, Matrix.sub_mul, Matrix.nonsing_inv_mul M hMd, one_mul,
-      Matrix.mul_nonsing_inv_cancel_right N _ hNd, neg_sub]
+    simp only [Δ, Matrix.mul_sub, Matrix.sub_mul, nonsing_inv_mul M hMd, one_mul,
+      mul_nonsing_inv_cancel_right N _ hNd, neg_sub]
   have hSq : M * M - N * N = N * Δ + Δ * M := by
     dsimp [Δ]
     noncomm_ring
   have hLeft : M⁻¹ * Δ * N⁻¹ * (N * Δ) = M⁻¹ * Δ * Δ := by
-    rw [← Matrix.mul_assoc, Matrix.nonsing_inv_mul_cancel_right N _ hNd]
-  have hTraceRight : Matrix.trace (M⁻¹ * Δ * N⁻¹ * (Δ * M)) =
-      Matrix.trace (Δ * N⁻¹ * Δ) := by
-    rw [← Matrix.mul_assoc, Matrix.trace_mul_comm _ M,
+    rw [← Matrix.mul_assoc, nonsing_inv_mul_cancel_right N _ hNd]
+  have hTraceRight : trace (M⁻¹ * Δ * N⁻¹ * (Δ * M)) =
+      trace (Δ * N⁻¹ * Δ) := by
+    rw [← Matrix.mul_assoc, trace_mul_comm _ M,
       ← Matrix.mul_assoc M (M⁻¹ * Δ * N⁻¹) Δ,
       ← Matrix.mul_assoc M (M⁻¹ * Δ) N⁻¹,
-      Matrix.mul_nonsing_inv_cancel_left M _ hMd]
-  rw [hInv, hSq, Matrix.neg_mul, Matrix.mul_add, Matrix.trace_neg, Matrix.trace_add,
-    hLeft, Matrix.trace_mul_cycle, hTraceRight, hΔ, neg_add_rev, sub_eq_add_neg, add_comm]
+      mul_nonsing_inv_cancel_left M _ hMd]
+  rw [hInv, hSq, Matrix.neg_mul, Matrix.mul_add, trace_neg, trace_add,
+    hLeft, trace_mul_cycle, hTraceRight, hΔ, neg_add_rev, sub_eq_add_neg, add_comm]
 noncomputable def potential (τ : ℝ) (A : Weight n n) (W : Weight k n) (M N : Weight k k) : ℝ :=
-  (1 / 2) * Matrix.trace (W * A⁻¹ * Wᵀ) - (2 * τ) * Matrix.trace M - (1 - 2 * τ) * Matrix.trace N
+  (1 / 2) * trace (W * A⁻¹ * Wᵀ) - (2 * τ) * trace M - (1 - 2 * τ) * trace N
 end HebbianPCA
 end
 section
@@ -5357,7 +5105,7 @@ variable {k n : ℕ}
 theorem square_weighted_mean_defect (q : ℝ) (N S : Weight k k) :
     q • (N * N) + (1 - q) • (S * S) - (q • N + (1 - q) • S) * (q • N + (1 - q) • S) =
       (q * (1 - q)) • ((N - S) * (N - S)) := by
-  simp only [Matrix.add_mul, Matrix.mul_add, Matrix.sub_mul, Matrix.mul_sub, Matrix.smul_mul,
+  simp only [Matrix.add_mul, Matrix.mul_add, Matrix.sub_mul, Matrix.mul_sub, smul_mul,
     Matrix.mul_smul, smul_smul, smul_sub]
   module
 theorem polar_rectangular_gram {R : Weight k k} (hR : R.PosDef) (Y : Weight k n)
@@ -5367,43 +5115,41 @@ theorem polar_rectangular_gram {R : Weight k k} (hR : R.PosDef) (Y : Weight k n)
   have hSym : R⁻¹ᵀ = R⁻¹ := by simpa using hR.inv.isHermitian.eq
   have hd := hR.det_pos.ne'.isUnit
   constructor
-  · simp only [Matrix.transpose_mul, hSym]
+  · simp only [transpose_mul, hSym]
     rw [Matrix.mul_assoc R⁻¹ Y (Yᵀ * R⁻¹), ← Matrix.mul_assoc Y Yᵀ R⁻¹, hSquare,
-      Matrix.mul_nonsing_inv_cancel_right R R hd, Matrix.nonsing_inv_mul R hd]
-  · rw [Matrix.transpose_mul, hSym, ← Matrix.mul_assoc Y Yᵀ R⁻¹, hSquare,
-      Matrix.mul_nonsing_inv_cancel_right R R hd]
+      mul_nonsing_inv_cancel_right R R hd, nonsing_inv_mul R hd]
+  · rw [transpose_mul, hSym, ← Matrix.mul_assoc Y Yᵀ R⁻¹, hSquare,
+      mul_nonsing_inv_cancel_right R R hd]
 theorem endpoint_potential_square {A : Weight n n} (hA : A.PosDef) (Y Q : Weight k n) {R : Weight k k}
     (hYQ : Y * Qᵀ = R) :
-    (1 / 2 : ℝ) * Matrix.trace (Y * A⁻¹ * Yᵀ) - Matrix.trace R =
-      (1 / 2 : ℝ) * Matrix.trace ((Y * A⁻¹ - Q) * A * (Y * A⁻¹ - Q)ᵀ) -
-        (1 / 2 : ℝ) * Matrix.trace (A * (Qᵀ * Q)) := by
+    (1 / 2 : ℝ) * trace (Y * A⁻¹ * Yᵀ) - trace R =
+      (1 / 2 : ℝ) * trace ((Y * A⁻¹ - Q) * A * (Y * A⁻¹ - Q)ᵀ) -
+        (1 / 2 : ℝ) * trace (A * (Qᵀ * Q)) := by
   let L := Y * A⁻¹
   have hInv : A⁻¹ᵀ = A⁻¹ := by simpa using hA.inv.isHermitian.eq
   have hAs : Aᵀ = A := by simpa using hA.isHermitian.eq
-  have hLA : L * A = Y := Matrix.nonsing_inv_mul_cancel_right A Y hA.det_pos.ne'.isUnit
+  have hLA : L * A = Y := nonsing_inv_mul_cancel_right A Y hA.det_pos.ne'.isUnit
   have hALt : A * Lᵀ = Yᵀ := by
-    simpa only [Matrix.transpose_mul, hAs] using congrArg Matrix.transpose hLA
-  have hQQ : Matrix.trace (Q * A * Qᵀ) = Matrix.trace (A * (Qᵀ * Q)) := by
-    rw [Matrix.trace_mul_cycle, Matrix.trace_mul_comm (Qᵀ * Q) A]
-  have hQY : Matrix.trace (Q * Yᵀ) = Matrix.trace R := by
-    rw [← Matrix.trace_transpose (Q * Yᵀ), Matrix.transpose_mul, Matrix.transpose_transpose, hYQ]
-  have hLL : Matrix.trace (L * A * Lᵀ) = Matrix.trace (Y * A⁻¹ * Yᵀ) := by
-    rw [hLA, show Lᵀ = A⁻¹ * Yᵀ by simp only [L, Matrix.transpose_mul, hInv], Matrix.mul_assoc]
-  have hLQ : Matrix.trace (L * A * Qᵀ) = Matrix.trace R := by rw [hLA, hYQ]
-  have hQL : Matrix.trace (Q * A * Lᵀ) = Matrix.trace R := by rw [Matrix.mul_assoc, hALt, hQY]
-  change _ = (1 / 2 : ℝ) * Matrix.trace ((L - Q) * A * (L - Q)ᵀ) - _
-  simp only [Matrix.transpose_sub, Matrix.sub_mul, Matrix.mul_sub, Matrix.trace_sub,
-    hLL, hLQ, hQL, hQQ]
-  ring
+    simpa [hAs] using congrArg transpose hLA
+  have hQQ : trace (Q * A * Qᵀ) = trace (A * (Qᵀ * Q)) := by
+    rw [trace_mul_cycle, trace_mul_comm (Qᵀ * Q) A]
+  have hQY : trace (Q * Yᵀ) = trace R := by
+    rw [← trace_transpose (Q * Yᵀ), transpose_mul, transpose_transpose, hYQ]
+  have hLL : trace (L * A * Lᵀ) = trace (Y * A⁻¹ * Yᵀ) := by
+    rw [hLA, show Lᵀ = A⁻¹ * Yᵀ by simp only [L, transpose_mul, hInv], Matrix.mul_assoc]
+  have hLQ : trace (L * A * Qᵀ) = trace R := by rw [hLA, hYQ]
+  have hQL : trace (Q * A * Lᵀ) = trace R := by rw [Matrix.mul_assoc, hALt, hQY]
+  change _ = (1 / 2 : ℝ) * trace ((L - Q) * A * (L - Q)ᵀ) - _
+  simp [Matrix.sub_mul, Matrix.mul_sub, hLL, hLQ, hQL, hQQ] <;> ring
 private theorem trace_pow_eq_sum_eigenvalues {ι : Type*} [Fintype ι] [DecidableEq ι]
     {M : Matrix ι ι ℝ} (hM : M.IsHermitian) (p : ℕ) :
-    Matrix.trace (M ^ p) = ∑ i, (hM.eigenvalues i) ^ p := by
+    trace (M ^ p) = ∑ i, (hM.eigenvalues i) ^ p := by
   let U : Matrix ι ι ℝ := hM.eigenvectorUnitary
-  let D := Matrix.diagonal hM.eigenvalues
-  have hU : star U * U = 1 := Unitary.coe_star_mul_self hM.eigenvectorUnitary
-  have hUt : U * star U = 1 := Unitary.coe_mul_star_self hM.eigenvectorUnitary
+  let D := diagonal hM.eigenvalues
+  have hU : star U * U = 1 := coe_star_mul_self hM.eigenvectorUnitary
+  have hUt : U * star U = 1 := coe_mul_star_self hM.eigenvectorUnitary
   have hSpec : M = U * D * star U := by
-    simpa only [Unitary.conjStarAlgAut_apply, RCLike.ofReal_real_eq_id, Function.id_comp, U, D] using hM.spectral_theorem
+    simpa [U, D] using hM.spectral_theorem
   have hc : SemiconjBy U D M := by
     change U * D = M * U
     rw [hSpec, Matrix.mul_assoc (U * D) (star U) U, hU, Matrix.mul_one]
@@ -5412,8 +5158,8 @@ private theorem trace_pow_eq_sum_eigenvalues {ι : Type*} [Fintype ι] [Decidabl
     change U * D ^ p * star U = M ^ p * U * star U at hp
     rw [Matrix.mul_assoc (M ^ p) U (star U), hUt, Matrix.mul_one] at hp
     exact hp.symm
-  rw [hp, Matrix.trace_mul_cycle U (D ^ p) (star U), hU, Matrix.one_mul]
-  simp only [D, Matrix.diagonal_pow, Matrix.trace_diagonal, Pi.pow_apply]
+  rw [hp, trace_mul_cycle U (D ^ p) (star U), hU, Matrix.one_mul]
+  simp only [D, diagonal_pow, Matrix.trace_diagonal, Pi.pow_apply]
 private theorem eigenvalues_le_one_of_complement_psd {ι : Type*} [Fintype ι] [DecidableEq ι]
     {M : Matrix ι ι ℝ} (hM : M.IsHermitian) (hComp : (1 - M).PosSemidef) (i : ι) :
     hM.eigenvalues i ≤ 1 := by
@@ -5421,11 +5167,11 @@ private theorem eigenvalues_le_one_of_complement_psd {ι : Type*} [Fintype ι] [
   have hv : v ≠ 0 := (WithLp.ofLp_eq_zero 2).ne.2 (hM.eigenvectorBasis.orthonormal.ne_zero i)
   have he : M *ᵥ v = hM.eigenvalues i • v := hM.mulVec_eigenvectorBasis i
   have hf := hComp.quadratic_nonneg v
-  rw [Matrix.sub_mulVec, Matrix.one_mulVec, he, dotProduct_sub, dotProduct_smul, smul_eq_mul] at hf
+  rw [sub_mulVec, one_mulVec, he, dotProduct_sub, dotProduct_smul, smul_eq_mul] at hf
   have hp : 0 < dotProduct (star v) v := by
-    simpa only [Matrix.one_mulVec] using (Matrix.PosDef.one : (1 : Matrix ι ι ℝ).PosDef).quadratic_pos v hv
+    simpa using (PosDef.one : (1 : Matrix ι ι ℝ).PosDef).quadratic_pos v hv
   have hprod : 0 ≤ (1 - hM.eigenvalues i) * dotProduct (star v) v := by
-    simpa only [sub_mul, one_mul] using hf
+    simpa [sub_mul] using hf
   exact sub_nonneg.mp (nonneg_of_mul_nonneg_left hprod hp)
 private theorem round_unit_interval {x : ℝ} (hx : 0 ≤ x) (h1 : x ≤ 1) :
     |x - ((if (1 / 2 : ℝ) ≤ x then (1 : ℕ) else 0) : ℝ)| ≤ 2 * (x - x ^ 2) := by
@@ -5437,21 +5183,21 @@ private theorem round_unit_interval {x : ℝ} (hx : 0 ≤ x) (h1 : x ≤ 1) :
     nlinarith only [mul_nonneg hx (show 0 ≤ 1 - 2 * x by linarith only [hh'])]
 theorem exists_nat_trace_rounding {ι : Type*} [Fintype ι] [DecidableEq ι] {M : Matrix ι ι ℝ}
     (hM : M.PosSemidef) (hComp : (1 - M).PosSemidef) :
-    ∃ m : ℕ, |Matrix.trace M - (m : ℝ)| ≤ 2 * Matrix.trace (M - M * M) := by
+    ∃ m : ℕ, |trace M - (m : ℝ)| ≤ 2 * trace (M - M * M) := by
   let e := hM.isHermitian.eigenvalues
   let digit (i : ι) : ℕ := if (1 / 2 : ℝ) ≤ e i then 1 else 0
-  have ht : Matrix.trace M = ∑ i, e i := by
-    simpa only [pow_one, e] using trace_pow_eq_sum_eigenvalues hM.isHermitian 1
-  have ht₂ : Matrix.trace (M * M) = ∑ i, (e i) ^ 2 := by
+  have ht : trace M = ∑ i, e i := by
+    simpa [e] using trace_pow_eq_sum_eigenvalues hM.isHermitian 1
+  have ht₂ : trace (M * M) = ∑ i, (e i) ^ 2 := by
     simpa only [pow_two, e] using trace_pow_eq_sum_eigenvalues hM.isHermitian 2
   refine ⟨∑ i, digit i, ?_⟩
-  rw [Matrix.trace_sub, ht, ht₂, Nat.cast_sum, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
+  rw [trace_sub, ht, ht₂, Nat.cast_sum, ← sum_sub_distrib, ← sum_sub_distrib]
   calc
-    _ ≤ ∑ i, |e i - (digit i : ℝ)| := Finset.abs_sum_le_sum_abs _ _
-    _ ≤ ∑ i, 2 * (e i - e i ^ 2) := Finset.sum_le_sum fun i _ => by
-      simpa only [e, digit, Nat.cast_ite, Nat.cast_zero] using
+    _ ≤ ∑ i, |e i - (digit i : ℝ)| := abs_sum_le_sum_abs _ _
+    _ ≤ ∑ i, 2 * (e i - e i ^ 2) := sum_le_sum fun i _ => by
+      simpa [e, digit] using
         round_unit_interval (hM.eigenvalues_nonneg i) (eigenvalues_le_one_of_complement_psd hM.1 hComp i)
-    _ = _ := by rw [Finset.mul_sum]
+    _ = _ := by rw [mul_sum]
 private theorem nat_eq_of_abs_cast_sub_lt_one {m p : ℕ} (h : |(m : ℝ) - (p : ℝ)| < 1) : m = p := by
   by_contra hne
   rcases lt_or_gt_of_ne hne with hm | hp
@@ -5462,43 +5208,42 @@ private theorem nat_eq_of_abs_cast_sub_lt_one {m p : ℕ} (h : |(m : ℝ) - (p :
 theorem abs_trace_gap_le_trace_defect {ι : Type*} [Fintype ι] [DecidableEq ι]
     {M P : Matrix ι ι ℝ} (hM : M.PosSemidef) (hMcomp : (1 - M).PosSemidef)
     (hP : P.PosSemidef) (hPcomp : (1 - P).PosSemidef) (hIdem : P * P = P)
-    (hClose : |Matrix.trace M - Matrix.trace P| < 1 / 4)
-    (hDefect : 2 * Matrix.trace (M - M * M) < 1 / 4) :
-    |Matrix.trace M - Matrix.trace P| ≤ 2 * Matrix.trace (M - M * M) := by
+    (hClose : |trace M - trace P| < 1 / 4)
+    (hDefect : 2 * trace (M - M * M) < 1 / 4) :
+    |trace M - trace P| ≤ 2 * trace (M - M * M) := by
   obtain ⟨m, hm⟩ := exists_nat_trace_rounding hM hMcomp
   obtain ⟨p, hp⟩ := exists_nat_trace_rounding hP hPcomp
-  rw [hIdem, sub_self, Matrix.trace_zero, mul_zero, abs_nonpos_iff, sub_eq_zero] at hp
+  rw [hIdem, sub_self, trace_zero, mul_zero, abs_nonpos_iff, sub_eq_zero] at hp
   have hnear : |(m : ℝ) - (p : ℝ)| < 1 := by
     rw [← hp]
     calc
-      |(m : ℝ) - Matrix.trace P| ≤ |(m : ℝ) - Matrix.trace M| + |Matrix.trace M - Matrix.trace P| :=
+      |(m : ℝ) - trace P| ≤ |(m : ℝ) - trace M| + |trace M - trace P| :=
         abs_sub_le _ _ _
-      _ < 1 := by rw [abs_sub_comm (m : ℝ) (Matrix.trace M)]; linarith only [hm, hClose, hDefect]
+      _ < 1 := by rw [abs_sub_comm (m : ℝ) (trace M)]; linarith only [hm, hClose, hDefect]
   simpa only [nat_eq_of_abs_cast_sub_lt_one hnear, hp] using hm
 private theorem posSemidef_of_symmetric_idempotent {P : Weight n n} (hSym : P.IsSymm)
     (hIdem : P * P = P) : P.PosSemidef := by
-  simpa only [Matrix.conjTranspose_eq_transpose_of_trivial, hSym.eq, hIdem] using
+  simpa [hSym.eq, hIdem] using
     Matrix.posSemidef_conjTranspose_mul_self P
 private theorem projection_complement_posSemidef {P : Weight n n} (hSym : P.IsSymm)
     (hIdem : P * P = P) : (1 - P).PosSemidef := by
-  apply posSemidef_of_symmetric_idempotent (Matrix.isSymm_one.sub hSym)
-  simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.one_mul, Matrix.mul_one, hIdem]
-  abel
+  apply posSemidef_of_symmetric_idempotent (isSymm_one.sub hSym)
+  simp [Matrix.mul_sub, Matrix.sub_mul, hIdem] <;> abel
 private theorem sum_subtype_univ_eq_sum_filter {ι : Type*} [Fintype ι]
     (p : ι → Prop) [DecidablePred p] (f : ι → ℝ) :
     (∑ i : {i // p i}, f i.1) = ∑ i ∈ Finset.univ.filter p, f i := by
-  simpa only [Finset.subtype_univ] using
+  simpa using
     (Finset.sum_subtype_eq_sum_filter (s := (Finset.univ : Finset ι)) (p := p) f)
 private theorem sum_over_eigenvalue_blocks (e : Fin n → ℝ) (f : ℝ → Fin n → ℝ) :
     (∑ t ∈ Finset.univ.image e, ∑ i : {i // e i = t}, f t i.1) = ∑ i, f (e i) i := by
   classical
   calc
     _ = ∑ t ∈ Finset.univ.image e, ∑ i ∈ Finset.univ.filter (fun i => e i = t), f t i :=
-      Finset.sum_congr rfl fun t _ => sum_subtype_univ_eq_sum_filter _ _
+      sum_congr rfl fun t _ => sum_subtype_univ_eq_sum_filter _ _
     _ = ∑ t ∈ Finset.univ.image e, ∑ i ∈ Finset.univ.filter (fun i => e i = t), f (e i) i := by
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro t _
-      exact Finset.sum_congr rfl fun i hi => congrArg (fun z => f z i) (Finset.mem_filter.1 hi).2.symm
+      exact sum_congr rfl fun i hi => congrArg (fun z => f z i) (mem_filter.1 hi).2.symm
     _ = _ := Finset.sum_fiberwise_of_maps_to (fun i hi => Finset.mem_image_of_mem e hi) fun i => f (e i) i
 private theorem submatrix_projection_of_offBlock_zero {P : Weight n n} (hIdem : P * P = P)
     (p : Fin n → Prop) [DecidablePred p] (hCross : ∀ i j, p i → ¬ p j → P i j = 0) :
@@ -5517,10 +5262,10 @@ private theorem submatrix_projection_of_offBlock_zero {P : Weight n n} (hIdem : 
 theorem trace_submatrix_projection_defect {P : Weight n n} (hSym : P.IsSymm) (hIdem : P * P = P)
     (p : Fin n → Prop) [DecidablePred p] :
     let B := P.submatrix (fun i : {i // p i} => i.1) (fun i : {i // p i} => i.1)
-    Matrix.trace (B - B * B) = ∑ i : {i // p i}, ∑ j : {j // ¬ p j}, P i.1 j.1 ^ 2 := by
+    trace (B - B * B) = ∑ i : {i // p i}, ∑ j : {j // ¬ p j}, P i.1 j.1 ^ 2 := by
   dsimp only
-  simp only [Matrix.trace, Matrix.diag_apply, Matrix.sub_apply, Matrix.mul_apply, Matrix.submatrix_apply]
-  apply Finset.sum_congr rfl
+  simp only [trace, diag_apply, Matrix.sub_apply, mul_apply, Matrix.submatrix_apply]
+  apply sum_congr rfl
   intro i _
   have hs (j : Fin n) : P j i.1 = P i.1 j := congrArg (fun M : Weight n n => M i.1 j) hSym.eq
   have hfull := congrArg (fun M : Weight n n => M i.1 i.1) hIdem
@@ -5545,41 +5290,41 @@ private theorem eigBlock_projector_psd {P : Weight n n} (hSym : P.IsSymm) (hIdem
   rw [Matrix.submatrix_one f Subtype.val_injective] at h
   exact h
 private theorem eigBlock_projector_of_commutes {P : Weight n n} (hIdem : P * P = P)
-    (e : Fin n → ℝ) (hcomm : Matrix.diagonal e * P = P * Matrix.diagonal e) (z : ℝ) :
+    (e : Fin n → ℝ) (hcomm : diagonal e * P = P * diagonal e) (z : ℝ) :
     eigBlock e z P * eigBlock e z P = eigBlock e z P := by
   classical
   apply submatrix_projection_of_offBlock_zero hIdem (fun i => e i = z)
   intro i j hi hj
   have h := congrArg (fun M : Weight n n => M i j) hcomm
-  change (Matrix.diagonal e * P) i j = (P * Matrix.diagonal e) i j at h
-  rw [Matrix.diagonal_mul, Matrix.mul_diagonal] at h
+  change (diagonal e * P) i j = (P * diagonal e) i j at h
+  rw [diagonal_mul, mul_diagonal] at h
   have hne : e i - e j ≠ 0 := sub_ne_zero.mpr fun h' => hj (h'.symm.trans hi)
   have hz : (e i - e j) * P i j = 0 := by linarith only [h]
   exact (mul_eq_zero.mp hz).resolve_left hne
 private theorem trace_diagonal_mul_eq_sum_blocks (e : Fin n → ℝ) (P : Weight n n) :
-    Matrix.trace (Matrix.diagonal e * P) =
-      ∑ z ∈ Finset.univ.image e, z * Matrix.trace (eigBlock e z P) := by
+    trace (diagonal e * P) =
+      ∑ z ∈ Finset.univ.image e, z * trace (eigBlock e z P) := by
   classical
-  simp only [Matrix.trace, Matrix.diag_apply, Matrix.diagonal_mul, eigBlock, Matrix.submatrix_apply]
-  simp_rw [Finset.mul_sum]
+  simp only [trace, diag_apply, diagonal_mul, eigBlock, Matrix.submatrix_apply]
+  simp_rw [mul_sum]
   exact (sum_over_eigenvalue_blocks e (fun z i => z * P i i)).symm
 private theorem trace_block_defects_eq_offBlock (e : Fin n → ℝ) {P : Weight n n}
     (hSym : P.IsSymm) (hIdem : P * P = P) :
-    (∑ z ∈ Finset.univ.image e, Matrix.trace (eigBlock e z P - eigBlock e z P * eigBlock e z P)) =
+    (∑ z ∈ Finset.univ.image e, trace (eigBlock e z P - eigBlock e z P * eigBlock e z P)) =
       ∑ i, ∑ j, if e i = e j then 0 else P i j ^ 2 := by
   classical
   calc
     _ = ∑ z ∈ Finset.univ.image e, ∑ i : {i // e i = z}, ∑ j : {j // ¬ e j = z}, P i.1 j.1 ^ 2 :=
-      Finset.sum_congr rfl fun z _ => trace_submatrix_projection_defect hSym hIdem (fun i => e i = z)
+      sum_congr rfl fun z _ => trace_submatrix_projection_defect hSym hIdem (fun i => e i = z)
     _ = ∑ z ∈ Finset.univ.image e, ∑ i : {i // e i = z}, ∑ j : Fin n,
         if z = e j then 0 else P i.1 j ^ 2 := by
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro z _
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro i _
       rw [sum_subtype_univ_eq_sum_filter (fun j : Fin n => ¬ e j = z) (fun j => P i.1 j ^ 2),
-        Finset.sum_filter]
-      apply Finset.sum_congr rfl
+        sum_filter]
+      apply sum_congr rfl
       intro j _
       by_cases hz : e j = z
       · rw [if_neg (fun hne : ¬ e j = z => hne hz), if_pos hz.symm]
@@ -5588,78 +5333,78 @@ private theorem trace_block_defects_eq_offBlock (e : Fin n → ℝ) {P : Weight 
 private theorem offBlock_sq_le_commutator_sq (e : Fin n → ℝ) (P : Weight n n) {γ : ℝ}
     (hγ : 0 < γ) (hgap : ∀ i j, e i ≠ e j → γ ≤ |e i - e j|) :
     γ ^ 2 * (∑ i, ∑ j, if e i = e j then 0 else P i j ^ 2) ≤
-      ∑ i, ∑ j, ((Matrix.diagonal e * P - P * Matrix.diagonal e) i j) ^ 2 := by
+      ∑ i, ∑ j, ((diagonal e * P - P * diagonal e) i j) ^ 2 := by
   classical
-  simp only [Finset.mul_sum]
-  apply Finset.sum_le_sum
+  simp only [mul_sum]
+  apply sum_le_sum
   intro i _
-  apply Finset.sum_le_sum
+  apply sum_le_sum
   intro j _
-  rw [Matrix.sub_apply, Matrix.diagonal_mul, Matrix.mul_diagonal, mul_comm (P i j) (e j),
+  rw [Matrix.sub_apply, diagonal_mul, mul_diagonal, mul_comm (P i j) (e j),
     ← sub_mul, mul_pow]
   by_cases hij : e i = e j
   · rw [if_pos hij, mul_zero]
     exact mul_nonneg (sq_nonneg _) (sq_nonneg _)
   · rw [if_neg hij]
     have hsq : γ ^ 2 ≤ (e i - e j) ^ 2 := by
-      simpa only [sq_abs] using pow_le_pow_left₀ hγ.le (hgap i j hij) 2
+      simpa using pow_le_pow_left₀ hγ.le (hgap i j hij) 2
     exact mul_le_mul_of_nonneg_right hsq (sq_nonneg _)
 theorem eventually_trace_diag_gap_le_commutator (e : Fin n → ℝ) {b γ : ℝ}
     (hb : 0 ≤ b) (hcap : ∀ i, |e i| ≤ b) (hγ : 0 < γ)
     (hgap : ∀ i j, e i ≠ e j → γ ≤ |e i - e j|)
     {P₀ : Weight n n} (hP₀s : P₀.IsSymm) (hP₀i : P₀ * P₀ = P₀)
-    (hP₀c : Matrix.diagonal e * P₀ = P₀ * Matrix.diagonal e) :
+    (hP₀c : diagonal e * P₀ = P₀ * diagonal e) :
     ∀ᶠ P in 𝓝 P₀, P.IsSymm → P * P = P →
-      |Matrix.trace (Matrix.diagonal e * P) - Matrix.trace (Matrix.diagonal e * P₀)| ≤
-        (2 * b / γ ^ 2) * ∑ i, ∑ j, ((Matrix.diagonal e * P - P * Matrix.diagonal e) i j) ^ 2 := by
+      |trace (diagonal e * P) - trace (diagonal e * P₀)| ≤
+        (2 * b / γ ^ 2) * ∑ i, ∑ j, ((diagonal e * P - P * diagonal e) i j) ^ 2 := by
   classical
   let values := Finset.univ.image e
   let B := eigBlock e
   have hClose : ∀ᶠ P in 𝓝 P₀, ∀ z ∈ values,
-      |Matrix.trace (B z P) - Matrix.trace (B z P₀)| < 1 / 4 ∧
-      2 * Matrix.trace (B z P - B z P * B z P) < 1 / 4 := by
+      |trace (B z P) - trace (B z P₀)| < 1 / 4 ∧
+      2 * trace (B z P - B z P * B z P) < 1 / 4 := by
     refine (Finset.eventually_all values).2 fun z _ => ?_
     have hBlock : Continuous (B z) := continuous_id.matrix_submatrix Subtype.val Subtype.val
     have hBlockTr := hBlock.matrix_trace
-    have hTraceLim : Tendsto (fun P => |Matrix.trace (B z P) - Matrix.trace (B z P₀)|) (𝓝 P₀) (𝓝 0) := by
-      have h := (hBlockTr.tendsto P₀).sub_const (Matrix.trace (B z P₀))
-      simpa only [sub_self, abs_zero] using h.abs
-    have hDef : Continuous (fun P => 2 * Matrix.trace (B z P - B z P * B z P)) :=
+    have hTraceLim : Tendsto (fun P => |trace (B z P) - trace (B z P₀)|) (𝓝 P₀) (𝓝 0) := by
+      have h := (hBlockTr.tendsto P₀).sub_const (trace (B z P₀))
+      simpa using h.abs
+    have hDef : Continuous (fun P => 2 * trace (B z P - B z P * B z P)) :=
       continuous_const.mul ((hBlock.sub (hBlock.mul hBlock)).matrix_trace)
-    have hDefLim : Tendsto (fun P => 2 * Matrix.trace (B z P - B z P * B z P)) (𝓝 P₀) (𝓝 0) := by
-      simpa only [B, eigBlock_projector_of_commutes hP₀i e hP₀c z, sub_self, Matrix.trace_zero, mul_zero]
+    have hDefLim : Tendsto (fun P => 2 * trace (B z P - B z P * B z P)) (𝓝 P₀) (𝓝 0) := by
+      simpa [B, eigBlock_projector_of_commutes hP₀i e hP₀c z, mul_zero]
         using hDef.tendsto P₀
     exact ((tendsto_order.1 hTraceLim).2 (1 / 4) (by norm_num)).and
       ((tendsto_order.1 hDefLim).2 (1 / 4) (by norm_num))
   filter_upwards [hClose] with P hnear hPs hPi
   have hGap (z : ℝ) (hz : z ∈ values) :
-      |Matrix.trace (B z P) - Matrix.trace (B z P₀)| ≤ 2 * Matrix.trace (B z P - B z P * B z P) := by
+      |trace (B z P) - trace (B z P₀)| ≤ 2 * trace (B z P - B z P * B z P) := by
     obtain ⟨hM, hMc⟩ := eigBlock_projector_psd hPs hPi e z
     obtain ⟨hPb, hPbc⟩ := eigBlock_projector_psd hP₀s hP₀i e z
     exact abs_trace_gap_le_trace_defect hM hMc hPb hPbc
       (eigBlock_projector_of_commutes hP₀i e hP₀c z) (hnear z hz).1 (hnear z hz).2
   have hWeighted (z : ℝ) (hz : z ∈ values) :
-      |z * (Matrix.trace (B z P) - Matrix.trace (B z P₀))| ≤
-        (2 * b) * Matrix.trace (B z P - B z P * B z P) := by
+      |z * (trace (B z P) - trace (B z P₀))| ≤
+        (2 * b) * trace (B z P - B z P * B z P) := by
     rw [abs_mul]
     obtain ⟨i, _, hEq⟩ := Finset.mem_image.1 hz
     have hzcap : |z| ≤ b := hEq ▸ hcap i
     calc
-      _ ≤ |z| * (2 * Matrix.trace (B z P - B z P * B z P)) :=
+      _ ≤ |z| * (2 * trace (B z P - B z P * B z P)) :=
         mul_le_mul_of_nonneg_left (hGap z hz) (abs_nonneg _)
-      _ ≤ b * (2 * Matrix.trace (B z P - B z P * B z P)) :=
+      _ ≤ b * (2 * trace (B z P - B z P * B z P)) :=
         mul_le_mul_of_nonneg_right hzcap ((abs_nonneg _).trans (hGap z hz))
       _ = _ := by ring
-  rw [trace_diagonal_mul_eq_sum_blocks, trace_diagonal_mul_eq_sum_blocks, ← Finset.sum_sub_distrib]
+  rw [trace_diagonal_mul_eq_sum_blocks, trace_diagonal_mul_eq_sum_blocks, ← sum_sub_distrib]
   simp_rw [← mul_sub]
   have hγsq : γ ^ 2 ≠ 0 := pow_ne_zero _ hγ.ne'
   calc
-    _ ≤ ∑ z ∈ values, |z * (Matrix.trace (B z P) - Matrix.trace (B z P₀))| :=
-      Finset.abs_sum_le_sum_abs _ _
-    _ ≤ ∑ z ∈ values, (2 * b) * Matrix.trace (B z P - B z P * B z P) :=
-      Finset.sum_le_sum hWeighted
+    _ ≤ ∑ z ∈ values, |z * (trace (B z P) - trace (B z P₀))| :=
+      abs_sum_le_sum_abs _ _
+    _ ≤ ∑ z ∈ values, (2 * b) * trace (B z P - B z P * B z P) :=
+      sum_le_sum hWeighted
     _ = (2 * b) * (∑ i, ∑ j, if e i = e j then 0 else P i j ^ 2) := by
-      rw [← Finset.mul_sum]
+      rw [← mul_sum]
       exact congrArg (fun x : ℝ => (2 * b) * x) (trace_block_defects_eq_offBlock e hPs hPi)
     _ = (2 * b / γ ^ 2) * (γ ^ 2 * (∑ i, ∑ j, if e i = e j then 0 else P i j ^ 2)) := by
       field_simp [hγsq]
@@ -5670,48 +5415,47 @@ private theorem exists_eigenvalue_gap (e : Fin n → ℝ) :
   let f (p : Fin n × Fin n) := |e p.1 - e p.2|
   let indices := Finset.univ.filter fun p : Fin n × Fin n => e p.1 ≠ e p.2
   by_cases hh : indices.Nonempty
-  · obtain ⟨p, hp, hmin⟩ := Finset.exists_min_image indices f hh
-    refine ⟨f p, abs_pos.mpr (sub_ne_zero.mpr (Finset.mem_filter.1 hp).2), ?_⟩
+  · obtain ⟨p, hp, hmin⟩ := exists_min_image indices f hh
+    refine ⟨f p, abs_pos.mpr (sub_ne_zero.mpr (mem_filter.1 hp).2), ?_⟩
     intro i j hij
-    exact hmin (i, j) (Finset.mem_filter.2 ⟨Finset.mem_univ _, hij⟩)
+    exact hmin (i, j) (mem_filter.2 ⟨Finset.mem_univ _, hij⟩)
   · refine ⟨1, zero_lt_one, fun i j hij => False.elim (hh ?_)⟩
-    exact ⟨(i, j), Finset.mem_filter.2 ⟨Finset.mem_univ _, hij⟩⟩
+    exact ⟨(i, j), mem_filter.2 ⟨Finset.mem_univ _, hij⟩⟩
 private theorem trace_gram_eq_sum_squares (X : Weight k n) :
-    Matrix.trace (X * Xᵀ) = ∑ i, ∑ j, X i j ^ 2 := by
-  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Matrix.transpose_apply, pow_two]
+    trace (X * Xᵀ) = ∑ i, ∑ j, X i j ^ 2 := by
+  simp only [trace, diag_apply, mul_apply, transpose_apply, pow_two]
 private theorem sum_squares_orthogonal_conjugation (U : Weight n n) (hU : U * Uᵀ = 1)
     (X : Weight n n) :
     (∑ i, ∑ j, ((Uᵀ * X * U) i j) ^ 2) = ∑ i, ∑ j, X i j ^ 2 := by
   rw [← trace_gram_eq_sum_squares, ← trace_gram_eq_sum_squares,
-    Matrix.transpose_mul (Uᵀ * X) U, Matrix.transpose_mul Uᵀ X, Matrix.transpose_transpose]
+    transpose_mul (Uᵀ * X) U, transpose_mul Uᵀ X, transpose_transpose]
   have hEq : Uᵀ * X * U * (Uᵀ * (Xᵀ * U)) = Uᵀ * X * (U * Uᵀ) * Xᵀ * U := by
     simp only [Matrix.mul_assoc]
-  rw [hEq, hU, Matrix.mul_one, Matrix.mul_assoc Uᵀ X Xᵀ, Matrix.trace_mul_cycle,
+  rw [hEq, hU, Matrix.mul_one, Matrix.mul_assoc Uᵀ X Xᵀ, trace_mul_cycle,
     hU, Matrix.one_mul]
 theorem eventually_trace_gap_le_commutator {A P₀ : Weight n n} (hA : A.IsSymm)
     (hP₀s : P₀.IsSymm) (hP₀i : P₀ * P₀ = P₀) (hP₀c : A * P₀ = P₀ * A) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ P in 𝓝 P₀, P.IsSymm → P * P = P →
-      |Matrix.trace (A * P) - Matrix.trace (A * P₀)| ≤
+      |trace (A * P) - trace (A * P₀)| ≤
         C * ∑ i, ∑ j, ((A * P - P * A) i j) ^ 2 := by
   classical
-  have hAh : A.IsHermitian := Matrix.isHermitian_iff_isSymm.mpr hA
+  have hAh : A.IsHermitian := isHermitian_iff_isSymm.mpr hA
   let U : Weight n n := hAh.eigenvectorUnitary
   let e := hAh.eigenvalues
-  let D := Matrix.diagonal e
+  let D := diagonal e
   let compressA (P : Weight n n) := Uᵀ * P * U
   let b := ∑ i, |e i|
-  have hb : 0 ≤ b := Finset.sum_nonneg fun _ _ => abs_nonneg _
-  have hcap (i : Fin n) : |e i| ≤ b := Finset.single_le_sum (fun j _ => abs_nonneg (e j)) (Finset.mem_univ i)
+  have hb : 0 ≤ b := sum_nonneg fun _ _ => abs_nonneg _
+  have hcap (i : Fin n) : |e i| ≤ b := single_le_sum (fun j _ => abs_nonneg (e j)) (Finset.mem_univ i)
   obtain ⟨γ, hγ, hgap⟩ := exists_eigenvalue_gap e
   have hUU : U * Uᵀ = 1 := by
-    simpa only [U, ← Matrix.conjTranspose_eq_transpose_of_trivial, ← Matrix.star_eq_conjTranspose, Unitary.coe_star]
-      using Unitary.coe_mul_star_self hAh.eigenvectorUnitary
+    simpa [U, ← conjTranspose_eq_transpose_of_trivial, ← star_eq_conjTranspose]
+      using coe_mul_star_self hAh.eigenvectorUnitary
   have hUtU : Uᵀ * U = 1 := by
-    simpa only [U, ← Matrix.conjTranspose_eq_transpose_of_trivial, ← Matrix.star_eq_conjTranspose, Unitary.coe_star]
-      using Unitary.coe_star_mul_self hAh.eigenvectorUnitary
+    simpa [U, ← conjTranspose_eq_transpose_of_trivial, ← star_eq_conjTranspose]
+      using coe_star_mul_self hAh.eigenvectorUnitary
   have hSpec : A = U * D * Uᵀ := by
-    simpa only [U, D, e, Unitary.conjStarAlgAut_apply, RCLike.ofReal_real_eq_id, Function.id_comp,
-      Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using hAh.spectral_theorem
+    simpa [U, D, e, star_eq_conjTranspose] using hAh.spectral_theorem
   have hLeft (P : Weight n n) : D * compressA P = compressA (A * P) := by
     have hE : D * Uᵀ = Uᵀ * A := by
       rw [hSpec, ← Matrix.mul_assoc Uᵀ (U * D) Uᵀ, ← Matrix.mul_assoc Uᵀ U D, hUtU, Matrix.one_mul]
@@ -5723,12 +5467,12 @@ theorem eventually_trace_gap_le_commutator {A P₀ : Weight n n} (hA : A.IsSymm)
   have hCom (P : Weight n n) : D * compressA P - compressA P * D = compressA (A * P - P * A) := by
     rw [hLeft, hRight]
     simp only [compressA, Matrix.mul_sub, Matrix.sub_mul]
-  have hTr (P : Weight n n) : Matrix.trace (D * compressA P) = Matrix.trace (A * P) := by
+  have hTr (P : Weight n n) : trace (D * compressA P) = trace (A * P) := by
     rw [hLeft]
-    change Matrix.trace (Uᵀ * (A * P) * U) = Matrix.trace (A * P)
-    rw [Matrix.trace_mul_cycle, hUU, Matrix.one_mul]
+    change trace (Uᵀ * (A * P) * U) = trace (A * P)
+    rw [trace_mul_cycle, hUU, Matrix.one_mul]
   have hSym {P : Weight n n} (hp : P.IsSymm) : (compressA P).IsSymm := by
-    simp only [Matrix.IsSymm, compressA, Matrix.transpose_mul, Matrix.transpose_transpose,
+    simp only [IsSymm, compressA, transpose_mul, transpose_transpose,
       hp.eq, Matrix.mul_assoc]
   have hIdem {P : Weight n n} (hp : P * P = P) : compressA P * compressA P = compressA P := by
     have hEq : Uᵀ * P * U * (Uᵀ * P * U) = Uᵀ * P * (U * Uᵀ) * P * U := by
@@ -5742,30 +5486,30 @@ theorem eventually_trace_gap_le_commutator {A P₀ : Weight n n} (hA : A.IsSymm)
     (eventually_trace_diag_gap_le_commutator e hb hcap hγ hgap (hSym hP₀s) (hIdem hP₀i) hComm₀)
   filter_upwards [hev] with P h hp hi
   have hFinal := h (hSym hp) (hIdem hi)
-  change |Matrix.trace (D * compressA P) - Matrix.trace (D * compressA P₀)| ≤
+  change |trace (D * compressA P) - trace (D * compressA P₀)| ≤
     (2 * b / γ ^ 2) * ∑ i, ∑ j, ((D * compressA P - compressA P * D) i j) ^ 2 at hFinal
   simpa only [hTr, hCom, compressA, sum_squares_orthogonal_conjugation U hUU] using hFinal
 private theorem trace_nonneg_of_posSemidef {M : Weight n n} (hM : M.PosSemidef) :
-    0 ≤ Matrix.trace M := hM.trace_nonneg
+    0 ≤ trace M := hM.trace_nonneg
 private def frobeniusSq (X : Weight k n) : ℝ := ∑ i, ∑ j, X i j ^ 2
 private theorem frobeniusSq_nonneg (X : Weight k n) : 0 ≤ frobeniusSq X :=
-  Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _
+  sum_nonneg fun _ _ => sum_nonneg fun _ _ => sq_nonneg _
 private theorem frobeniusSq_mul_le {m : ℕ} (X : Weight k n) (Y : Weight n m) :
     frobeniusSq (X * Y) ≤ frobeniusSq X * frobeniusSq Y := by
   calc
     _ ≤ ∑ i, ∑ j, (∑ l, (X i l) ^ 2) * (∑ l, (Y l j) ^ 2) := by
-      apply Finset.sum_le_sum
+      apply sum_le_sum
       intro i _
-      apply Finset.sum_le_sum
+      apply sum_le_sum
       intro j _
-      exact Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun l => X i l) (fun l => Y l j)
+      exact sum_mul_sq_le_sq_mul_sq Finset.univ (fun l => X i l) (fun l => Y l j)
     _ = _ := by
-      simp only [← Finset.mul_sum, frobeniusSq]
-      rw [← Finset.sum_mul]
+      simp only [← mul_sum, frobeniusSq]
+      rw [← sum_mul]
       congr 1
-      rw [Finset.sum_comm]
+      rw [sum_comm]
 private theorem frame_projection_symm (Q : Weight k n) : (Qᵀ * Q).IsSymm := by
-  simp only [Matrix.IsSymm, Matrix.transpose_mul, Matrix.transpose_transpose]
+  simp only [IsSymm, transpose_mul, transpose_transpose]
 private theorem frame_projection_idem (Q : Weight k n) (hQ : Q * Qᵀ = 1) :
     (Qᵀ * Q) * (Qᵀ * Q) = Qᵀ * Q := by
   rw [← Matrix.mul_assoc (Qᵀ * Q) Qᵀ Q, Matrix.mul_assoc Qᵀ Q Qᵀ, hQ, Matrix.mul_one]
@@ -5780,7 +5524,7 @@ private theorem projector_right_cross_sq {A : Weight n n} (hA : A.IsSymm) (Q : W
   have hPi : P * P = P := frame_projection_idem Q hQ
   have hPC : (1 - P) * P = 0 := by rw [Matrix.sub_mul, Matrix.one_mul, hPi, sub_self]
   have hZt : Zᵀ = (1 - P) * A * P := by
-    simp only [Z, Matrix.transpose_mul, Matrix.transpose_sub, Matrix.transpose_one, hP, hA.eq,
+    simp only [Z, transpose_mul, transpose_sub, transpose_one, hP, hA.eq,
       Matrix.mul_assoc]
   have hComm : A * P - P * A = Zᵀ - Z := by
     rw [hZt]
@@ -5791,20 +5535,20 @@ private theorem projector_right_cross_sq {A : Weight n n} (hA : A.IsSymm) (Q : W
       simp only [Z, Matrix.mul_assoc]
     rw [he, hPC, Matrix.mul_zero, Matrix.zero_mul, Matrix.zero_mul]
   have hZtZt : Zᵀ * Zᵀ = 0 := by
-    simpa only [Matrix.transpose_mul, Matrix.transpose_zero] using congrArg Matrix.transpose hZZ
+    simpa using congrArg transpose hZZ
   have hCross : Z = Qᵀ * X := by simp only [X, Z, P, Matrix.mul_assoc]
   change frobeniusSq (A * P - P * A) = 2 * frobeniusSq X
   calc
     _ = 2 * frobeniusSq Z := by
       rw [hComm]
-      simp only [frobeniusSq, ← trace_gram_eq_sum_squares, Matrix.transpose_sub,
-        Matrix.transpose_transpose, Matrix.sub_mul, Matrix.mul_sub, hZZ, hZtZt, Matrix.trace_sub,
-        Matrix.trace_zero, Matrix.trace_add, sub_zero, zero_sub, sub_neg_eq_add, two_mul]
-      rw [Matrix.trace_mul_comm Zᵀ Z]
+      simp only [frobeniusSq, ← trace_gram_eq_sum_squares, transpose_sub,
+        transpose_transpose, Matrix.sub_mul, Matrix.mul_sub, hZZ, hZtZt, trace_sub,
+        trace_zero, trace_add, sub_zero, zero_sub, sub_neg_eq_add, two_mul]
+      rw [trace_mul_comm Zᵀ Z]
     _ = _ := by
       have hIsom : (Qᵀ * X) * (Qᵀ * X)ᵀ = Qᵀ * (X * Xᵀ) * Q := by
-        simp only [Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.mul_assoc]
-      simp only [frobeniusSq, ← trace_gram_eq_sum_squares, hCross, hIsom, Matrix.trace_mul_cycle,
+        simp only [transpose_mul, transpose_transpose, Matrix.mul_assoc]
+      simp only [frobeniusSq, ← trace_gram_eq_sum_squares, hCross, hIsom, trace_mul_cycle,
         hQ, Matrix.one_mul]
 private theorem frame_projection_commutes_of_cross_zero {A : Weight n n} (hA : A.IsSymm)
     (Q : Weight k n) (hZ : Q * A * (1 - Qᵀ * Q) = 0) : A * (Qᵀ * Q) = (Qᵀ * Q) * A := by
@@ -5815,9 +5559,8 @@ private theorem frame_projection_commutes_of_cross_zero {A : Weight n n} (hA : A
     rw [he, hZ, Matrix.mul_zero]
   have h₂ : (1 - P) * A * P = 0 := by
     have hP : Pᵀ = P := (frame_projection_symm Q).eq
-    simpa only [Matrix.transpose_mul, Matrix.transpose_sub, Matrix.transpose_one,
-      Matrix.transpose_zero, hP, hA.eq, Matrix.mul_assoc] using
-      congrArg Matrix.transpose h₁
+    simpa [hP, hA.eq, Matrix.mul_assoc] using
+      congrArg transpose h₁
   apply sub_eq_zero.mp
   change A * P - P * A = 0
   calc
@@ -5829,11 +5572,10 @@ private theorem projector_complement_sq_le (Q : Weight k n) (hQ : Q * Qᵀ = 1) 
   have hSym : P.IsSymm := frame_projection_symm Q
   have hId : P * P = P := frame_projection_idem Q hQ
   have hs : (1 - P) * (1 - P) = 1 - P := by
-    simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.one_mul, Matrix.mul_one, hId]
-    abel
+    simp [Matrix.mul_sub, Matrix.sub_mul, hId] <;> abel
   change frobeniusSq (1 - P) ≤ _
-  simp only [frobeniusSq, ← trace_gram_eq_sum_squares, Matrix.transpose_sub,
-    Matrix.transpose_one, hSym.eq, hs, Matrix.trace_sub, Matrix.trace_one, Fintype.card_fin,
+  simp only [frobeniusSq, ← trace_gram_eq_sum_squares, transpose_sub,
+    transpose_one, hSym.eq, hs, trace_sub, trace_one, card_fin,
     sub_le_self_iff]
   exact trace_nonneg_of_posSemidef (posSemidef_of_symmetric_idempotent hSym hId)
 private theorem endpoint_commutator_le_residual {A : Weight n n} (hA : A.PosDef) (Y Q : Weight k n)
@@ -5842,10 +5584,10 @@ private theorem endpoint_commutator_le_residual {A : Weight n n} (hA : A.PosDef)
     frobeniusSq (A * P - P * A) ≤ (2 * frobeniusSq A * n) * frobeniusSq (Y * A⁻¹ - Q) := by
   let P := Qᵀ * Q
   let L := Y * A⁻¹ - Q
-  have hAs : A.IsSymm := Matrix.isHermitian_iff_isSymm.mp hA.isHermitian
+  have hAs : A.IsSymm := isHermitian_iff_isSymm.mp hA.isHermitian
   have hL : Q * A * (1 - P) = -(L * A * (1 - P)) := by
     have hY : Y * (1 - P) = 0 := by rw [Matrix.mul_sub, Matrix.mul_one, hSupport, sub_self]
-    simp only [L, Matrix.sub_mul, Matrix.nonsing_inv_mul_cancel_right A Y hA.det_pos.ne'.isUnit,
+    simp only [L, Matrix.sub_mul, nonsing_inv_mul_cancel_right A Y hA.det_pos.ne'.isUnit,
       hY, zero_sub, neg_neg]
   have hneg (X : Weight k n) : frobeniusSq (-X) = frobeniusSq X := by
     simp only [frobeniusSq, Matrix.neg_apply, neg_sq]
@@ -5865,10 +5607,10 @@ theorem eventually_endpoint_energy_gap_le_residual {A : Weight n n} (hA : A.PosD
     {Q₀ : Weight k n} (hQ₀ : Q₀ * Q₀ᵀ = 1) (hZ₀ : Q₀ * A * (1 - Q₀ᵀ * Q₀) = 0) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ Q in 𝓝 Q₀, ∀ (Y : Weight k n) (R : Weight k k),
       Q * Qᵀ = 1 → Y * Qᵀ = R → Y * (Qᵀ * Q) = Y →
-      |(1 / 2 : ℝ) * Matrix.trace (Y * A⁻¹ * Yᵀ) - Matrix.trace R +
-        (1 / 2 : ℝ) * Matrix.trace (A * (Q₀ᵀ * Q₀))| ≤
+      |(1 / 2 : ℝ) * trace (Y * A⁻¹ * Yᵀ) - trace R +
+        (1 / 2 : ℝ) * trace (A * (Q₀ᵀ * Q₀))| ≤
       C * ∑ i, ∑ j, (Y * A⁻¹ - Q) i j ^ 2 := by
-  have hAs : A.IsSymm := Matrix.isHermitian_iff_isSymm.mp hA.isHermitian
+  have hAs : A.IsSymm := isHermitian_iff_isSymm.mp hA.isHermitian
   obtain ⟨C, hC, hev⟩ := eventually_trace_gap_le_commutator hAs
     (frame_projection_symm Q₀) (frame_projection_idem Q₀ hQ₀)
     (frame_projection_commutes_of_cross_zero hAs Q₀ hZ₀)
@@ -5878,29 +5620,27 @@ theorem eventually_endpoint_energy_gap_le_residual {A : Weight n n} (hA : A.PosD
   let c := 2 * frobeniusSq A * n
   have hc : 0 ≤ c := by
     dsimp [c]
-    exact mul_nonneg (mul_nonneg (by norm_num) (frobeniusSq_nonneg _)) (Nat.cast_nonneg _)
+    exact mul_nonneg (mul_nonneg (by norm_num) (frobeniusSq_nonneg _)) (cast_nonneg _)
   refine ⟨(b + C * c) / 2, div_nonneg (add_nonneg hb.le (mul_nonneg hC hc)) (by norm_num), ?_⟩
   filter_upwards [hNear] with Q h Y R hQ hYQ hSupport
   let P := Qᵀ * Q
   let L := Y * A⁻¹ - Q
-  have hGap : |Matrix.trace (A * P) - Matrix.trace (A * (Q₀ᵀ * Q₀))| ≤ C * (c * frobeniusSq L) := by
+  have hGap : |trace (A * P) - trace (A * (Q₀ᵀ * Q₀))| ≤ C * (c * frobeniusSq L) := by
     exact (h (frame_projection_symm Q) (frame_projection_idem Q hQ)).trans
       (mul_le_mul_of_nonneg_left (endpoint_commutator_le_residual hA Y Q hQ hSupport) hC)
-  have hTrace : Matrix.trace (L * A * Lᵀ) ≤ b * frobeniusSq L := by
+  have hTrace : trace (L * A * Lᵀ) ≤ b * frobeniusSq L := by
     have hB := trace_nonneg_of_posSemidef (hAcap.mul_mul_conjTranspose_same L)
-    simpa only [Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.mul_sub, Matrix.sub_mul,
-      Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, Matrix.trace_sub, Matrix.trace_smul,
-      smul_eq_mul, sub_nonneg, trace_gram_eq_sum_squares, frobeniusSq] using hB
-  have hTrNonneg : 0 ≤ Matrix.trace (L * A * Lᵀ) := by
-    simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using
+    simpa [Matrix.mul_sub, Matrix.sub_mul, trace_gram_eq_sum_squares, frobeniusSq] using hB
+  have hTrNonneg : 0 ≤ trace (L * A * Lᵀ) := by
+    simpa using
       trace_nonneg_of_posSemidef (hA.posSemidef.mul_mul_conjTranspose_same L)
   rw [endpoint_potential_square hA Y Q hYQ]
-  change |(1 / 2 : ℝ) * Matrix.trace (L * A * Lᵀ) - (1 / 2 : ℝ) * Matrix.trace (A * P) +
-    (1 / 2 : ℝ) * Matrix.trace (A * (Q₀ᵀ * Q₀))| ≤ ((b + C * c) / 2) * frobeniusSq L
-  have he : (1 / 2 : ℝ) * Matrix.trace (L * A * Lᵀ) - (1 / 2 : ℝ) * Matrix.trace (A * P) +
-      (1 / 2 : ℝ) * Matrix.trace (A * (Q₀ᵀ * Q₀)) =
-      (1 / 2 : ℝ) * Matrix.trace (L * A * Lᵀ) -
-      (1 / 2 : ℝ) * (Matrix.trace (A * P) - Matrix.trace (A * (Q₀ᵀ * Q₀))) := by ring
+  change |(1 / 2 : ℝ) * trace (L * A * Lᵀ) - (1 / 2 : ℝ) * trace (A * P) +
+    (1 / 2 : ℝ) * trace (A * (Q₀ᵀ * Q₀))| ≤ ((b + C * c) / 2) * frobeniusSq L
+  have he : (1 / 2 : ℝ) * trace (L * A * Lᵀ) - (1 / 2 : ℝ) * trace (A * P) +
+      (1 / 2 : ℝ) * trace (A * (Q₀ᵀ * Q₀)) =
+      (1 / 2 : ℝ) * trace (L * A * Lᵀ) -
+      (1 / 2 : ℝ) * (trace (A * P) - trace (A * (Q₀ᵀ * Q₀))) := by ring
   rw [he]
   refine (abs_sub _ _).trans ?_
   rw [abs_mul, abs_mul, abs_of_nonneg hTrNonneg, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
@@ -5909,35 +5649,34 @@ private theorem frobeniusSq_neg (X : Weight k n) : frobeniusSq (-X) = frobeniusS
   simp only [frobeniusSq, Matrix.neg_apply, neg_sq]
 private theorem frobeniusSq_smul (c : ℝ) (X : Weight k n) :
     frobeniusSq (c • X) = c ^ 2 * frobeniusSq X := by
-  simp only [frobeniusSq, Matrix.smul_apply, smul_eq_mul, mul_pow, Finset.mul_sum]
+  simp only [frobeniusSq, Matrix.smul_apply, smul_eq_mul, mul_pow, mul_sum]
 private theorem frobeniusSq_add_le (X Y : Weight k n) :
     frobeniusSq (X + Y) ≤ 2 * (frobeniusSq X + frobeniusSq Y) := by
   unfold frobeniusSq
-  simp only [← Finset.sum_add_distrib, Finset.mul_sum]
-  apply Finset.sum_le_sum
+  simp only [← sum_add_distrib, mul_sum]
+  apply sum_le_sum
   intro i _
-  apply Finset.sum_le_sum
+  apply sum_le_sum
   intro j _
   rw [Matrix.add_apply]
   nlinarith only [sq_nonneg (X i j - Y i j)]
 private theorem trace_sq_le_frobeniusSq (M : Weight k k) :
-    Matrix.trace M ^ 2 ≤ (k : ℝ) * frobeniusSq M := by
+    trace M ^ 2 ≤ (k : ℝ) * frobeniusSq M := by
   have hs : (∑ i, M i i ^ 2) ≤ frobeniusSq M := by
-    apply Finset.sum_le_sum
+    apply sum_le_sum
     intro i _
-    exact Finset.single_le_sum (fun j _ => sq_nonneg (M i j)) (Finset.mem_univ i)
+    exact single_le_sum (fun j _ => sq_nonneg (M i j)) (Finset.mem_univ i)
   calc
     _ ≤ (k : ℝ) * ∑ i, M i i ^ 2 := by
-      simpa only [Matrix.trace, Matrix.diag_apply, one_mul, one_pow, Finset.sum_const,
-        Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one] using
-        Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun _ : Fin k => (1 : ℝ)) (fun i => M i i)
-    _ ≤ _ := mul_le_mul_of_nonneg_left hs (Nat.cast_nonneg _)
+      simpa [trace] using
+        sum_mul_sq_le_sq_mul_sq Finset.univ (fun _ : Fin k => (1 : ℝ)) (fun i => M i i)
+    _ ≤ _ := mul_le_mul_of_nonneg_left hs (cast_nonneg _)
 private theorem trace_weighted_average_gap {R N S : Weight k k} (hR : R.PosSemidef)
     (hN : N.IsSymm) (hS : S.IsSymm) {q c : ℝ} (hq : 0 ≤ q) (hε : 0 ≤ 1 - q) (hc : 0 < c)
     (hNlow : (N - c • (1 : Weight k k)).PosSemidef)
     (hSlow : (S - c • (1 : Weight k k)).PosSemidef)
     (hSquare : R * R = q • (N * N) + (1 - q) • (S * S)) :
-    |Matrix.trace R - q * Matrix.trace N - (1 - q) * Matrix.trace S| ≤
+    |trace R - q * trace N - (1 - q) * trace S| ≤
       (1 + (k : ℝ) * (q * (1 - q)) ^ 2 / c ^ 2) * frobeniusSq (N - S) := by
   let L := q • N + (1 - q) • S
   let D := frobeniusSq (N - S)
@@ -5960,21 +5699,21 @@ private theorem trace_weighted_average_gap {R N S : Weight k k} (hR : R.PosSemid
     apply div_le_div_of_nonneg_right _ (sq_nonneg _)
     simpa only [D, pow_two] using mul_le_mul_of_nonneg_left
       (frobeniusSq_mul_le (N - S) (N - S)) (sq_nonneg (q * (1 - q)))
-  have hTrace : Matrix.trace (R - L) ^ 2 ≤ C * D ^ 2 := by
+  have hTrace : trace (R - L) ^ 2 ≤ C * D ^ 2 := by
     calc
       _ ≤ (k : ℝ) * frobeniusSq (R - L) := trace_sq_le_frobeniusSq _
       _ ≤ (k : ℝ) * ((q * (1 - q)) ^ 2 * D ^ 2 / c ^ 2) :=
-        mul_le_mul_of_nonneg_left hFrob (Nat.cast_nonneg _)
+        mul_le_mul_of_nonneg_left hFrob (cast_nonneg _)
       _ = _ := by dsimp [C]; ring
   have hC : 0 ≤ C := by dsimp only [C]; positivity
   have hC2 : C ≤ (1 + C) ^ 2 := by nlinarith only [hC, sq_nonneg C]
-  have hAbs : |Matrix.trace (R - L)| ≤ (1 + C) * D := by
+  have hAbs : |trace (R - L)| ≤ (1 + C) * D := by
     apply abs_le_of_sq_le_sq _ (mul_nonneg (by positivity) (frobeniusSq_nonneg _))
     rw [mul_pow]
     exact hTrace.trans (mul_le_mul_of_nonneg_right hC2 (sq_nonneg _))
-  have hEq := Matrix.trace_sub R L
-  simp only [L, Matrix.trace_add, Matrix.trace_smul, smul_eq_mul] at hEq
-  have he : Matrix.trace R - q * Matrix.trace N - (1 - q) * Matrix.trace S = Matrix.trace (R - L) :=
+  have hEq := trace_sub R L
+  simp only [L, trace_add, trace_smul, smul_eq_mul] at hEq
+  have he : trace R - q * trace N - (1 - q) * trace S = trace (R - L) :=
     by linarith only [hEq]
   simpa only [he, C, D] using hAbs
 private theorem frobeniusSq_three_mul_le {m p : ℕ} (X : Weight k n) (Y : Weight n m)
@@ -5984,14 +5723,14 @@ private theorem frobeniusSq_three_mul_le {m p : ℕ} (X : Weight k n) (Y : Weigh
 private theorem inverse_sub_eq_sandwich {N S : Weight k k} (hN : N.PosDef) (hS : S.PosDef) :
     N⁻¹ - S⁻¹ = N⁻¹ * (S - N) * S⁻¹ := by
   rw [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc N⁻¹ S S⁻¹,
-    Matrix.mul_nonsing_inv S hS.det_pos.ne'.isUnit, Matrix.mul_one,
-    Matrix.nonsing_inv_mul N hN.det_pos.ne'.isUnit, Matrix.one_mul]
+    mul_nonsing_inv S hS.det_pos.ne'.isUnit, Matrix.mul_one,
+    nonsing_inv_mul N hN.det_pos.ne'.isUnit, Matrix.one_mul]
 private theorem frobeniusSq_diff_le_inverse_diff {N S : Weight k k} (hN : N.PosDef) (hS : S.PosDef) :
     frobeniusSq (N - S) ≤ frobeniusSq N * frobeniusSq (N⁻¹ - S⁻¹) * frobeniusSq S := by
   have hE : N - S = N * (S⁻¹ - N⁻¹) * S := by
     rw [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc N S⁻¹ S,
-      Matrix.nonsing_inv_mul S hS.det_pos.ne'.isUnit, Matrix.mul_one,
-      Matrix.mul_nonsing_inv N hN.det_pos.ne'.isUnit, Matrix.one_mul]
+      nonsing_inv_mul S hS.det_pos.ne'.isUnit, Matrix.mul_one,
+      mul_nonsing_inv N hN.det_pos.ne'.isUnit, Matrix.one_mul]
   rw [hE]
   simpa only [← neg_sub N⁻¹ S⁻¹, frobeniusSq_neg] using frobeniusSq_three_mul_le N (S⁻¹ - N⁻¹) S
 private theorem frobeniusSq_square_diff_le (N S : Weight k k) :
@@ -6012,7 +5751,7 @@ theorem strict_polar_error_bounds (A : Weight n n) {q c b : ℝ}
       (∑ i, ∑ j, N i j ^ 2) ≤ b → (∑ i, ∑ j, S i j ^ 2) ≤ b →
       (∑ i, ∑ j, N⁻¹ i j ^ 2) ≤ b → (∑ i, ∑ j, R⁻¹ i j ^ 2) ≤ b →
       (∑ i, ∑ j, Y i j ^ 2) ≤ b →
-      (|Matrix.trace R - q * Matrix.trace N - (1 - q) * Matrix.trace S| ≤
+      (|trace R - q * trace N - (1 - q) * trace S| ≤
         C * ∑ i, ∑ j, (N⁻¹ - S⁻¹) i j ^ 2) ∧
       (∑ i, ∑ j, (Y * A⁻¹ - R⁻¹ * Y) i j ^ 2) ≤
         C * ((∑ i, ∑ j, (Y * A⁻¹ - N⁻¹ * Y) i j ^ 2) + (∑ i, ∑ j, (N⁻¹ - S⁻¹) i j ^ 2)) := by
@@ -6033,8 +5772,8 @@ theorem strict_polar_error_bounds (A : Weight n n) {q c b : ℝ}
   let x := frobeniusSq (Y * A⁻¹ - N⁻¹ * Y)
   have hj : 0 ≤ j := frobeniusSq_nonneg _
   have hx : 0 ≤ x := frobeniusSq_nonneg _
-  have hNs : N.IsSymm := Matrix.isHermitian_iff_isSymm.mp hN.isHermitian
-  have hSs : S.IsSymm := Matrix.isHermitian_iff_isSymm.mp hS.isHermitian
+  have hNs : N.IsSymm := isHermitian_iff_isSymm.mp hN.isHermitian
+  have hSs : S.IsSymm := isHermitian_iff_isSymm.mp hS.isHermitian
   have hD : d ≤ b ^ 2 * j := by
     calc
       d ≤ frobeniusSq N * j * frobeniusSq S := frobeniusSq_diff_le_inverse_diff hN hS
@@ -6099,8 +5838,8 @@ theorem eventually_strict_energy_gap_le_residual {A : Weight n n} (hA : A.PosDef
       (∑ i, ∑ j, N i j ^ 2) ≤ b → (∑ i, ∑ j, S i j ^ 2) ≤ b →
       (∑ i, ∑ j, N⁻¹ i j ^ 2) ≤ b → (∑ i, ∑ j, R⁻¹ i j ^ 2) ≤ b →
       (∑ i, ∑ j, Y i j ^ 2) ≤ b →
-      |(1 / 2 : ℝ) * Matrix.trace (Y * A⁻¹ * Yᵀ) - q * Matrix.trace N -
-        (1 - q) * Matrix.trace S + (1 / 2 : ℝ) * Matrix.trace (A * (Q₀ᵀ * Q₀))| ≤
+      |(1 / 2 : ℝ) * trace (Y * A⁻¹ * Yᵀ) - q * trace N -
+        (1 - q) * trace S + (1 / 2 : ℝ) * trace (A * (Q₀ᵀ * Q₀))| ≤
       C * ((∑ i, ∑ j, (Y * A⁻¹ - N⁻¹ * Y) i j ^ 2) +
         (∑ i, ∑ j, (((1 - q) / 2) • (N⁻¹ - S⁻¹)) i j ^ 2)) := by
   obtain ⟨C₁, hC₁, hNear⟩ := eventually_endpoint_energy_gap_le_residual hA hQ₀ hZ₀
@@ -6114,7 +5853,7 @@ theorem eventually_strict_energy_gap_le_residual {A : Weight n n} (hA : A.PosDef
   have hGram : Q * Qᵀ = 1 ∧ Y * Qᵀ = R := by
     rw [hQeq]
     exact polar_rectangular_gram hR Y hYY
-  have hYeq : R * Q = Y := by rw [hQeq, Matrix.mul_nonsing_inv_cancel_left R Y hR.det_pos.ne'.isUnit]
+  have hYeq : R * Q = Y := by rw [hQeq, mul_nonsing_inv_cancel_left R Y hR.det_pos.ne'.isUnit]
   have hSupport : Y * (Qᵀ * Q) = Y := by rw [← Matrix.mul_assoc, hGram.2, hYeq]
   have hEnd := hQ Y R hGram.1 hGram.2 hSupport
   let J := ((1 - q) / 2) • (N⁻¹ - S⁻¹)
@@ -6133,15 +5872,15 @@ theorem eventually_strict_energy_gap_le_residual {A : Weight n n} (hA : A.PosDef
   obtain ⟨hgap, hgrad⟩ := hPolar Y hR hN hS hNlo hSlo hSquare hNb hSb hNinvb hRinvb hYb
   change frobeniusSq (Y * A⁻¹ - R⁻¹ * Y) ≤ C₂ * (gY + j) at hgrad
   have hGrad : frobeniusSq (Y * A⁻¹ - Q) ≤ C₂ * (gY + j) := by rwa [hQeq]
-  have hBase : |(1 / 2 : ℝ) * Matrix.trace (Y * A⁻¹ * Yᵀ) - Matrix.trace R +
-        (1 / 2 : ℝ) * Matrix.trace (A * (Q₀ᵀ * Q₀))| ≤ (C₁ * C₂) * (gY + j) :=
+  have hBase : |(1 / 2 : ℝ) * trace (Y * A⁻¹ * Yᵀ) - trace R +
+        (1 / 2 : ℝ) * trace (A * (Q₀ᵀ * Q₀))| ≤ (C₁ * C₂) * (gY + j) :=
     hEnd.trans ((mul_le_mul_of_nonneg_left hGrad hC₁).trans_eq (by ring))
-  have hErr : |Matrix.trace R - q * Matrix.trace N - (1 - q) * Matrix.trace S| ≤ C₂ * j := hgap
-  have he : (1 / 2 : ℝ) * Matrix.trace (Y * A⁻¹ * Yᵀ) - q * Matrix.trace N -
-        (1 - q) * Matrix.trace S + (1 / 2 : ℝ) * Matrix.trace (A * (Q₀ᵀ * Q₀)) =
-      ((1 / 2 : ℝ) * Matrix.trace (Y * A⁻¹ * Yᵀ) - Matrix.trace R +
-        (1 / 2 : ℝ) * Matrix.trace (A * (Q₀ᵀ * Q₀))) +
-      (Matrix.trace R - q * Matrix.trace N - (1 - q) * Matrix.trace S) := by ring
+  have hErr : |trace R - q * trace N - (1 - q) * trace S| ≤ C₂ * j := hgap
+  have he : (1 / 2 : ℝ) * trace (Y * A⁻¹ * Yᵀ) - q * trace N -
+        (1 - q) * trace S + (1 / 2 : ℝ) * trace (A * (Q₀ᵀ * Q₀)) =
+      ((1 / 2 : ℝ) * trace (Y * A⁻¹ * Yᵀ) - trace R +
+        (1 / 2 : ℝ) * trace (A * (Q₀ᵀ * Q₀))) +
+      (trace R - q * trace N - (1 - q) * trace S) := by ring
   rw [he]
   change _ ≤ C₃ * (1 + cε) * (gY + gT)
   refine (abs_add_le _ _).trans ((add_le_add hBase hErr).trans ?_)
@@ -6184,14 +5923,14 @@ private theorem hasDerivWithinAt_const_left_matrix_mul {a b c : ℕ}
     (L : Weight a b) {X : ℝ → Weight b c} {X' : Weight b c} {s : Set ℝ} {t : ℝ}
     (hd : ∀ i j, HasDerivWithinAt (fun u => X u i j) (X' i j) s t) (i : Fin a) (j : Fin c) :
     HasDerivWithinAt (fun u => (L * X u) i j) ((L * X') i j) s t := by
-  simpa only [Matrix.zero_mul, zero_add] using
+  simpa using
     hasDerivWithinAt_matrix_mul_apply (X' := (0 : Weight a b))
       (fun a b => hasDerivWithinAt_const t s (L a b)) hd i j
 private theorem hasDerivWithinAt_const_right_matrix_mul {a b c : ℕ}
     {X : ℝ → Weight a b} {X' : Weight a b} (R : Weight b c) {s : Set ℝ} {t : ℝ}
     (hd : ∀ i j, HasDerivWithinAt (fun u => X u i j) (X' i j) s t) (i : Fin a) (j : Fin c) :
     HasDerivWithinAt (fun u => (X u * R) i j) ((X' * R) i j) s t := by
-  simpa only [Matrix.mul_zero, add_zero] using
+  simpa using
     hasDerivWithinAt_matrix_mul_apply (Y' := (0 : Weight b c)) hd
       (fun a b => hasDerivWithinAt_const t s (R a b)) i j
 theorem IsSolution.hasDerivWithinAt_projected_feedforward {τ : ℝ} {A : Weight n n}
@@ -6222,7 +5961,7 @@ theorem IsSolution.hasDerivWithinAt_projected_normalizedDefect {τ : ℝ} (hτ :
   rw [(compressedGramRoot_spec V (h t ht).1).2]
   have hd := hasDerivWithinAt_const_right_matrix_mul V
     (hasDerivWithinAt_const_left_matrix_mul Vᵀ (h.hasDerivWithinAt_normalizedDefect hτ hε hA ht)) i j
-  simpa only [compress, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_sub, Matrix.sub_mul] using hd
+  simpa [compress, Matrix.mul_sub, Matrix.sub_mul] using hd
 private theorem feedforwardError_entry_bound {A : Weight n n} {X F : Weight r n} {N : Weight r r}
     {B R e : ℝ} (hA : ∀ i j, |A i j| ≤ R)
     (hF : ∀ i j, |(F - N⁻¹ * X) i j| ≤ B * e) (i : Fin r) (j : Fin n) :
@@ -6246,11 +5985,11 @@ theorem IsSolution.eventually_slowDynamics {τ κ : ℝ}
       N.PosDef ∧
         (∀ i j, HasDerivWithinAt (fun s => X s i j) ((idealSlowFeedforward A (X t) N + E) i j) (Ici 0) t) ∧
         (∀ i j, HasDerivWithinAt (fun s => T s i j) (((4 : ℝ) • (N * N - T t)) i j) (Ici 0) t) ∧
-        (∀ i j, |E i j| ≤ B * Real.exp (-(t / (2 * τ)))) := by
+        (∀ i j, |E i j| ≤ B * exp (-(t / (2 * τ)))) := by
   obtain ⟨B, hB, hErr⟩ := h.eventually_compressedGramRoot_filter_error hτ hhalf.le hκ hA hK hdom U V hU hV hKV hproj
   obtain ⟨R, hR, hAbound⟩ := fixed_matrix_entry_abs_bound A
   refine ⟨2 * (n : ℝ) * (B * R), by positivity, ?_⟩
-  have hAs : A.IsSymm := Matrix.isHermitian_iff_isSymm.mp hA.isHermitian
+  have hAs : A.IsSymm := isHermitian_iff_isSymm.mp hA.isHermitian
   have hε : 1 - 2 * τ ≠ 0 := by linarith
   filter_upwards [hErr, eventually_ge_atTop (0 : ℝ)] with t ht₀ ht
   dsimp only at ht₀ ⊢
@@ -6261,17 +6000,16 @@ theorem IsSolution.eventually_slowDynamics {τ κ : ℝ}
 theorem IsSolution.endpoint_defect_eq {A : Weight n n} (hA : A.IsSymm)
     {W : ℝ → Weight k n} {M : ℝ → Weight k k} (h : IsSolution (1 / 2) A W M)
     {t : ℝ} (ht : 0 ≤ t) :
-    defect (1 / 2) (W t) (M t) = Real.exp (-(4 * t)) • defect (1 / 2) (W 0) (M 0) := by
+    defect (1 / 2) (W t) (M t) = exp (-(4 * t)) • defect (1 / 2) (W 0) (M 0) := by
   ext i j
   let D := fun u => defect (1 / 2) (W u) (M u) i j
-  let f := fun u => Real.exp (4 * u) * D u
+  let f := fun u => exp (4 * u) * D u
   have hd (u : ℝ) (hu : 0 ≤ u) : HasDerivWithinAt D ((-4) * D u) (Ici 0) u := by
     have hx := h.hasDerivWithinAt_defect (by norm_num : (1 / 2 : ℝ) ≠ 0) hA hu i j
-    simpa only [show 4 * (1 - 2 * (1 / 2 : ℝ)) = 0 by norm_num, zero_smul, add_zero,
-      Matrix.smul_apply, smul_eq_mul, D] using hx
+    simpa [show 4 * (1 - 2 * (1 / 2 : ℝ)) = 0 by norm_num, D] using hx
   have hf (u : ℝ) (hu : 0 ≤ u) : HasDerivWithinAt f 0 (Ici 0) u := by
-    have he : HasDerivAt (fun s : ℝ => Real.exp (4 * s)) (Real.exp (4 * u) * 4) u := by
-      simpa only [mul_one] using ((hasDerivAt_id' u).const_mul 4).exp
+    have he : HasDerivAt (fun s : ℝ => exp (4 * s)) (exp (4 * u) * 4) u := by
+      simpa using ((hasDerivAt_id' u).const_mul 4).exp
     convert! he.hasDerivWithinAt.fun_mul (hd u hu) using 1
     ring
   have hcont : ContinuousOn f (Ici 0) := fun u hu => (hf u hu).continuousWithinAt
@@ -6283,54 +6021,23 @@ theorem IsSolution.endpoint_defect_eq {A : Weight n n} (hA : A.IsSymm)
   have hm : MonotoneOn f (Ici 0) := monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici _)
     hcont hdi fun _ _ => le_rfl
   have hf_eq : f t = f 0 := le_antisymm (ha (mem_Ici.mpr le_rfl) ht ht) (hm (mem_Ici.mpr le_rfl) ht ht)
-  change Real.exp (4 * t) * D t = Real.exp (4 * 0) * D 0 at hf_eq
-  rw [mul_zero, Real.exp_zero, one_mul] at hf_eq
-  have hh := congrArg (fun x : ℝ => Real.exp (-(4 * t)) * x) hf_eq
-  change Real.exp (-(4 * t)) * (Real.exp (4 * t) * D t) = Real.exp (-(4 * t)) * D 0 at hh
-  rw [← mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul] at hh
+  change exp (4 * t) * D t = exp (4 * 0) * D 0 at hf_eq
+  rw [mul_zero, exp_zero, one_mul] at hf_eq
+  have hh := congrArg (fun x : ℝ => exp (-(4 * t)) * x) hf_eq
+  change exp (-(4 * t)) * (exp (4 * t) * D t) = exp (-(4 * t)) * D 0 at hh
+  rw [← mul_assoc, ← exp_add, neg_add_cancel, exp_zero, one_mul] at hh
   exact hh
 noncomputable def idealEndpointLateral (X : Weight r n) : Weight r r := psdRootOrZero (X * Xᵀ)
 private theorem idealEndpointLateral_spec (X : Weight r n) :
     (idealEndpointLateral X).PosSemidef ∧
       idealEndpointLateral X * idealEndpointLateral X = X * Xᵀ := by
   have hp : (X * Xᵀ).PosSemidef := by
-    simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using Matrix.posSemidef_self_mul_conjTranspose X
+    simpa using posSemidef_self_mul_conjTranspose X
   rw [idealEndpointLateral, psdRootOrZero, dif_pos hp]
   exact ⟨hp.posSemidef_sqrt, by simpa only [pow_two] using hp.sq_sqrt⟩
 private theorem endpoint_compressed_gram (V : Weight k r) (W : Weight k n) (M : Weight k k) :
     (Vᵀ * W) * (Vᵀ * W)ᵀ = compress V (M * M) + compress V (defect (1 / 2) W M) := by
-  simp only [compress, defect, show 2 * (1 / 2 : ℝ) = 1 by norm_num, one_smul,
-    Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc]
-  abel
-private theorem filter_gap_from_square_gap {P N : Weight r r} (hPs : P.IsSymm) (hN : N.PosSemidef)
-    {c e R B D : ℝ} (hc : 0 < c) (he : 0 ≤ e) (he' : e ≤ 1) (hR : 0 ≤ R) (hD : 0 ≤ D)
-    (hfloor : (P - c • (1 : Weight r r)).PosSemidef)
-    (hNfloor : (N * N - (c / 2) ^ 2 • (1 : Weight r r)).PosSemidef)
-    {F X : Weight r n} (hF : ∀ i j, |F i j| ≤ R) (hres : ∀ i j, |(P * F - X) i j| ≤ B * e)
-    (hgap : ∀ i j, |(N * N - P * P) i j| ≤ D * e ^ 2) :
-    N.PosDef ∧ ∀ i j, |(F - N⁻¹ * X) i j| ≤
-      (r : ℝ) * ((c / 2)⁻¹ * ((r : ℝ) * (((r : ℝ) * D / c) * R) + B)) * e := by
-  have hN' := posDef_of_square_floor hN (half_pos hc) hNfloor
-  let C := (r : ℝ) * D / c
-  have hC : 0 ≤ C := by dsimp only [C]; positivity
-  have heSq : e ^ 2 ≤ e := by simpa only [pow_two, mul_one] using mul_le_mul_of_nonneg_left he' he
-  have hDiff (i j : Fin r) : |(N - P) i j| ≤ C * e ^ 2 :=
-    (square_root_sub_entry_le hPs hN hc (by positivity) hfloor hgap i j).trans_eq (by dsimp only [C]; ring)
-  have hNres (i : Fin r) (j : Fin n) : |(N * F - X) i j| ≤ ((r : ℝ) * (C * R) + B) * e := by
-    have hid : N * F - X = (N - P) * F + (P * F - X) := by rw [Matrix.sub_mul]; abel
-    rw [hid, Matrix.add_apply]
-    calc
-      _ ≤ |((N - P) * F) i j| + |(P * F - X) i j| := abs_add_le _ _
-      _ ≤ (r : ℝ) * ((C * e ^ 2) * R) + B * e := add_le_add (matrix_entry_abs_mul_le hDiff hF i j) (hres i j)
-      _ = ((r : ℝ) * (C * R)) * e ^ 2 + B * e := by ring
-      _ ≤ ((r : ℝ) * (C * R)) * e + B * e := add_le_add (mul_le_mul_of_nonneg_left heSq (by positivity)) le_rfl
-      _ = _ := by ring
-  refine ⟨hN', fun i j => ?_⟩
-  have hId : F - N⁻¹ * X = N⁻¹ * (N * F - X) := by
-    rw [Matrix.mul_sub, Matrix.nonsing_inv_mul_cancel_left N F hN'.det_pos.ne'.isUnit]
-  rw [hId]
-  exact (matrix_entry_abs_mul_le (inverse_entry_le_of_square_floor hN' (half_pos hc) hNfloor) hNres i j).trans_eq
-    (by dsimp only [C]; ring)
+  simp [compress, defect, show 2 * (1 / 2 : ℝ) = 1 by norm_num, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc] <;> abel
 theorem IsSolution.eventually_endpointSlowDynamics {κ : ℝ} (hκ : 0 < κ)
     {A : Weight n n} (hA : A.PosDef) {W : ℝ → Weight k n} {M : ℝ → Weight k k}
     (h : IsSolution (1 / 2) A W M) {Klimit : Weight k k}
@@ -6344,9 +6051,9 @@ theorem IsSolution.eventually_endpointSlowDynamics {κ : ℝ} (hκ : 0 < κ)
       let E := slowFeedforwardError A (X t) (Vᵀ * filters (W t) (M t)) N
       N.PosDef ∧
         (∀ i j, HasDerivWithinAt (fun s => X s i j) ((idealSlowFeedforward A (X t) N + E) i j) (Ici 0) t) ∧
-        (∀ i j, |E i j| ≤ B * Real.exp (-t)) := by
+        (∀ i j, |E i j| ≤ B * exp (-t)) := by
   have hτ : 0 < (1 / 2 : ℝ) := by norm_num
-  have hAs : A.IsSymm := Matrix.isHermitian_iff_isSymm.mp hA.isHermitian
+  have hAs : A.IsSymm := isHermitian_iff_isSymm.mp hA.isHermitian
   obtain ⟨a, ha, hAfloor⟩ := exists_posSemidef_sub_smul_one_of_posDef hA
   let Dfull := defect (1 / 2) (W 0) (M 0)
   let D₀ := compress V Dfull
@@ -6354,38 +6061,29 @@ theorem IsSolution.eventually_endpointSlowDynamics {κ : ℝ} (hκ : 0 < κ)
     simpa using (h 0 (show (0 : ℝ) ∈ Ici 0 from (mem_Ici.mpr le_rfl))).1.isHermitian.eq
   have hDs : Dfull.IsSymm := by
     change Dfullᵀ = Dfull
-    simp only [Dfull, defect, Matrix.transpose_sub, Matrix.transpose_smul, Matrix.transpose_mul,
-      Matrix.transpose_transpose, hMs]
+    simp only [Dfull, defect, transpose_sub, transpose_smul, transpose_mul,
+      transpose_transpose, hMs]
   obtain ⟨dneg, hdn, hD⟩ := exists_posSemidef_add_smul_one_of_isSymm hDs
   have hDcomp : (D₀ + dneg • (1 : Weight r r)).PosSemidef := by
-    simpa only [D₀, compress, Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul,
-      Matrix.mul_one, hV] using compress_posSemidef hD V
+    simpa [D₀, compress, Matrix.mul_add, Matrix.add_mul, hV] using compress_posSemidef hD V
   let c := a / 2
   have hc : 0 < c := half_pos ha
   have hct : c < 2 * (1 / 2 : ℝ) * a := by dsimp only [c]; linarith only [ha]
   have hfloor := h.eventually_compress_kernel_lower hτ le_rfl ha.le hdn hct hAs hAfloor hD hK V hV hKV
-  have hDecay : Tendsto (fun t : ℝ => Real.exp (-(4 * t))) atTop (𝓝 0) := by
+  have hDecay : Tendsto (fun t : ℝ => exp (-(4 * t))) atTop (𝓝 0) := by
     have hbase : Tendsto (fun t : ℝ => (-4 : ℝ) * t) atTop atBot :=
       tendsto_id.const_mul_atTop_of_neg (by norm_num)
-    simpa only [neg_mul, Function.comp_def] using Real.tendsto_exp_atBot.comp hbase
-  have hSmall : ∀ᶠ t in atTop, dneg * Real.exp (-(4 * t)) < c ^ 2 - (c / 2) ^ 2 := by
-    have hlim : Tendsto (fun t : ℝ => dneg * Real.exp (-(4 * t))) atTop (𝓝 0) := by
+    simpa [comp_def] using tendsto_exp_atBot.comp hbase
+  have hSmall : ∀ᶠ t in atTop, dneg * exp (-(4 * t)) < c ^ 2 - (c / 2) ^ 2 := by
+    have hlim : Tendsto (fun t : ℝ => dneg * exp (-(4 * t))) atTop (𝓝 0) := by
       simpa only [mul_zero] using hDecay.const_mul dneg
     exact (tendsto_order.1 hlim).2 _ (by nlinarith only [sq_pos_of_pos hc])
-  obtain ⟨B₀, hB₀, hM₀⟩ := h.uniform_frobenius_sq_bound hτ le_rfl hA.posSemidef
-  obtain ⟨B₁, hB₁, hF⟩ := h.uniform_filter_entry_bound hτ le_rfl hA
-  obtain ⟨B₂, hB₂, hVt⟩ := fixed_matrix_entry_abs_bound Vᵀ
-  obtain ⟨B₃, hB₃, hres⟩ := h.compressed_filter_residual_entry_bound hτ le_rfl hκ hA hdom U V hU hV hproj
+  obtain ⟨Fcap, B₃, D, hFc, hB₃, hD, hbounds⟩ :=
+    h.projected_filter_gap_bounds hτ le_rfl hκ hA hdom U V hU hV hproj
   obtain ⟨B₄, hB₄, hDabs⟩ := fixed_matrix_entry_abs_bound D₀
   obtain ⟨B₅, hB₅, hAabs⟩ := fixed_matrix_entry_abs_bound A
-  let b := B₀ + 1
-  let R := Real.sqrt (b / κ)
-  let Fcap := (k : ℝ) * (B₂ * B₁)
-  let gap := (d : ℝ) * R ^ 2 + B₄
+  let gap := D + B₄
   let C := (r : ℝ) * ((c / 2)⁻¹ * ((r : ℝ) * (((r : ℝ) * gap / c) * Fcap) + B₃))
-  have hb : 0 ≤ b := by dsimp only [b]; positivity
-  have hR : 0 ≤ R := Real.sqrt_nonneg _
-  have hFc : 0 ≤ Fcap := by dsimp only [Fcap]; positivity
   have hgap₀ : 0 ≤ gap := by dsimp only [gap]; positivity
   have hC : 0 ≤ C := by dsimp only [C]; positivity
   refine ⟨2 * (n : ℝ) * (C * B₅), by positivity, ?_⟩
@@ -6395,39 +6093,30 @@ theorem IsSolution.eventually_endpointSlowDynamics {κ : ℝ} (hκ : 0 < κ)
   let P := compress V (M t)
   let N := idealEndpointLateral X
   let S := Vᵀ * M t * U
-  let e := Real.exp (-t)
-  let e₄ := Real.exp (-(4 * t))
-  have he₀ : 0 ≤ e := (Real.exp_pos _).le
-  have he₁ : e ≤ 1 := Real.exp_le_one_iff.mpr (neg_nonpos.mpr ht)
-  have heSq : e ^ 2 = Real.exp (-(t / (1 / 2 : ℝ))) := by
+  let e := exp (-t)
+  let e₄ := exp (-(4 * t))
+  have he₀ : 0 ≤ e := (exp_pos _).le
+  have he₁ : e ≤ 1 := exp_le_one_iff.mpr (neg_nonpos.mpr ht)
+  have heSq : e ^ 2 = exp (-(t / (1 / 2 : ℝ))) := by
     dsimp only [e]
-    rw [pow_two, ← Real.exp_add]
+    rw [pow_two, ← exp_add]
     congr 1
     ring
   have he₄ : e₄ ≤ e ^ 2 := by
     rw [heSq]
-    apply Real.exp_le_exp.mpr
+    apply exp_le_exp.mpr
     change -(4 * t) ≤ -(t / (1 / 2 : ℝ))
     linarith only [ht]
   have hM := (h t ht).1
-  have hMs : (M t).IsSymm := Matrix.isHermitian_iff_isSymm.mp hM.isHermitian
+  have hMs : (M t).IsSymm := isHermitian_iff_isSymm.mp hM.isHermitian
   have hPs : P.IsSymm := by
     change Pᵀ = P
-    simp only [P, compress, Matrix.transpose_mul, Matrix.transpose_transpose, hMs.eq, Matrix.mul_assoc]
-  have hMband : ∑ i, ∑ j, M t i j ^ 2 ≤ B₀ :=
-    (le_add_of_nonneg_left (show 0 ≤ ∑ i, ∑ j, W t i j ^ 2 by positivity)).trans (hM₀ t ht)
-  have hVcap : (b • (1 : Weight r r) - P).PosSemidef := by
-    simpa only [b, P, compress, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul,
-      Matrix.mul_one, hV] using compress_posSemidef (lateral_cap_of_frobenius_bound hM hMband) V
-  have hCross (i : Fin r) (j : Fin d) : |S i j| ≤ R * e := by
-    apply abs_le_of_sq_le_sq _ (mul_nonneg hR he₀)
-    rw [mul_pow]
-    change (Vᵀ * M t * U) i j ^ 2 ≤ (Real.sqrt (b / κ)) ^ 2 * e ^ 2
-    rw [Real.sq_sqrt (div_nonneg hb hκ.le), heSq]
-    exact (h.cross_block_entry_sq_le hτ hκ hb U V hdom hU ht hVcap i j).trans_eq (by ring)
+    simp only [P, compress, transpose_mul, transpose_transpose, hMs.eq, Matrix.mul_assoc]
+  obtain ⟨hFcap, hres, hcross⟩ := hbounds t ht
+  have hExp : exp (-(t / (2 * (1 / 2 : ℝ)))) = e := by simp [e]
   have hDproj : compress V (defect (1 / 2) (W t) (M t)) = e₄ • D₀ := by
     rw [h.endpoint_defect_eq hAs ht]
-    simp only [e₄, D₀, Dfull, compress, Matrix.mul_smul, Matrix.smul_mul]
+    simp only [e₄, D₀, Dfull, compress, Matrix.mul_smul, smul_mul]
   have hNpos : N.PosSemidef := (idealEndpointLateral_spec X).1
   have hN2 : N * N = P * P + S * Sᵀ + e₄ • D₀ := by
     calc
@@ -6437,13 +6126,13 @@ theorem IsSolution.eventually_endpointSlowDynamics {κ : ℝ} (hκ : 0 < κ)
         rw [endpoint_compressed_gram, compressed_square_eq U V hproj hMs, hDproj]
   have hNfloor : (N * N - (c / 2) ^ 2 • (1 : Weight r r)).PosSemidef := by
     have hGram : (S * Sᵀ).PosSemidef := by
-      simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using Matrix.posSemidef_self_mul_conjTranspose S
+      simpa using posSemidef_self_mul_conjTranspose S
     have hsmall : 0 ≤ c ^ 2 - (c / 2) ^ 2 - e₄ * dneg := by
       change dneg * e₄ < c ^ 2 - (c / 2) ^ 2 at hSmall
       nlinarith only [hSmall]
-    have he₄₀ : 0 ≤ e₄ := (Real.exp_pos _).le
+    have he₄₀ : 0 ≤ e₄ := (exp_pos _).le
     have hp := (((square_floor_of_floor hc hfloor).add hGram).add (psd_scale hDcomp he₄₀)).add
-      (psd_scale (Matrix.PosSemidef.one : (1 : Weight r r).PosSemidef) hsmall)
+      (psd_scale (PosSemidef.one : (1 : Weight r r).PosSemidef) hsmall)
     have heq : P * P - c ^ 2 • (1 : Weight r r) + S * Sᵀ + e₄ • (D₀ + dneg • 1) +
         (c ^ 2 - (c / 2) ^ 2 - e₄ * dneg) • 1 = N * N - (c / 2) ^ 2 • 1 := by
       rw [hN2, smul_add, smul_smul]
@@ -6452,17 +6141,15 @@ theorem IsSolution.eventually_endpointSlowDynamics {κ : ℝ} (hκ : 0 < κ)
   have hGap (i j : Fin r) : |(N * N - P * P) i j| ≤ gap * e ^ 2 := by
     have hs : N * N - P * P = S * Sᵀ + e₄ • D₀ := by rw [hN2]; abel
     rw [hs, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
-    have hGram : |(S * Sᵀ) i j| ≤ ((d : ℝ) * R ^ 2) * e ^ 2 :=
-      (matrix_entry_abs_mul_le hCross (fun a b => hCross b a) i j).trans_eq (by ring)
+    have hGram : |(S * Sᵀ) i j| ≤ D * e ^ 2 := by simpa only [hExp] using hcross i j
     have hd : |e₄ * D₀ i j| ≤ B₄ * e ^ 2 := by
-      rw [abs_mul, abs_of_nonneg (Real.exp_pos _).le]
+      rw [abs_mul, abs_of_nonneg (exp_pos _).le]
       exact (mul_le_mul he₄ (hDabs i j) (abs_nonneg _) (sq_nonneg e)).trans_eq (mul_comm _ _)
     exact ((abs_add_le _ _).trans (add_le_add hGram hd)).trans_eq (by dsimp only [gap]; ring)
-  have hFcap (i : Fin r) (j : Fin n) : |F i j| ≤ Fcap := matrix_entry_abs_mul_le hVt (hF t ht) i j
   have hPraw (i : Fin r) (j : Fin n) : |(P * F - X) i j| ≤ B₃ * e := by
-    simpa only [P, F, X, e, show (2 : ℝ) * (1 / 2) = 1 by norm_num, div_one] using hres t ht i j
-  obtain ⟨hNpd, hApprox⟩ := filter_gap_from_square_gap hPs hNpos hc he₀ he₁ hFc hgap₀ hfloor hNfloor
-    hFcap hPraw hGap
+    simpa only [hExp] using hres i j
+  obtain ⟨hNpd, hApprox⟩ := filter_gap_from_square_gap hPs hNpos hc (half_pos hc) he₀ he₁ hFc hgap₀
+    hfloor hNfloor hFcap hPraw hGap
   exact ⟨hNpd, h.hasDerivWithinAt_projected_feedforward V N ht, feedforwardError_entry_bound hAabs hApprox⟩
 end HebbianPCA
 end
@@ -6475,7 +6162,7 @@ private theorem tendsto_matrix_mul {a b c : ℕ} {X : ℝ → Weight a b} {Y : �
     {P : Weight a b} {Q : Weight b c} (hX : Tendsto X atTop (𝓝 P)) (hY : Tendsto Y atTop (𝓝 Q)) :
     Tendsto (fun t => X t * Y t) atTop (𝓝 (P * Q)) := by
   refine tendsto_pi_nhds.2 fun i => tendsto_pi_nhds.2 fun j => ?_
-  simp only [Matrix.mul_apply]
+  simp only [mul_apply]
   exact tendsto_finset_sum Finset.univ fun l _ =>
     ((tendsto_pi_nhds.1 ((tendsto_pi_nhds.1 hX) i)) l).mul ((tendsto_pi_nhds.1 ((tendsto_pi_nhds.1 hY) l)) j)
 private theorem tendsto_matrix_left_mul {a b c : ℕ} (L : Weight a b) {Y : ℝ → Weight b c}
@@ -6496,30 +6183,30 @@ private theorem tendsto_matrix_inv {a : ℕ} {X : ℝ → Weight a a} {P : Weigh
     exact continuousAt_inv₀ hP.det_pos.ne'
   exact (continuousAt_matrix_inv P hi).tendsto.comp hX
 private theorem tendsto_exp_clock {τ : ℝ} (hτ : 0 < τ) :
-    Tendsto (fun t : ℝ => Real.exp (t / τ)) atTop atTop :=
+    Tendsto (fun t : ℝ => exp (t / τ)) atTop atTop :=
   Real.tendsto_exp_atTop.comp (tendsto_id.atTop_div_const hτ)
 private theorem tendsto_originalTime {τ : ℝ} (hτ : 0 < τ) : Tendsto (originalTime τ) atTop atTop :=
   Filter.Tendsto.const_mul_atTop hτ Real.tendsto_log_atTop
 private theorem tendsto_decay {a : ℝ} (ha : 0 < a) :
-    Tendsto (fun t : ℝ => Real.exp (-(t / a))) atTop (𝓝 0) := by
-  simpa only [Function.comp_def, Real.exp_neg] using tendsto_inv_atTop_zero.comp (tendsto_exp_clock ha)
+    Tendsto (fun t : ℝ => exp (-(t / a))) atTop (𝓝 0) := by
+  simpa only [comp_def, exp_neg] using tendsto_inv_atTop_zero.comp (tendsto_exp_clock ha)
 private theorem lateral_eq_mul_filters {τ : ℝ} {A : Weight n n} {W : ℝ → Weight k n}
     {M : ℝ → Weight k k} (h : IsSolution τ A W M) {t : ℝ} (ht : 0 ≤ t) :
     M t * filters (W t) (M t) = W t :=
-  Matrix.mul_nonsing_inv_cancel_left _ _ (h t ht).1.det_pos.ne'.isUnit
+  mul_nonsing_inv_cancel_left _ _ (h t ht).1.det_pos.ne'.isUnit
 private theorem tendsto_psd_of_squared_limit {N : ℝ → Weight r r} {P : Weight r r} (hP : P.PosDef)
     (hN : ∀ᶠ t in atTop, (N t).PosSemidef)
     (hsquare : Tendsto (fun t => N t * N t) atTop (𝓝 (P * P))) : Tendsto N atTop (𝓝 P) := by
   obtain ⟨c, hc, hfloor⟩ := exists_posSemidef_sub_smul_one_of_posDef hP
-  have hPs := Matrix.isHermitian_iff_isSymm.mp hP.isHermitian
+  have hPs := isHermitian_iff_isSymm.mp hP.isHermitian
   let E := fun t => N t * N t - P * P
   let e := fun t => ∑ i, ∑ j, E t i j ^ 2
   have hconst : Tendsto (fun _ : ℝ => P * P) atTop (𝓝 (P * P)) := tendsto_const_nhds
-  have hE : Tendsto E atTop (𝓝 0) := by simpa only [E, sub_self] using hsquare.sub hconst
+  have hE : Tendsto E atTop (𝓝 0) := by simpa [E] using hsquare.sub hconst
   have hNorm : Continuous (fun Z : Weight r r => ∑ i, ∑ j, Z i j ^ 2) :=
     continuous_finset_sum _ fun i _ => continuous_finset_sum _ fun j _ => (continuous_apply_apply i j).pow 2
   have he : Tendsto e atTop (𝓝 0) := by
-    simpa only [e, Function.comp_def, Matrix.zero_apply, zero_pow (by decide : (2 : ℕ) ≠ 0), Finset.sum_const_zero]
+    simpa [e, comp_def, zero_pow (by decide : (2 : ℕ) ≠ 0)]
       using (hNorm.tendsto (0 : Weight r r)).comp hE
   refine tendsto_pi_nhds.2 fun i => tendsto_pi_nhds.2 fun j => ?_
   rw [Metric.tendsto_atTop]
@@ -6527,7 +6214,7 @@ private theorem tendsto_psd_of_squared_limit {N : ℝ → Weight r r} {P : Weigh
   have hsmall := (tendsto_order.1 he).2 (ε ^ 2 * c ^ 2) (by positivity)
   have hevent : ∀ᶠ t in atTop, dist (N t i j) (P i j) < ε := by
     filter_upwards [hN, hsmall] with t hp ht
-    rw [Real.dist_eq]
+    rw [dist_eq]
     apply abs_lt_of_sq_lt_sq _ hε.le
     change (N t - P) i j ^ 2 < ε ^ 2
     calc
@@ -6544,7 +6231,7 @@ private theorem tendsto_matrix_zero_of_sq_le {a b : ℕ} {X : ℝ → Weight a b
   have hsmall := (tendsto_order.1 hp).2 (ε ^ 2) (by positivity)
   have he : ∀ᶠ t in atTop, dist (X t i j) 0 < ε := by
     filter_upwards [hX, hsmall] with t hx hsmall
-    rw [Real.dist_eq, sub_zero]
+    rw [dist_eq, sub_zero]
     exact abs_lt_of_sq_lt_sq ((hx i j).trans_lt hsmall) hε.le
   exact eventually_atTop.1 he
 private theorem tendsto_matrix_zero_of_abs_le {a b : ℕ} {X : ℝ → Weight a b} {p : ℝ → ℝ}
@@ -6556,7 +6243,7 @@ private theorem tendsto_matrix_zero_of_abs_le {a b : ℕ} {X : ℝ → Weight a 
   have hsmall := (tendsto_order.1 hp).2 ε hε
   have he : ∀ᶠ t in atTop, dist (X t i j) 0 < ε := by
     filter_upwards [hX, hsmall] with t hx hsmall
-    rw [Real.dist_eq, sub_zero]
+    rw [dist_eq, sub_zero]
     exact (hx i j).trans_lt hsmall
   exact eventually_atTop.1 he
 private theorem tendsto_lateral_range_blocks {τ κ : ℝ} (hτ : 0 < τ) (hhalf : τ ≤ 1 / 2) (hκ : 0 < κ)
@@ -6567,15 +6254,15 @@ private theorem tendsto_lateral_range_blocks {τ κ : ℝ} (hτ : 0 < τ) (hhalf
     (hV : Vᵀ * V = 1) (hproj : U * Uᵀ + V * Vᵀ = 1) :
     Tendsto (fun t => Vᵀ * M t * U) atTop (𝓝 0) ∧
       Tendsto (fun t => M t * U) atTop (𝓝 0) := by
-  let μ := fun t : ℝ => Real.exp (-(t / τ)) / κ
-  have hμ : Tendsto μ atTop (𝓝 0) := by simpa only [zero_div] using (tendsto_decay hτ).div_const κ
+  let μ := fun t : ℝ => exp (-(t / τ)) / κ
+  have hμ : Tendsto μ atTop (𝓝 0) := by simpa using (tendsto_decay hτ).div_const κ
   have hUU : Tendsto (fun t => compress U (M t)) atTop (𝓝 0) := by
     apply tendsto_matrix_zero_of_sq_le (p := fun t => μ t ^ 2)
     · simpa only [zero_pow (by decide : (2 : ℕ) ≠ 0)] using hμ.pow 2
     · filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
       intro i j
       have hcap := h.compress_range_le hτ hκ U hdom hU ht
-      have hμ' : 0 ≤ μ t := div_nonneg (Real.exp_pos _).le hκ.le
+      have hμ' : 0 ≤ μ t := div_nonneg (exp_pos _).le hκ.le
       simpa only [pow_two, μ, compress] using
         HebbianPCA.cross_block_entry_sq_le (h t ht).1.posSemidef U U hμ' hcap hcap i j
   obtain ⟨B, hB, hWB⟩ := h.uniform_frobenius_sq_bound hτ hhalf hA
@@ -6589,12 +6276,11 @@ private theorem tendsto_lateral_range_blocks {τ κ : ℝ} (hτ : 0 < τ) (hhalf
       have hB' : ∑ a, ∑ l, (M t a l) ^ 2 ≤ B :=
         (le_add_of_nonneg_left (show 0 ≤ ∑ a, ∑ l, (W t a l) ^ 2 by positivity)).trans (hWB t ht)
       have hcap : (b • (1 : Weight r r) - compress V (M t)).PosSemidef := by
-        simpa only [b, compress, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul,
-          Matrix.mul_one, hV] using compress_posSemidef (lateral_cap_of_frobenius_bound (h t ht).1 hB') V
+        simpa [b, compress, Matrix.mul_sub, Matrix.sub_mul, hV] using compress_posSemidef (lateral_cap_of_frobenius_bound (h t ht).1 hB') V
       exact h.cross_block_entry_sq_le hτ hκ hb U V hdom hU ht hcap i j
   refine ⟨hVU, ?_⟩
   have hsum : Tendsto (fun t => U * compress U (M t) + V * (Vᵀ * M t * U)) atTop (𝓝 0) := by
-    simpa only [Matrix.mul_zero, add_zero] using
+    simpa using
       (tendsto_matrix_left_mul U hUU).add (tendsto_matrix_left_mul V hVU)
   refine hsum.congr' (Eventually.of_forall fun t => ?_)
   calc
@@ -6611,7 +6297,7 @@ private theorem tendsto_lateral_of_frame_limits {τ : ℝ} {A : Weight n n}
     simp only [Matrix.transpose_zero] at ht
     refine ht.congr' ((eventually_ge_atTop (0 : ℝ)).mono fun t ht => ?_)
     have hM : (M t)ᵀ = M t := by simpa using (h t ht).1.isHermitian.eq
-    rw [Matrix.transpose_mul, hM]
+    rw [transpose_mul, hM]
   have hUleft := tendsto_matrix_left_mul U hUM
   have hMUr := tendsto_matrix_right_mul Uᵀ hMU
   have hMUV := tendsto_matrix_right_mul (V * Vᵀ) hUleft
@@ -6651,7 +6337,7 @@ theorem IsSolution.reconstruct_limits_of_projected_gram_limit {τ κ : ℝ}
     have hsub : Tendsto (fun t => compress V (M t * M t) - S t * (S t)ᵀ) atTop (𝓝 (Nlimit * Nlimit)) := by
       simpa only [sub_zero] using hM2.sub hSsq
     refine hsub.congr' ((eventually_ge_atTop (0 : ℝ)).mono fun t ht => ?_)
-    have hM := Matrix.isHermitian_iff_isSymm.mp (h t ht).1.isHermitian
+    have hM := isHermitian_iff_isSymm.mp (h t ht).1.isHermitian
     rw [compressed_square_eq U V hproj hM, sub_eq_iff_eq_add]
   have hP : Tendsto P atTop (𝓝 Nlimit) := tendsto_psd_of_squared_limit hNlimit
     ((eventually_ge_atTop (0 : ℝ)).mono fun t ht => compress_posSemidef (h t ht).1.posSemidef V) hP2
@@ -6681,7 +6367,7 @@ theorem IsSolution.reconstruct_limits_of_projected_gram_limit {τ κ : ℝ}
     have he : (V * Nlimit * Vᵀ) * Flimit = V * Xlimit := by
       simp only [Flimit, Matrix.mul_assoc]
       rw [← Matrix.mul_assoc Vᵀ V, hV, Matrix.one_mul,
-        Matrix.mul_nonsing_inv_cancel_left Nlimit Xlimit hNlimit.det_pos.ne'.isUnit]
+        mul_nonsing_inv_cancel_left Nlimit Xlimit hNlimit.det_pos.ne'.isUnit]
     have hh : Tendsto (fun t => M t * F t) atTop (𝓝 (V * Xlimit)) := by
       simpa only [he] using tendsto_matrix_mul hM hF
     exact hh.congr' ((eventually_ge_atTop (0 : ℝ)).mono fun _ ht => lateral_eq_mul_filters h ht)
@@ -6697,43 +6383,43 @@ theorem lift_isEquilibrium {τ : ℝ} {A : Weight n n} (V : Weight k r)
   let F := V * (N⁻¹ * X)
   have hM : M.PosDef := by
     have hm := hN.posSemidef.mul_mul_conjTranspose_same V
-    refine Matrix.PosDef.of_dotProduct_mulVec_pos
-      (by simpa only [M, Matrix.conjTranspose_eq_transpose_of_trivial] using hm.1) ?_
+    refine PosDef.of_dotProduct_mulVec_pos
+      (by simpa [M] using hm.1) ?_
     intro v hv
     have hv' : Vᵀ *ᵥ v ≠ 0 := by
       intro hz
-      have he : V *ᵥ (Vᵀ *ᵥ v) = v := by rw [Matrix.mulVec_mulVec, hComplete, Matrix.one_mulVec]
-      rw [hz, Matrix.mulVec_zero] at he
+      have he : V *ᵥ (Vᵀ *ᵥ v) = v := by rw [mulVec_mulVec, hComplete, one_mulVec]
+      rw [hz, mulVec_zero] at he
       exact hv he.symm
     have hvec : v ᵥ* V = Vᵀ *ᵥ v := by
-      simpa only [Matrix.transpose_transpose] using Matrix.vecMul_transpose Vᵀ v
+      simpa using vecMul_transpose Vᵀ v
     simp only [star_trivial, M, Matrix.mul_assoc]
-    rw [← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec, hvec, ← Matrix.mulVec_mulVec]
+    rw [← mulVec_mulVec, dotProduct_mulVec, hvec, ← mulVec_mulVec]
     simpa only [star_trivial] using hN.dotProduct_mulVec_pos hv'
   have hMF : M * F = W := by
     simp only [M, F, W, Matrix.mul_assoc]
     rw [← Matrix.mul_assoc Vᵀ V, hV, Matrix.one_mul,
-      Matrix.mul_nonsing_inv_cancel_left N X hN.det_pos.ne'.isUnit]
+      mul_nonsing_inv_cancel_left N X hN.det_pos.ne'.isUnit]
   have hF : filters W M = F := by
     change M⁻¹ * W = F
-    rw [← hMF, Matrix.nonsing_inv_mul_cancel_left M F hM.det_pos.ne'.isUnit]
+    rw [← hMF, nonsing_inv_mul_cancel_left M F hM.det_pos.ne'.isUnit]
   have hFA : F * A = W := by
     simp only [F, W, Matrix.mul_assoc]
-    rw [hXA, Matrix.nonsing_inv_mul_cancel_left N X hN.det_pos.ne'.isUnit]
+    rw [hXA, nonsing_inv_mul_cancel_left N X hN.det_pos.ne'.isUnit]
   have hNi : N⁻¹ᵀ = N⁻¹ := by simpa using hN.inv.isHermitian.eq
   have hFF : (N⁻¹ * X) * (N⁻¹ * X)ᵀ = 1 := by
     have hd := hN.det_pos.ne'.isUnit
-    rw [Matrix.transpose_mul, hNi, Matrix.mul_assoc N⁻¹ X, ← Matrix.mul_assoc X Xᵀ,
-      hGram, Matrix.mul_assoc N N N⁻¹, Matrix.nonsing_inv_mul_cancel_left N _ hd,
-      Matrix.mul_nonsing_inv N hd]
+    rw [transpose_mul, hNi, Matrix.mul_assoc N⁻¹ X, ← Matrix.mul_assoc X Xᵀ,
+      hGram, Matrix.mul_assoc N N N⁻¹, nonsing_inv_mul_cancel_left N _ hd,
+      mul_nonsing_inv N hd]
   have hFG : F * Fᵀ = 1 := by
     change (V * (N⁻¹ * X)) * (V * (N⁻¹ * X))ᵀ = 1
-    rw [Matrix.transpose_mul, Matrix.mul_assoc V (N⁻¹ * X), ← Matrix.mul_assoc (N⁻¹ * X),
+    rw [transpose_mul, Matrix.mul_assoc V (N⁻¹ * X), ← Matrix.mul_assoc (N⁻¹ * X),
       hFF, Matrix.one_mul, hComplete]
   have hMi : M⁻¹ᵀ = M⁻¹ := by simpa using hM.inv.isHermitian.eq
   have hCov : M⁻¹ * W * A * Wᵀ * M⁻¹ = F * A * Fᵀ := by
     rw [← hF]
-    simp only [filters, Matrix.transpose_mul, hMi, Matrix.mul_assoc]
+    simp only [filters, transpose_mul, hMi, Matrix.mul_assoc]
   change IsEquilibrium τ A (W, M)
   refine ⟨hM, ?_, ?_⟩
   · rw [rhsW, hF, hFA, sub_self, smul_zero]
@@ -6743,20 +6429,19 @@ private theorem complete_kernel_frame_of_zero {κ : ℝ} (hκ : 0 < κ)
     (hproj : U * Uᵀ + V * Vᵀ = 1) : V * Vᵀ = 1 := by
   let P := U * Uᵀ
   have hP : P.PosSemidef := by
-    simpa only [P, Matrix.conjTranspose_eq_transpose_of_trivial] using Matrix.posSemidef_self_mul_conjTranspose U
+    simpa [P] using posSemidef_self_mul_conjTranspose U
   have hzero (x : Fin k → ℝ) : P *ᵥ x = 0 := by
     apply (hP.dotProduct_mulVec_zero_iff x).mp
     have hnonneg := hP.dotProduct_mulVec_nonneg x
     have hcomp := hU.dotProduct_mulVec_nonneg x
     change 0 ≤ dotProduct (star x) (((0 : Weight k k) - κ • P) *ᵥ x) at hcomp
-    simp only [zero_sub, Matrix.neg_mulVec, Matrix.smul_mulVec, dotProduct_neg,
+    simp only [zero_sub, neg_mulVec, smul_mulVec, dotProduct_neg,
       dotProduct_smul, smul_eq_mul, neg_nonneg] at hcomp
     exact le_antisymm (le_of_not_gt (fun hx => (not_lt_of_ge hcomp) (mul_pos hκ hx))) hnonneg
   have hp : P = 0 := by
     ext i j
-    have hx := congrFun (hzero (Pi.single j 1)) i
-    simpa only [Matrix.col_apply, Matrix.mulVec_single_one, Matrix.transpose_apply,
-      Matrix.zero_apply, Pi.zero_apply] using hx
+    have hx := congrFun (hzero (single j 1)) i
+    simpa [mulVec_single_one] using hx
   change P + V * Vᵀ = 1 at hproj
   rwa [hp, zero_add] at hproj
 private theorem extendedTrajectory_tends_to_parts {τ : ℝ} {C : Weight n n}
@@ -6785,7 +6470,7 @@ theorem IsSolution.limit_equilibrium_or_boundary_of_projected_gram_limit {τ κ 
       Tendsto (fun t => (W t, M t)) atTop (𝓝 (V * Xlimit, V * Nlimit * Vᵀ))) ∨
     ∃ p : ExtendedCoordinates k n, Tendsto (extendedTrajectory τ C W M) atTop (𝓝 p) ∧
       p.2 = 0 ∧ (symOf p.1.2).PosSemidef ∧ symOf p.1.2 ≠ 0 ∧
-      symOf p.1.2 * Matrix.of p.1.1 = 0 ∧ extendedField (2 * τ) A p = 0 := by
+      symOf p.1.2 * of p.1.1 = 0 ∧ extendedField (2 * τ) A p = 0 := by
   obtain ⟨hW, hM, _, hG⟩ := h.reconstruct_limits_of_projected_gram_limit hτ hhalf hκ hA hC hCs
     hK hdom U V hU hV hKV hproj hNlimit hX hM2
   by_cases hz : Klimit = 0
@@ -6795,9 +6480,9 @@ theorem IsSolution.limit_equilibrium_or_boundary_of_projected_gram_limit {τ κ 
       by simpa only [nhds_prod_eq] using hW.prodMk hM⟩
   · let Glimit := (V * (Nlimit⁻¹ * Xlimit)) * C
     let p : ExtendedCoordinates k n := ((Glimit, fun ij => Klimit ij.1.1 ij.1.2), 0)
-    have hKs := Matrix.isHermitian_iff_isSymm.mp hKpsd.isHermitian
+    have hKs := isHermitian_iff_isSymm.mp hKpsd.isHermitian
     have hk : symOf p.1.2 = Klimit := symOf_restrict_upper hKs
-    have hKG : symOf p.1.2 * Matrix.of p.1.1 = 0 := by
+    have hKG : symOf p.1.2 * of p.1.1 = 0 := by
       change symOf p.1.2 * Glimit = 0
       rw [hk]
       dsimp only [Glimit]
@@ -6836,23 +6521,21 @@ theorem IsSolution.projected_gram_limit_at_endpoint {A : Weight n n} (hA : A.IsS
     (hX : Tendsto (fun t => Vᵀ * W t) atTop (𝓝 Xlimit)) :
     Tendsto (fun t => compress V (M t * M t)) atTop (𝓝 (Nlimit * Nlimit)) := by
   let D := fun t => compress V (defect (1 / 2) (W t) (M t))
-  have hExp : Tendsto (fun t : ℝ => Real.exp (-(4 * t))) atTop (𝓝 0) := by
+  have hExp : Tendsto (fun t : ℝ => exp (-(4 * t))) atTop (𝓝 0) := by
     refine (tendsto_decay (show 0 < (1 / 4 : ℝ) by norm_num)).congr fun t => ?_
     congr 1
     ring
   have hD₀ : Tendsto (fun _ : ℝ => D 0) atTop (𝓝 (D 0)) := tendsto_const_nhds
   have hD : Tendsto D atTop (𝓝 0) := by
-    have hp : Tendsto (fun t => Real.exp (-(4 * t)) • D 0) atTop (𝓝 0) := by
-      simpa only [zero_smul] using hExp.smul hD₀
+    have hp : Tendsto (fun t => exp (-(4 * t)) • D 0) atTop (𝓝 0) := by
+      simpa using hExp.smul hD₀
     refine hp.congr' ((eventually_ge_atTop (0 : ℝ)).mono fun t ht => ?_)
-    simp only [D, h.endpoint_defect_eq hA ht, compress, Matrix.mul_smul, Matrix.smul_mul]
+    simp only [D, h.endpoint_defect_eq hA ht, compress, Matrix.mul_smul, smul_mul]
   have hx := (tendsto_matrix_mul hX (tendsto_matrix_transpose hX)).sub hD
   rw [hGram, sub_zero] at hx
   refine hx.congr' (Eventually.of_forall fun t => ?_)
   change (Vᵀ * W t) * (Vᵀ * W t)ᵀ - D t = compress V (M t * M t)
-  simp only [D, compress, defect, Matrix.transpose_mul, Matrix.transpose_transpose,
-    Matrix.mul_assoc, show 2 * (1 / 2 : ℝ) = 1 by norm_num, one_smul, Matrix.mul_sub, Matrix.sub_mul]
-  abel
+  simp [D, compress, defect, Matrix.mul_assoc, show 2 * (1 / 2 : ℝ) = 1 by norm_num, Matrix.mul_sub, Matrix.sub_mul] <;> abel
 end HebbianPCA
 end
 section
@@ -6869,7 +6552,7 @@ theorem psdSquareRoot_posSemidef (A : Weight k k) : (psdSquareRoot A).PosSemidef
   split
   · rename_i h
     exact h.posSemidef_sqrt
-  · exact Matrix.PosSemidef.zero
+  · exact PosSemidef.zero
 theorem psdSquareRoot_sq {A : Weight k k} (hA : A.PosSemidef) :
     psdSquareRoot A * psdSquareRoot A = A := by
   classical
@@ -6877,42 +6560,20 @@ theorem psdSquareRoot_sq {A : Weight k k} (hA : A.PosSemidef) :
   simpa only [pow_two] using hA.sq_sqrt
 theorem psdSquareRoot_posDef {A : Weight k k} (hA : A.PosDef) : (psdSquareRoot A).PosDef := by
   obtain ⟨a, ha, hlow⟩ := exists_posSemidef_sub_smul_one_of_posDef hA
-  apply posDef_of_square_floor (psdSquareRoot_posSemidef A) (Real.sqrt_pos.mpr ha)
+  apply posDef_of_square_floor (psdSquareRoot_posSemidef A) (sqrt_pos.mpr ha)
   rw [psdSquareRoot_sq hA.posSemidef, Real.sq_sqrt ha.le]
   exact hlow
+open scoped MatrixOrder in
 theorem root_floor_of_square_floor {N : Weight k k} (hN : N.PosSemidef) {c : ℝ} (hc : 0 ≤ c)
-    (hfloor : (N * N - c ^ 2 • (1 : Weight k k)).PosSemidef) :
-    (N - c • (1 : Weight k k)).PosSemidef := by
-  let e := hN.isHermitian.eigenvalues
-  let U : Weight k k := hN.isHermitian.eigenvectorUnitary
-  have hUU : U * Uᴴ = 1 := by
-    simpa only [U, Unitary.coe_star, ← Matrix.star_eq_conjTranspose] using
-      Unitary.coe_mul_star_self hN.isHermitian.eigenvectorUnitary
-  have hSpec : N = U * Matrix.diagonal e * Uᴴ := by
-    simpa only [U, e, Unitary.conjStarAlgAut_apply, RCLike.ofReal_real_eq_id, Function.id_comp, Matrix.star_eq_conjTranspose] using
-      hN.isHermitian.spectral_theorem
-  have he (i : Fin k) : c ≤ e i := by
-    let v : Fin k → ℝ := hN.isHermitian.eigenvectorBasis i
-    have hv : v ≠ 0 := (WithLp.ofLp_eq_zero 2).ne.2 (hN.isHermitian.eigenvectorBasis.orthonormal.ne_zero i)
-    have hEval : N *ᵥ v = e i • v := hN.isHermitian.mulVec_eigenvectorBasis i
-    have hEval₂ : (N * N) *ᵥ v = (e i ^ 2) • v := by
-      rw [← Matrix.mulVec_mulVec, hEval, Matrix.mulVec_smul, hEval, smul_smul, pow_two]
-    have hq := hfloor.quadratic_nonneg v
-    rw [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec, hEval₂,
-      dotProduct_sub, dotProduct_smul, dotProduct_smul, smul_eq_mul, smul_eq_mul, ← sub_mul] at hq
-    have hnorm : 0 < dotProduct (star v) v := by
-      simpa only [Matrix.one_mulVec] using (Matrix.PosDef.one : (1 : Weight k k).PosDef).quadratic_pos v hv
-    exact (sq_le_sq₀ hc (hN.eigenvalues_nonneg i)).mp
-      (sub_nonneg.mp (nonneg_of_mul_nonneg_left hq hnorm))
-  have hDiag : (Matrix.diagonal (fun i => e i - c)).PosSemidef :=
-    Matrix.PosSemidef.diagonal fun i => sub_nonneg.mpr (he i)
-  have hShift : Matrix.diagonal (fun _ : Fin k => c) = c • (1 : Weight k k) := by
-    ext i j
-    by_cases hij : i = j <;> simp [Matrix.diagonal_apply, Matrix.one_apply, hij]
-  have h := hDiag.mul_mul_conjTranspose_same U
-  rw [← Matrix.diagonal_sub e (fun _ => c), hShift, Matrix.mul_sub, Matrix.sub_mul,
-    Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, hUU, ← hSpec] at h
-  exact h
+    (hfloor : (N * N - c ^ 2 • (1 : Weight k k)).PosSemidef) : (N - c • (1 : Weight k k)).PosSemidef := by
+  rw [← Algebra.algebraMap_eq_smul_one, ← le_iff]
+  have hn := Matrix.isHermitian_iff_isSelfAdjoint.mp hN.isHermitian
+  refine algebraMap_le_of_le_spectrum ?_ hn
+  intro x hx
+  apply (sq_le_sq₀ hc (spectrum_nonneg_of_nonneg hN.nonneg hx)).mp
+  have hsq : algebraMap ℝ (Weight k k) (c ^ 2) ≤ N ^ 2 :=
+    le_iff.mpr (by simpa only [Algebra.algebraMap_eq_smul_one, pow_two N] using hfloor)
+  exact (algebraMap_le_iff_le_spectrum (hn.pow 2)).mp hsq _ (spectrum.pow_mem_pow N 2 hx)
 open scoped MatrixOrder Matrix.Norms.L2Operator in
 theorem tendsto_psdSquareRoot_of_posDef {α : Type*} {l : Filter α} {X : α → Weight k k}
     {X₀ : Weight k k} (h₀ : X₀.PosDef) (hX : Tendsto X l (𝓝 X₀))
@@ -6922,36 +6583,35 @@ theorem tendsto_psdSquareRoot_of_posDef {α : Type*} {l : Filter α} {X : α →
     tendsto_nhdsWithin_iff.mpr ⟨hX,hPSD.mono (fun _ h => h.nonneg)⟩
   have hs := (CFC.continuousOn_sqrt X₀ h₀.posSemidef.nonneg).tendsto.comp ht
   rw [psdSquareRoot, dif_pos h₀.posSemidef]
-  exact hs.congr' (hPSD.mono fun t h => by simp only [Function.comp_apply, psdSquareRoot, dif_pos h, Matrix.PosSemidef.sqrt])
+  exact hs.congr' (hPSD.mono fun t h => by simp only [Function.comp_apply, psdSquareRoot, dif_pos h, PosSemidef.sqrt])
 theorem trace_root_sub_linear (R : Weight k k) {R₀ : Weight k k} (hR₀ : R₀.PosDef) :
-    Matrix.trace R = Matrix.trace R₀ + (1 / 2 : ℝ) *
-      (Matrix.trace (R₀⁻¹ * (R * R - R₀ * R₀)) - Matrix.trace (R₀⁻¹ * ((R - R₀) * (R - R₀)))) := by
+    trace R = trace R₀ + (1 / 2 : ℝ) *
+      (trace (R₀⁻¹ * (R * R - R₀ * R₀)) - trace (R₀⁻¹ * ((R - R₀) * (R - R₀)))) := by
   let D := R - R₀
   have hProd : R * R - R₀ * R₀ = R₀ * D + D * R₀ + D * D := by
     dsimp [D]
     noncomm_ring
-  have hFirst : Matrix.trace (R₀⁻¹ * (R₀ * D)) = Matrix.trace D := by
-    rw [Matrix.nonsing_inv_mul_cancel_left R₀ D hR₀.det_pos.ne'.isUnit]
-  have hSecond : Matrix.trace (R₀⁻¹ * (D * R₀)) = Matrix.trace D := by
-    rw [Matrix.trace_mul_cycle', Matrix.mul_nonsing_inv_cancel_left R₀ D hR₀.det_pos.ne'.isUnit]
+  have hFirst : trace (R₀⁻¹ * (R₀ * D)) = trace D := by
+    rw [nonsing_inv_mul_cancel_left R₀ D hR₀.det_pos.ne'.isUnit]
+  have hSecond : trace (R₀⁻¹ * (D * R₀)) = trace D := by
+    rw [Matrix.trace_mul_cycle', mul_nonsing_inv_cancel_left R₀ D hR₀.det_pos.ne'.isUnit]
   rw [hProd]
-  simp only [Matrix.mul_add, Matrix.trace_add, hFirst, hSecond]
-  change Matrix.trace R = _ + _ * (Matrix.trace D + Matrix.trace D + _ - _)
-  simp only [D, Matrix.trace_sub]
-  ring
+  simp only [Matrix.mul_add, trace_add, hFirst, hSecond]
+  change trace R = _ + _ * (trace D + trace D + _ - _)
+  simp [D] <;> ring
 theorem hasDerivWithinAt_trace_psdSquareRoot {X : ℝ → Weight k k} {J : Weight k k}
     {s : Set ℝ} {t₀ : ℝ} (h₀ : (X t₀).PosDef)
     (hPSD : ∀ᶠ t in 𝓝[s] t₀, (X t).PosSemidef)
     (hD : ∀ i j, HasDerivWithinAt (fun t => X t i j) (J i j) s t₀) :
-    HasDerivWithinAt (fun t => Matrix.trace (psdSquareRoot (X t)))
-      ((1 / 2 : ℝ) * Matrix.trace ((psdSquareRoot (X t₀))⁻¹ * J)) s t₀ := by
+    HasDerivWithinAt (fun t => trace (psdSquareRoot (X t)))
+      ((1 / 2 : ℝ) * trace ((psdSquareRoot (X t₀))⁻¹ * J)) s t₀ := by
   let R := fun t => psdSquareRoot (X t)
   let R₀ := R t₀
   let Δ := fun t => R t - R₀
-  let lin := fun t => Matrix.trace (R₀⁻¹ * (X t - X t₀))
-  let rem := fun t => Matrix.trace (R₀⁻¹ * (Δ t * Δ t))
+  let lin := fun t => trace (R₀⁻¹ * (X t - X t₀))
+  let rem := fun t => trace (R₀⁻¹ * (Δ t * Δ t))
   have hR₀ : R₀.PosDef := psdSquareRoot_posDef h₀
-  have hRs : R₀.IsSymm := Matrix.isHermitian_iff_isSymm.mp hR₀.isHermitian
+  have hRs : R₀.IsSymm := isHermitian_iff_isSymm.mp hR₀.isHermitian
   obtain ⟨c, hc, hfloor⟩ := exists_posSemidef_sub_smul_one_of_posDef hR₀
   have hd : HasDerivWithinAt (fun t i j => X t i j) (fun i j => J i j) s t₀ :=
     hasDerivWithinAt_pi.2 fun i => hasDerivWithinAt_pi.2 fun j => hD i j
@@ -6968,20 +6628,20 @@ theorem hasDerivWithinAt_trace_psdSquareRoot {X : ℝ → Weight k k} {J : Weigh
       rw [psdSquareRoot_sq hPt, psdSquareRoot_sq h₀.posSemidef]
       let V : Fin k → Fin k → ℝ := (fun i j => X t i j) - (fun i j => X t₀ i j)
       have hVa := (norm_le_pi_norm (V a) b).trans (norm_le_pi_norm V a)
-      have hVa' : ‖V‖ ≤ C * |t - t₀| := by simpa only [V, Real.norm_eq_abs] using ht
+      have hVa' : ‖V‖ ≤ C * |t - t₀| := by simpa [V] using ht
       have h := (hVa.trans hVa').trans (mul_le_mul_of_nonneg_right (le_max_left C 0) (abs_nonneg _))
-      simpa only [V, Pi.sub_apply, Matrix.sub_apply, Real.norm_eq_abs, δ] using h
+      simpa [V, δ] using h
     have hδ' := square_root_sub_entry_le hRs (psdSquareRoot_posSemidef (X t)) hc hδ hfloor hClose i j
-    rw [Real.norm_eq_abs, Real.norm_eq_abs]
+    rw [norm_eq_abs, norm_eq_abs]
     change |(R t - R₀) i j| ≤ _
     exact hδ'.trans_eq (by dsimp [δ]; ring)
   have hPow : (fun t : ℝ => (t - t₀) * (t - t₀)) =o[𝓝[s] t₀] (fun t => t - t₀) := by
     have hp : (fun t : ℝ => (t - t₀) ^ 2) =o[𝓝[s] t₀] (fun t => t - t₀) := by
-      simpa only [Real.norm_eq_abs, sq_abs] using
+      simpa using
         (isLittleO_pow_sub_sub t₀ (m := 2) (by norm_num)).mono nhdsWithin_le_nhds
     simpa only [pow_two] using hp
   have hRemLittle : rem =o[𝓝[s] t₀] (fun t => t - t₀) := by
-    simp only [rem, Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Finset.mul_sum]
+    simp only [rem, trace, diag_apply, mul_apply, mul_sum]
     apply IsLittleO.fun_sum
     intro i _
     apply IsLittleO.fun_sum
@@ -6992,22 +6652,22 @@ theorem hasDerivWithinAt_trace_psdSquareRoot {X : ℝ → Weight k k} {J : Weigh
   have hRem : HasDerivWithinAt rem 0 s t₀ := by
     rw [hasDerivWithinAt_iff_isLittleO]
     have hZero : rem t₀ = 0 := by
-      simp only [rem, Δ, R₀, sub_self, Matrix.zero_mul, Matrix.mul_zero, Matrix.trace_zero]
-    simpa only [hZero, smul_zero, sub_zero] using hRemLittle
-  have hLin : HasDerivWithinAt lin (Matrix.trace (R₀⁻¹ * J)) s t₀ := by
-    simp only [lin, Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Matrix.sub_apply]
-    exact HasDerivWithinAt.fun_sum (u := Finset.univ) fun i _ =>
-      HasDerivWithinAt.fun_sum (u := Finset.univ) fun j _ =>
+      simp only [rem, Δ, R₀, sub_self, Matrix.zero_mul, Matrix.mul_zero, trace_zero]
+    simpa [hZero] using hRemLittle
+  have hLin : HasDerivWithinAt lin (trace (R₀⁻¹ * J)) s t₀ := by
+    simp only [lin, trace, diag_apply, mul_apply, Matrix.sub_apply]
+    exact fun_sum (u := Finset.univ) fun i _ =>
+      fun_sum (u := Finset.univ) fun j _ =>
         ((hD j i).sub_const (X t₀ j i)).const_mul (R₀⁻¹ i j)
-  have hCombined : HasDerivWithinAt (fun t => Matrix.trace R₀ + (1 / 2 : ℝ) * (lin t - rem t))
-      ((1 / 2 : ℝ) * Matrix.trace (R₀⁻¹ * J)) s t₀ := by
-    simpa only [sub_zero] using (((hLin.fun_sub hRem).const_mul (1 / 2 : ℝ)).const_add (Matrix.trace R₀))
+  have hCombined : HasDerivWithinAt (fun t => trace R₀ + (1 / 2 : ℝ) * (lin t - rem t))
+      ((1 / 2 : ℝ) * trace (R₀⁻¹ * J)) s t₀ := by
+    simpa using (((hLin.fun_sub hRem).const_mul (1 / 2 : ℝ)).const_add (trace R₀))
   refine hCombined.congr_of_eventuallyEq (hPSD.mono fun t ht => ?_) ?_
   · have h := trace_root_sub_linear (R t) hR₀
-    change Matrix.trace (R t) = _
+    change trace (R t) = _
     simpa only [lin, rem, Δ, R, R₀, psdSquareRoot_sq ht, psdSquareRoot_sq h₀.posSemidef] using h
   · have h := trace_root_sub_linear R₀ hR₀
-    change Matrix.trace R₀ = _
+    change trace R₀ = _
     simpa only [lin, rem, Δ, R, R₀, psdSquareRoot_sq h₀.posSemidef] using h
 end HebbianPCA
 end
@@ -7018,11 +6678,11 @@ namespace HebbianPCA
 variable {k n r d : ℕ}
 private theorem normalized_defect_symm (τ : ℝ) (W : Weight k n) {M : Weight k k}
     (hM : M.IsSymm) : (normalizedDefect τ W M).IsSymm := by
-  simp only [Matrix.IsSymm, normalizedDefect, defect, Matrix.transpose_smul, Matrix.transpose_sub,
-    Matrix.transpose_mul, Matrix.transpose_transpose, hM.eq]
+  simp only [IsSymm, normalizedDefect, defect, transpose_smul, transpose_sub,
+    transpose_mul, transpose_transpose, hM.eq]
 private theorem compress_isSymm {M : Weight k k} (hM : M.IsSymm) (V : Weight k r) :
     (compress V M).IsSymm := by
-  simp only [compress, Matrix.IsSymm, Matrix.transpose_mul, Matrix.transpose_transpose,
+  simp only [compress, IsSymm, transpose_mul, transpose_transpose,
     hM.eq, Matrix.mul_assoc]
 theorem IsSolution.eventually_compressed_square_floor {τ : ℝ} (hτ : 0 < τ)
     (hhalf : τ ≤ 1 / 2) {A : Weight n n} (hA : A.PosDef)
@@ -7032,11 +6692,11 @@ theorem IsSolution.eventually_compressed_square_floor {τ : ℝ} (hτ : 0 < τ)
     ∃ c : ℝ, 0 < c ∧ ∀ᶠ t in atTop,
       (compress V (M t * M t) - c ^ 2 • (1 : Weight r r)).PosSemidef := by
   obtain ⟨a, ha, hAfloor⟩ := exists_posSemidef_sub_smul_one_of_posDef hA
-  have hAs : A.IsSymm := Matrix.isHermitian_iff_isSymm.mp hA.isHermitian
+  have hAs : A.IsSymm := isHermitian_iff_isSymm.mp hA.isHermitian
   have hMs₀ : (M 0)ᵀ = M 0 := by simpa using (h 0 (mem_Ici.mpr le_rfl)).1.isHermitian.eq
   have hDs : (defect τ (W 0) (M 0)).IsSymm := by
-    simp only [Matrix.IsSymm, defect, Matrix.transpose_sub, Matrix.transpose_smul, Matrix.transpose_mul,
-      Matrix.transpose_transpose, hMs₀]
+    simp only [IsSymm, defect, transpose_sub, transpose_smul, transpose_mul,
+      transpose_transpose, hMs₀]
   obtain ⟨dneg, hdn, hD⟩ := exists_posSemidef_add_smul_one_of_isSymm hDs
   let c := τ * a
   have hc : 0 < c := mul_pos hτ ha
@@ -7045,9 +6705,9 @@ theorem IsSolution.eventually_compressed_square_floor {τ : ℝ} (hτ : 0 < τ)
   refine ⟨c, hc, ?_⟩
   filter_upwards [eventually_ge_atTop (0 : ℝ), hP] with t ht hPt
   let C := Vᵀ * M t * U
-  have hMs : (M t).IsSymm := Matrix.isHermitian_iff_isSymm.mp (h t ht).1.isHermitian
+  have hMs : (M t).IsSymm := isHermitian_iff_isSymm.mp (h t ht).1.isHermitian
   have hGram : (C * Cᵀ).PosSemidef := by
-    simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using Matrix.posSemidef_self_mul_conjTranspose C
+    simpa using posSemidef_self_mul_conjTranspose C
   rw [compressed_square_eq U V hproj hMs]
   have hp := (square_floor_of_floor hc hPt).add hGram
   have heq : compress V (M t) * compress V (M t) - c ^ 2 • (1 : Weight r r) + C * Cᵀ =
@@ -7060,69 +6720,40 @@ private theorem eventually_matrix_floor_of_forcing {T P : ℝ → Weight r r} {a
     ∀ᶠ t in atTop, (T t - (a / 2) • (1 : Weight r r)).PosSemidef := by
   obtain ⟨s, hs⟩ := eventually_atTop.mp (hSym.and (hDer.and hFloor))
   obtain ⟨b, hb, hbFloor⟩ := exists_posSemidef_add_smul_one_of_isSymm (hs s le_rfl).1
-  have hDecay : Tendsto (fun t : ℝ => Real.exp (-(4 * (t - s)))) atTop (𝓝 0) := by
+  have hDecay : Tendsto (fun t : ℝ => exp (-(4 * (t - s)))) atTop (𝓝 0) := by
     have hTime : Tendsto (fun t : ℝ => t - s) atTop atTop := by
       refine tendsto_atTop.2 fun c => ?_
       filter_upwards [eventually_ge_atTop (c + s)] with t ht
       linarith only [ht]
-    simpa only [neg_mul, Function.comp_def] using Real.tendsto_exp_atBot.comp
+    simpa [comp_def] using tendsto_exp_atBot.comp
       (hTime.const_mul_atTop_of_neg (show (-4 : ℝ) < 0 by norm_num))
-  have hSmall : ∀ᶠ t in atTop, (a + b) * Real.exp (-(4 * (t - s))) < a / 2 := by
-    have hl : Tendsto (fun t : ℝ => (a + b) * Real.exp (-(4 * (t - s)))) atTop (𝓝 0) := by
+  have hSmall : ∀ᶠ t in atTop, (a + b) * exp (-(4 * (t - s))) < a / 2 := by
+    have hl : Tendsto (fun t : ℝ => (a + b) * exp (-(4 * (t - s)))) atTop (𝓝 0) := by
       simpa only [mul_zero] using hDecay.const_mul (a + b)
     exact (tendsto_order.1 hl).2 (a / 2) (half_pos ha)
   filter_upwards [eventually_ge_atTop s, hSmall] with t hst hsmall
-  apply Matrix.posSemidef_iff_dotProduct_mulVec.mpr
-  constructor
-  · exact Matrix.isHermitian_iff_isSymm.mpr
-      ((hs t hst).1.sub (Matrix.isSymm_one.smul (a / 2)))
-  · intro v
-    let normSq := dotProduct v v
-    let q (x : ℝ) := dotProduct v (T x *ᵥ v)
-    let p (x : ℝ) := dotProduct v (P x *ᵥ v)
-    let F (x : ℝ) := Real.exp (4 * (x - s)) * (q x - a * normSq)
-    let dF (x : ℝ) := 4 * Real.exp (4 * (x - s)) * (p x - a * normSq)
-    have hd (x : ℝ) (hx : s ≤ x) : HasDerivAt F (dF x) x := by
-      have hq : HasDerivAt q (4 * (p x - q x)) x := by
-        have hv (i : Fin r) : HasDerivAt (fun y => (T y *ᵥ v) i)
-            ((((4 : ℝ) • (P x - T x)) *ᵥ v) i) x := by
-          simp only [Matrix.mulVec, dotProduct]
-          exact HasDerivAt.fun_sum (u := Finset.univ) fun j _ => ((hs x hx).2.1 i j).mul_const (v j)
-        have hq' : HasDerivAt q (dotProduct v (((4 : ℝ) • (P x - T x)) *ᵥ v)) x :=
-          HasDerivAt.fun_sum (u := Finset.univ) fun i _ => (hv i).const_mul (v i)
-        simpa only [Matrix.smul_mulVec, Matrix.sub_mulVec, dotProduct_smul, dotProduct_sub,
-          smul_eq_mul, p, q] using hq'
-      have he : HasDerivAt (fun y : ℝ => Real.exp (4 * (y - s))) (4 * Real.exp (4 * (x - s))) x := by
-        simpa only [one_mul, mul_one, mul_comm] using (((hasDerivAt_id' x).sub_const s).const_mul 4).exp
-      convert! he.fun_mul (hq.sub_const (a * normSq)) using 1
-      ring
-    have hn (x : ℝ) (hx : s ≤ x) : 0 ≤ dF x := by
-      have hq : 0 ≤ p x - a * normSq := by
-        simpa only [p, normSq, star_trivial, Matrix.sub_mulVec, Matrix.smul_mulVec,
-          Matrix.one_mulVec, dotProduct_sub, dotProduct_smul, smul_eq_mul] using ((hs x hx).2.2).dotProduct_mulVec_nonneg v
-      exact mul_nonneg (mul_nonneg (by norm_num) (Real.exp_pos _).le) hq
-    have hmono : MonotoneOn F (Ici s) := monotoneOn_of_deriv_nonneg (convex_Ici _)
-      (fun x hx => (hd x hx).continuousAt.continuousWithinAt)
-      (fun x hx => (hd x (interior_subset hx)).differentiableAt.differentiableWithinAt)
-      (fun x hx => (hd x (interior_subset hx)).deriv ▸ hn x (interior_subset hx))
-    have hBase := hmono (mem_Ici.mpr le_rfl) (mem_Ici.mpr hst) hst
-    have hb' : 0 ≤ q s + b * normSq := by
-      simpa only [q, normSq, star_trivial, Matrix.add_mulVec, Matrix.smul_mulVec,
-        Matrix.one_mulVec, dotProduct_add, dotProduct_smul, smul_eq_mul] using hbFloor.dotProduct_mulVec_nonneg v
-    have hbase : -(a + b) * normSq ≤ F t := by
-      apply le_trans _ hBase
-      simp only [F, sub_self, mul_zero, Real.exp_zero, one_mul]
-      linarith only [hb']
-    have hscaled := mul_le_mul_of_nonneg_left hbase (Real.exp_pos (-(4 * (t - s)))).le
-    dsimp only [F] at hscaled
-    rw [← mul_assoc (Real.exp _) (Real.exp _) _, ← Real.exp_add, neg_add_cancel,
-      Real.exp_zero, one_mul] at hscaled
-    have hp : 0 ≤ normSq := Finset.sum_nonneg fun i _ => mul_self_nonneg (v i)
-    have hsp := mul_le_mul_of_nonneg_right hsmall.le hp
-    rw [star_trivial, Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec,
-      dotProduct_sub, dotProduct_smul, smul_eq_mul]
-    change 0 ≤ q t - a / 2 * normSq
-    nlinarith only [hscaled, hsp]
+  let I : Weight r r := 1
+  let D (x : ℝ) := T x - a • I
+  let Q (x : ℝ) := P x - a • I
+  have hf (x : ℝ) (hx : s ≤ x) (i j : Fin r) :
+      HasDerivWithinAt (fun y => D y i j) (((-4 : ℝ) • D x + (4 : ℝ) • Q x) i j) (Ici s) x := by
+    have he : (-4 : ℝ) • D x + (4 : ℝ) • Q x = (4 : ℝ) • (P x - T x) := by
+      simp only [D, Q]
+      module
+    rw [he]
+    exact (((hs x hx).2.1 i j).sub_const ((a • I) i j)).hasDerivWithinAt
+  have hsym : (a • (1 : Weight r r)).IsSymm := isSymm_one.smul a
+  have h := weighted_comparison_from (D := D) (Q := Q) (rate := 4) (by norm_num : 0 ≤ (4 : ℝ))
+    ((hs s le_rfl).1.sub hsym) ((hs t hst).1.sub hsym) (fun x hx => (hs x hx).2.2) hf hst
+  let z := exp (-(4 * (t - s)))
+  have h' := h.add (hbFloor.smul (exp_pos (-(4 * (t - s)))).le)
+  have hrest : 0 ≤ a / 2 - (a + b) * z := sub_nonneg.mpr hsmall.le
+  have h'' := h'.add ((PosSemidef.one : I.PosSemidef).smul hrest)
+  change (D t - z • D s + z • (T s + b • I) + (a / 2 - (a + b) * z) • I).PosSemidef at h''
+  have he : D t - z • D s + z • (T s + b • I) + (a / 2 - (a + b) * z) • I = T t - (a / 2) • I := by
+    simp only [D, smul_sub, smul_add, smul_smul, add_mul, mul_comm z]
+    module
+  exact he ▸ h''
 theorem IsSolution.eventually_strict_slow_floors {τ : ℝ} (hτ : 0 < τ) (hhalf : τ < 1 / 2)
     {A : Weight n n} (hA : A.PosDef) {W : ℝ → Weight k n} {M : ℝ → Weight k k}
     (h : IsSolution τ A W M) {Klimit : Weight k k}
@@ -7134,11 +6765,11 @@ theorem IsSolution.eventually_strict_slow_floors {τ : ℝ} (hτ : 0 < τ) (hhal
   obtain ⟨b, hb, hP⟩ := h.eventually_compressed_square_floor hτ hhalf.le hA hK U V hV hKV hproj
   let T := fun t => compress V (normalizedDefect τ (W t) (M t))
   let P := fun t => compress V (M t * M t)
-  have hAs : A.IsSymm := Matrix.isHermitian_iff_isSymm.mp hA.isHermitian
+  have hAs : A.IsSymm := isHermitian_iff_isSymm.mp hA.isHermitian
   have hε : 1 - 2 * τ ≠ 0 := by linarith only [hhalf]
   have hSym : ∀ᶠ t in atTop, (T t).IsSymm := by
     filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
-    have hMs : (M t).IsSymm := Matrix.isHermitian_iff_isSymm.mp (h t ht).1.isHermitian
+    have hMs : (M t).IsSymm := isHermitian_iff_isSymm.mp (h t ht).1.isHermitian
     exact compress_isSymm (normalized_defect_symm τ (W t) hMs) V
   have hDer : ∀ᶠ t in atTop, ∀ i j, HasDerivAt (fun s => T s i j) (((4 : ℝ) • (P t - T t)) i j) t := by
     filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht i j
@@ -7151,7 +6782,7 @@ theorem IsSolution.eventually_strict_slow_floors {τ : ℝ} (hτ : 0 < τ) (hhal
   filter_upwards [hT, hP] with t hTt hPt
   refine ⟨hTt, ?_⟩
   have hRest : 0 ≤ b ^ 2 - b ^ 2 / 2 := sub_nonneg.mpr (div_le_self (sq_nonneg _) (by norm_num))
-  have hSum := hPt.add (psd_scale Matrix.PosSemidef.one hRest)
+  have hSum := hPt.add (psd_scale PosSemidef.one hRest)
   have he : P t - b ^ 2 • (1 : Weight r r) + (b ^ 2 - b ^ 2 / 2) • 1 = P t - (b ^ 2 / 2) • 1 := by
     module
   exact he ▸ hSum
@@ -7165,16 +6796,16 @@ noncomputable def strictSlowGradT (τ : ℝ) (N S : Weight r r) : Weight r r :=
   ((1 - 2 * τ) / 2) • (N⁻¹ - S⁻¹)
 private theorem hasDerivWithinAt_trace_entries {R : ℝ → Weight r r} {J : Weight r r}
     {s : Set ℝ} {t : ℝ} (hR : ∀ i j, HasDerivWithinAt (fun u => R u i j) (J i j) s t) :
-    HasDerivWithinAt (fun u => Matrix.trace (R u)) (Matrix.trace J) s t :=
-  HasDerivWithinAt.fun_sum (u := Finset.univ) fun i _ => hR i i
+    HasDerivWithinAt (fun u => trace (R u)) (trace J) s t :=
+  fun_sum (u := Finset.univ) fun i _ => hR i i
 private theorem trace_swap_feedforward {B : Weight n n} (hB : B.IsSymm) (Y Z : Weight r n) :
-    Matrix.trace (Z * B * Yᵀ) = Matrix.trace (Y * B * Zᵀ) := by
-  rw [← Matrix.trace_transpose (Z * B * Yᵀ)]
-  simp only [Matrix.transpose_mul, Matrix.transpose_transpose, hB.eq, Matrix.mul_assoc]
+    trace (Z * B * Yᵀ) = trace (Y * B * Zᵀ) := by
+  rw [← trace_transpose (Z * B * Yᵀ)]
+  simp only [transpose_mul, transpose_transpose, hB.eq, Matrix.mul_assoc]
 private theorem trace_swap_lateral {B : Weight r r} (hB : B.IsSymm) (Y Z : Weight r n) :
-    Matrix.trace (B * (Z * Yᵀ)) = Matrix.trace (B * (Y * Zᵀ)) := by
-  rw [← Matrix.trace_transpose (B * (Z * Yᵀ)), Matrix.transpose_mul, Matrix.transpose_mul,
-    Matrix.transpose_transpose, hB.eq, Matrix.trace_mul_comm (Y * Zᵀ) B]
+    trace (B * (Z * Yᵀ)) = trace (B * (Y * Zᵀ)) := by
+  rw [← trace_transpose (B * (Z * Yᵀ)), transpose_mul, transpose_mul,
+    transpose_transpose, hB.eq, trace_mul_comm (Y * Zᵀ) B]
 theorem hasDerivWithinAt_strictSlowEnergy {τ : ℝ} (hτ : τ ≠ 0) {A : Weight n n} (hA : A.PosDef)
     {Y : ℝ → Weight r n} {T : ℝ → Weight r r} {s : Set ℝ} {t : ℝ} {JY : Weight r n}
     {JT : Weight r r} (hY : ∀ i j, HasDerivWithinAt (fun u => Y u i j) (JY i j) s t)
@@ -7185,7 +6816,7 @@ theorem hasDerivWithinAt_strictSlowEnergy {τ : ℝ} (hτ : τ ≠ 0) {A : Weigh
     let N := psdSquareRoot (strictSquareArgument τ (Y t) (T t))
     let S := psdSquareRoot (T t)
     HasDerivWithinAt (fun u => strictSlowEnergy τ A (Y u, T u))
-      (Matrix.trace (strictSlowGradY A (Y t) N * JYᵀ) + Matrix.trace (strictSlowGradT τ N S * JT)) s t := by
+      (trace (strictSlowGradY A (Y t) N * JYᵀ) + trace (strictSlowGradT τ N S * JT)) s t := by
   let ε := 1 - 2 * τ
   let q := 2 * τ
   let P := fun u => strictSquareArgument τ (Y u) (T u)
@@ -7194,28 +6825,28 @@ theorem hasDerivWithinAt_strictSlowEnergy {τ : ℝ} (hτ : τ ≠ 0) {A : Weigh
   let JP := q⁻¹ • (JY * (Y t)ᵀ + Y t * JYᵀ - ε • JT)
   have hq : q ≠ 0 := mul_ne_zero (by norm_num) hτ
   have hN := psdSquareRoot_posDef hP
-  have hNs : N⁻¹.IsSymm := Matrix.isHermitian_iff_isSymm.mp hN.inv.isHermitian
-  have hAs : A⁻¹.IsSymm := Matrix.isHermitian_iff_isSymm.mp hA.inv.isHermitian
+  have hNs : N⁻¹.IsSymm := isHermitian_iff_isSymm.mp hN.inv.isHermitian
+  have hAs : A⁻¹.IsSymm := isHermitian_iff_isSymm.mp hA.inv.isHermitian
   have hYT (i : Fin n) (j : Fin r) : HasDerivWithinAt (fun u => (Y u)ᵀ i j) (JYᵀ i j) s t := hY j i
   have hGram := hasDerivWithinAt_matrix_mul_apply hY hYT
   have hPd (i j : Fin r) : HasDerivWithinAt (fun u => P u i j) (JP i j) s t := by
-    simpa only [P, strictSquareArgument, JP, q, ε, Matrix.sub_apply, Matrix.smul_apply] using
+    simpa [P, strictSquareArgument, JP, q, ε] using
       ((hGram i j).fun_sub ((hT i j).fun_const_smul ε)).fun_const_smul q⁻¹
   have hNd := hasDerivWithinAt_trace_psdSquareRoot hP hNearP hPd
   have hSd := hasDerivWithinAt_trace_psdSquareRoot hT₀ hNearT hT
   have hYA (i : Fin r) (j : Fin n) : HasDerivWithinAt (fun u => (Y u * A⁻¹) i j) ((JY * A⁻¹) i j) s t := by
-    simpa only [Matrix.mul_zero, add_zero] using hasDerivWithinAt_matrix_mul_apply (Y' := (0 : Weight n n)) hY
+    simpa using hasDerivWithinAt_matrix_mul_apply (Y' := (0 : Weight n n)) hY
       (fun a b => hasDerivWithinAt_const t s (A⁻¹ a b)) i j
   have hKd := hasDerivWithinAt_trace_entries (hasDerivWithinAt_matrix_mul_apply hYA hYT)
   have hd := (((hKd.const_mul (1 / 2 : ℝ)).fun_sub (hNd.const_mul q)).fun_sub (hSd.const_mul ε))
   have hAlg :
-      (1 / 2 : ℝ) * Matrix.trace (JY * A⁻¹ * (Y t)ᵀ + Y t * A⁻¹ * JYᵀ) -
-        q * ((1 / 2 : ℝ) * Matrix.trace (N⁻¹ * JP)) - ε * ((1 / 2 : ℝ) * Matrix.trace (S⁻¹ * JT)) =
-      Matrix.trace (strictSlowGradY A (Y t) N * JYᵀ) + Matrix.trace (strictSlowGradT τ N S * JT) := by
+      (1 / 2 : ℝ) * trace (JY * A⁻¹ * (Y t)ᵀ + Y t * A⁻¹ * JYᵀ) -
+        q * ((1 / 2 : ℝ) * trace (N⁻¹ * JP)) - ε * ((1 / 2 : ℝ) * trace (S⁻¹ * JT)) =
+      trace (strictSlowGradY A (Y t) N * JYᵀ) + trace (strictSlowGradT τ N S * JT) := by
     have hqFactor : q * ((1 / 2 : ℝ) * q⁻¹) = 1 / 2 := by
       field_simp [hq]
-    simp only [strictSlowGradY, strictSlowGradT, JP, Matrix.trace_add, Matrix.trace_sub,
-      Matrix.mul_smul, Matrix.smul_mul, Matrix.trace_smul, Matrix.mul_sub, Matrix.sub_mul,
+    simp only [strictSlowGradY, strictSlowGradT, JP, trace_add, trace_sub,
+      Matrix.mul_smul, smul_mul, trace_smul, Matrix.mul_sub, Matrix.sub_mul,
       Matrix.mul_add, smul_eq_mul, trace_swap_feedforward hAs (Y t) JY, trace_swap_lateral hNs (Y t) JY]
     rw [← mul_assoc q (1 / 2 : ℝ), mul_assoc q (1 / 2 : ℝ), ← mul_assoc (1 / 2 : ℝ) q⁻¹,
       ← mul_assoc q ((1 / 2 : ℝ) * q⁻¹), hqFactor, ← Matrix.mul_assoc]
@@ -7223,7 +6854,7 @@ theorem hasDerivWithinAt_strictSlowEnergy {τ : ℝ} (hτ : τ ≠ 0) {A : Weigh
     ring
   dsimp only
   change HasDerivWithinAt (fun u => strictSlowEnergy τ A (Y u, T u))
-    (Matrix.trace (strictSlowGradY A (Y t) N * JYᵀ) + Matrix.trace (strictSlowGradT τ N S * JT)) s t
+    (trace (strictSlowGradY A (Y t) N * JYᵀ) + trace (strictSlowGradT τ N S * JT)) s t
   rw [← hAlg]
   exact hd
 noncomputable def strictSlowResidual (τ : ℝ) (A : Weight n n) (p : State r n) : ℝ :=
@@ -7233,58 +6864,33 @@ noncomputable def strictSlowResidual (τ : ℝ) (A : Weight n n) (p : State r n)
 noncomputable def strictSlowEnergyRate (τ : ℝ) (A : Weight n n) (Y E : Weight r n)
     (N S : Weight r r) : ℝ :=
   let G := strictSlowGradY A Y N
-  (-2 : ℝ) * Matrix.trace (G * A * Gᵀ) + Matrix.trace (G * Eᵀ) +
-    (2 * (1 - 2 * τ)) * Matrix.trace ((N⁻¹ - S⁻¹) * (N * N - S * S))
+  (-2 : ℝ) * trace (G * A * Gᵀ) + trace (G * Eᵀ) +
+    (2 * (1 - 2 * τ)) * trace ((N⁻¹ - S⁻¹) * (N * N - S * S))
 theorem idealSlowFeedforward_eq_neg_gradient {A : Weight n n} (hA : A.PosDef)
     (Y : Weight r n) (N : Weight r r) :
     idealSlowFeedforward A Y N = (-2 : ℝ) • (strictSlowGradY A Y N * A) := by
   simp only [idealSlowFeedforward, strictSlowGradY, Matrix.sub_mul,
-    Matrix.nonsing_inv_mul_cancel_right A Y hA.det_pos.ne'.isUnit]
+    nonsing_inv_mul_cancel_right A Y hA.det_pos.ne'.isUnit]
   module
 private theorem strictSlow_energy_gradient_rate {τ : ℝ} {A : Weight n n} (hA : A.PosDef)
     (Y E : Weight r n) (N S : Weight r r) :
-    Matrix.trace (strictSlowGradY A Y N * (idealSlowFeedforward A Y N + E)ᵀ) +
-      Matrix.trace (strictSlowGradT τ N S * ((4 : ℝ) • (N * N - S * S))) =
+    trace (strictSlowGradY A Y N * (idealSlowFeedforward A Y N + E)ᵀ) +
+      trace (strictSlowGradT τ N S * ((4 : ℝ) • (N * N - S * S))) =
       strictSlowEnergyRate τ A Y E N S := by
   have hAs : Aᵀ = A := by simpa using hA.isHermitian.eq
   rw [idealSlowFeedforward_eq_neg_gradient hA]
-  simp only [strictSlowGradT, strictSlowEnergyRate, Matrix.transpose_add, Matrix.transpose_smul,
-    Matrix.transpose_mul, hAs, Matrix.mul_add, Matrix.mul_smul, Matrix.smul_mul, Matrix.trace_add,
-    Matrix.trace_smul, smul_eq_mul, smul_smul, Matrix.mul_assoc]
+  simp only [strictSlowGradT, strictSlowEnergyRate, transpose_add, transpose_smul,
+    transpose_mul, hAs, Matrix.mul_add, Matrix.mul_smul, smul_mul, trace_add,
+    trace_smul, smul_eq_mul, smul_smul, Matrix.mul_assoc]
   ring
 private theorem trace_mul_transpose_eq_sum {a b : ℕ} (X Y : Weight a b) :
-    Matrix.trace (X * Yᵀ) = ∑ i, ∑ j, X i j * Y i j := by
-  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Matrix.transpose_apply]
+    trace (X * Yᵀ) = ∑ i, ∑ j, X i j * Y i j := by
+  simp only [trace, diag_apply, mul_apply, transpose_apply]
 private theorem trace_weighted_lower {a b : ℕ} {B : Weight b b} (X : Weight a b) {c : ℝ}
     (h : (B - c • (1 : Weight b b)).PosSemidef) :
-    c * (∑ i, ∑ j, X i j ^ 2) ≤ Matrix.trace (X * B * Xᵀ) := by
-  have hN := trace_psd_nonneg (h.mul_mul_conjTranspose_same X)
-  simpa only [Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.mul_sub, Matrix.sub_mul,
-    Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, Matrix.trace_sub, Matrix.trace_smul,
-    smul_eq_mul, sub_nonneg, trace_mul_transpose_eq_sum, ← pow_two] using hN
-theorem inverse_floor_of_cap {M : Weight r r} (hM : M.PosDef) {b : ℝ} (hb : 0 < b)
-    (hcap : (b • (1 : Weight r r) - M).PosSemidef) :
-    (M⁻¹ - b⁻¹ • (1 : Weight r r)).PosSemidef := by
-  let R := psdSquareRoot M
-  have hR := psdSquareRoot_posSemidef M
-  have hR2 : R * R = M := psdSquareRoot_sq hM.posSemidef
-  have hC := hcap.mul_mul_conjTranspose_same R
-  rw [hR.isHermitian.eq] at hC
-  have hProd : R * M * R = M * M := by
-    nth_rw 1 [← hR2]
-    calc
-      _ = (R * R) * (R * R) := by simp only [Matrix.mul_assoc]
-      _ = _ := by rw [hR2]
-  rw [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one,
-    hR2, hProd] at hC
-  have hI := hC.conjTranspose_mul_mul_same M⁻¹
-  have hd := hM.det_pos.ne'.isUnit
-  have hEq : M⁻¹ * (M * M) * M⁻¹ = 1 := by
-    rw [Matrix.nonsing_inv_mul_cancel_left M M hd, Matrix.mul_nonsing_inv M hd]
-  rw [hM.inv.isHermitian.eq, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul,
-    Matrix.nonsing_inv_mul M hd, Matrix.one_mul, hEq] at hI
-  have hScaled := psd_scale hI (inv_nonneg.mpr hb.le)
-  rwa [smul_sub, smul_smul, inv_mul_cancel₀ hb.ne', one_smul] at hScaled
+    c * (∑ i, ∑ j, X i j ^ 2) ≤ trace (X * B * Xᵀ) := by
+  have hN := PosSemidef.trace_nonneg (h.mul_mul_conjTranspose_same X)
+  simpa [Matrix.mul_sub, Matrix.sub_mul, trace_mul_transpose_eq_sum, ← pow_two] using hN
 private theorem scalar_cross_le {a x y : ℝ} (ha : 0 < a) :
     x * y ≤ a * x ^ 2 + y ^ 2 / (4 * a) := by
   have hp : 0 ≤ (2 * a * x - y) ^ 2 := sq_nonneg _
@@ -7308,62 +6914,60 @@ theorem strictSlowEnergyRate_le {τ : ℝ} (hε : 0 < 1 - 2 * τ)
   let gY := ∑ i, ∑ j, G i j ^ 2
   let gD := ∑ i, ∑ j, D i j ^ 2
   let c := 2 * (1 - 2 * τ)
-  have hgY : 0 ≤ gY := Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _
-  have hgD : 0 ≤ gD := Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _
+  have hgY : 0 ≤ gY := sum_nonneg fun _ _ => sum_nonneg fun _ _ => sq_nonneg _
+  have hgD : 0 ≤ gD := sum_nonneg fun _ _ => sum_nonneg fun _ _ => sq_nonneg _
   have hc : 0 ≤ c := mul_nonneg (by norm_num) hε.le
   have hA := trace_weighted_lower G hAfloor
   have hDt : Dᵀ = D := by
     have hNs : Nᵀ = N := by simpa using hN.isHermitian.eq
     have hSs : Sᵀ = S := by simpa using hS.isHermitian.eq
-    simp only [D, Matrix.transpose_sub, hNs, hSs]
+    simp only [D, transpose_sub, hNs, hSs]
   have hRoot := trace_inv_sub_mul_sq_sub hN hS
-  change _ = -Matrix.trace (Dᵀ * N⁻¹ * D) - Matrix.trace (Dᵀ * S⁻¹ * D) at hRoot
+  change _ = -trace (Dᵀ * N⁻¹ * D) - trace (Dᵀ * S⁻¹ * D) at hRoot
   rw [hDt] at hRoot
-  have hn : b * gD ≤ Matrix.trace (D * N⁻¹ * D) := by
+  have hn : b * gD ≤ trace (D * N⁻¹ * D) := by
     simpa only [hDt] using trace_weighted_lower D hNfloor
-  have hs : 0 ≤ Matrix.trace (D * S⁻¹ * D) := by
-    simpa only [Matrix.conjTranspose_eq_transpose_of_trivial, hDt] using
-      trace_psd_nonneg (hS.inv.posSemidef.mul_mul_conjTranspose_same D)
-  have hNorm : c * Matrix.trace ((N⁻¹ - S⁻¹) * (N * N - S * S)) ≤ -(c * b) * gD := by
+  have hs : 0 ≤ trace (D * S⁻¹ * D) := by
+    simpa [hDt] using
+      PosSemidef.trace_nonneg (hS.inv.posSemidef.mul_mul_conjTranspose_same D)
+  have hNorm : c * trace ((N⁻¹ - S⁻¹) * (N * N - S * S)) ≤ -(c * b) * gD := by
     rw [hRoot]
-    have hl : -Matrix.trace (D * N⁻¹ * D) - Matrix.trace (D * S⁻¹ * D) ≤ -(b * gD) := by
+    have hl : -trace (D * N⁻¹ * D) - trace (D * S⁻¹ * D) ≤ -(b * gD) := by
       linarith only [hn, hs]
     exact (mul_le_mul_of_nonneg_left hl hc).trans_eq (by ring)
-  have hCross : Matrix.trace (G * Eᵀ) ≤ a * gY + ((r : ℝ) * n / (4 * a)) * e ^ 2 := by
+  have hCross : trace (G * Eᵀ) ≤ a * gY + ((r : ℝ) * n / (4 * a)) * e ^ 2 := by
     rw [trace_mul_transpose_eq_sum]
     calc
       _ ≤ ∑ i, ∑ j, (a * G i j ^ 2 + e ^ 2 / (4 * a)) := by
-        apply Finset.sum_le_sum
+        apply sum_le_sum
         intro i _
-        apply Finset.sum_le_sum
+        apply sum_le_sum
         intro j _
         have hE : E i j ^ 2 ≤ e ^ 2 := by
-          simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) (hError i j) 2
+          simpa using pow_le_pow_left₀ (abs_nonneg _) (hError i j) 2
         exact (scalar_cross_le ha).trans
           (add_le_add le_rfl (div_le_div_of_nonneg_right hE (by positivity : 0 ≤ 4 * a)))
       _ = _ := by
-        simp only [gY, Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const, Finset.card_univ,
-          Fintype.card_fin, nsmul_eq_mul]
-        ring
-  change -2 * Matrix.trace (G * A * Gᵀ) + Matrix.trace (G * Eᵀ) +
-    c * Matrix.trace ((N⁻¹ - S⁻¹) * (N * N - S * S)) ≤
+        simp [gY, sum_add_distrib, ← mul_sum] <;> ring
+  change -2 * trace (G * A * Gᵀ) + trace (G * Eᵀ) +
+    c * trace ((N⁻¹ - S⁻¹) * (N * N - S * S)) ≤
       -min a (c * b) * (gY + gD) + _
-  have hAd : -2 * Matrix.trace (G * A * Gᵀ) ≤ -2 * (a * gY) :=
+  have hAd : -2 * trace (G * A * Gᵀ) ≤ -2 * (a * gY) :=
     mul_le_mul_of_nonpos_left hA (by norm_num)
   have hminY := mul_le_mul_of_nonneg_right (min_le_left a (c * b)) hgY
   have hminD := mul_le_mul_of_nonneg_right (min_le_right a (c * b)) hgD
   nlinarith only [hCross, hNorm, hAd, hminY, hminD]
 theorem posDef_of_positive_floor {P : Weight r r} {c : ℝ} (hc : 0 < c)
     (hFloor : (P - c • (1 : Weight r r)).PosSemidef) : P.PosDef := by
-  have hSym : (P - c • (1 : Weight r r)).IsSymm := Matrix.isHermitian_iff_isSymm.mp hFloor.isHermitian
+  have hSym : (P - c • (1 : Weight r r)).IsSymm := isHermitian_iff_isSymm.mp hFloor.isHermitian
   have hSymP : P.IsSymm := by
-    simpa only [sub_add_cancel] using hSym.add (Matrix.isSymm_one.smul c)
-  apply Matrix.PosDef.of_dotProduct_mulVec_pos (Matrix.isHermitian_iff_isSymm.mpr hSymP)
+    simpa using hSym.add (isSymm_one.smul c)
+  apply PosDef.of_dotProduct_mulVec_pos (isHermitian_iff_isSymm.mpr hSymP)
   intro v hv
   have hv₂ : 0 < dotProduct (star v) v := by
-    simpa only [Matrix.one_mulVec] using (Matrix.PosDef.one : (1 : Weight r r).PosDef).dotProduct_mulVec_pos hv
+    simpa using (PosDef.one : (1 : Weight r r).PosDef).dotProduct_mulVec_pos hv
   have hlow := hFloor.dotProduct_mulVec_nonneg v
-  rw [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec, dotProduct_sub,
+  rw [sub_mulVec, smul_mulVec, one_mulVec, dotProduct_sub,
     dotProduct_smul, smul_eq_mul, sub_nonneg] at hlow
   exact (mul_pos hc hv₂).trans_le hlow
 theorem strictSquareArgument_eq_compressed_square {τ : ℝ} (hτ : τ ≠ 0) (hε : 1 - 2 * τ ≠ 0)
@@ -7393,7 +6997,7 @@ theorem IsSolution.eventually_strict_slow_energy_rate {τ κ : ℝ}
         (∀ i j, HasDerivAt (fun u => Y u i j) (JY i j) t) ∧
         (∀ i j, HasDerivAt (fun u => T u i j) (JT i j) t) ∧
         HasDerivAt (fun u => strictSlowEnergy τ A (Y u, T u)) (strictSlowEnergyRate τ A (Y t) E N S) t ∧
-        (∀ i j, |E i j| ≤ B * Real.exp (-(t / (2 * τ)))) := by
+        (∀ i j, |E i j| ≤ B * exp (-(t / (2 * τ)))) := by
   obtain ⟨B, hB, hDyn⟩ := h.eventually_slowDynamics hτ hhalf hκ hA hK hdom U V hU hV hKV hproj
   obtain ⟨c, hc, hFloors⟩ := h.eventually_strict_slow_floors hτ hhalf hA hK U V hV hKV hproj
   obtain ⟨t₀, hs⟩ := eventually_atTop.mp ((eventually_ge_atTop (0 : ℝ)).and hFloors)
@@ -7425,18 +7029,18 @@ theorem IsSolution.eventually_strict_slow_energy_rate {τ κ : ℝ}
   change N.PosDef ∧
       (∀ i j, HasDerivWithinAt (fun u => Y u i j) (JY i j) (Ici 0) t) ∧
       (∀ i j, HasDerivWithinAt (fun u => T u i j) (((4 : ℝ) • (N * N - T t)) i j) (Ici 0) t) ∧
-      (∀ i j, |E i j| ≤ B * Real.exp (-(t / (2 * τ)))) at htDyn
+      (∀ i j, |E i j| ≤ B * exp (-(t / (2 * τ)))) at htDyn
   obtain ⟨_, hY', hT', hErr⟩ := htDyn
   have hSsq : S * S = T t := psdSquareRoot_sq hAt.2.posSemidef
   have hT'' (i j : Fin r) : HasDerivWithinAt (fun u => T u i j) (JT i j) (Ici 0) t := by
     simpa only [JT, hSsq] using hT' i j
   have hD := hasDerivWithinAt_strictSlowEnergy hτ.ne' hA hY' hT'' hAt.1 hAt.2
     (hNear.mono fun _ hu => hu.1.posSemidef) (hNear.mono fun _ hu => hu.2.posSemidef)
-  change HasDerivWithinAt _ (Matrix.trace (strictSlowGradY A (Y t) N * JYᵀ) +
-    Matrix.trace (strictSlowGradT τ N S * JT)) _ _ at hD
+  change HasDerivWithinAt _ (trace (strictSlowGradY A (Y t) N * JYᵀ) +
+    trace (strictSlowGradT τ N S * JT)) _ _ at hD
   have hRate := strictSlow_energy_gradient_rate hA (Y t) E N S (τ := τ)
-  change Matrix.trace (strictSlowGradY A (Y t) N * JYᵀ) +
-    Matrix.trace (strictSlowGradT τ N S * JT) = strictSlowEnergyRate τ A (Y t) E N S at hRate
+  change trace (strictSlowGradY A (Y t) N * JYᵀ) +
+    trace (strictSlowGradT τ N S * JT) = strictSlowEnergyRate τ A (Y t) E N S at hRate
   rw [hRate] at hD
   change N.PosDef ∧ S.PosDef ∧ _
   exact ⟨hN, hS, fun i j => (hY' i j).hasDerivAt (Ici_mem_nhds htpos),
@@ -7456,19 +7060,19 @@ theorem isClosed_posSemidef_matrices (a : ℕ) : IsClosed {X : Weight a a | X.Po
   have heq : {X : Weight a a | X.PosSemidef} = {X : Weight a a | Xᴴ = X} ∩
       ⋂ v : Fin a → ℝ, {X : Weight a a | 0 ≤ dotProduct (star v) (X *ᵥ v)} := by
     ext X
-    simp only [mem_ofPred_eq, mem_inter_iff, mem_iInter, Matrix.posSemidef_iff_dotProduct_mulVec, Matrix.IsHermitian]
+    simp only [mem_ofPred_eq, mem_inter_iff, mem_iInter, Matrix.posSemidef_iff_dotProduct_mulVec, IsHermitian]
   rw [heq]
   exact hs.inter (isClosed_iInter hq)
 theorem posDef_of_positive_matrix_floor {a : ℕ} {X : Weight a a} {c : ℝ} (hc : 0 < c)
     (hX : (X - c • (1 : Weight a a)).PosSemidef) : X.PosDef := by
-  have hP := hX.add (psd_scale (Matrix.PosSemidef.one : (1 : Weight a a).PosSemidef) hc.le)
+  have hP := hX.add (psd_scale (PosSemidef.one : (1 : Weight a a).PosSemidef) hc.le)
   rw [sub_add_cancel] at hP
-  apply Matrix.PosDef.of_dotProduct_mulVec_pos hP.isHermitian
+  apply PosDef.of_dotProduct_mulVec_pos hP.isHermitian
   intro v hv
   have hvpos : 0 < dotProduct (star v) v := by
-    simpa only [Matrix.one_mulVec] using (Matrix.PosDef.one : (1 : Weight a a).PosDef).dotProduct_mulVec_pos hv
+    simpa using (PosDef.one : (1 : Weight a a).PosDef).dotProduct_mulVec_pos hv
   have hcomp := hX.dotProduct_mulVec_nonneg v
-  simp only [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec, dotProduct_sub,
+  simp only [sub_mulVec, smul_mulVec, one_mulVec, dotProduct_sub,
     dotProduct_smul, smul_eq_mul, sub_nonneg] at hcomp
   exact (mul_pos hc hvpos).trans_le hcomp
 private def entryBox (a b : ℕ) (R : ℝ) : Set (Weight a b) :=
@@ -7515,7 +7119,7 @@ theorem continuousAt_psdSquareRoot_gram {Y : Weight r n} (hY : (Y * Yᵀ).PosDef
   have hg : Continuous (fun X : Weight r n => X * Xᵀ) := continuous_id.matrix_mul continuous_id.matrix_transpose
   apply tendsto_psdSquareRoot_of_posDef hY (hg.tendsto Y)
   exact Eventually.of_forall fun X => by
-    simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using Matrix.posSemidef_self_mul_conjTranspose X
+    simpa using posSemidef_self_mul_conjTranspose X
 private theorem endpoint_gram_floor_of_compressed_square_floor {A : Weight n n} (hA : A.IsSymm)
     {W : ℝ → Weight k n} {M : ℝ → Weight k k} (h : IsSolution (1 / 2) A W M)
     (V : Weight k r) {a : ℝ} (ha : 0 < a)
@@ -7525,31 +7129,29 @@ private theorem endpoint_gram_floor_of_compressed_square_floor {A : Weight n n} 
   have hMs : (M 0)ᵀ = M 0 := by
     simpa using (h 0 (show (0 : ℝ) ∈ Ici 0 from mem_Ici.mpr le_rfl)).1.isHermitian.eq
   have hDsymm : D₀.IsSymm := by
-    simp only [D₀, Matrix.IsSymm, compress, defect, Matrix.transpose_mul, Matrix.transpose_sub,
-      Matrix.transpose_smul, Matrix.transpose_transpose, hMs, Matrix.mul_assoc]
+    simp only [D₀, IsSymm, compress, defect, transpose_mul, transpose_sub,
+      transpose_smul, transpose_transpose, hMs, Matrix.mul_assoc]
   obtain ⟨b, hb, hD⟩ := exists_posSemidef_add_smul_one_of_isSymm hDsymm
-  have hExp : Tendsto (fun t : ℝ => Real.exp (-(4 * t))) atTop (𝓝 0) := by
+  have hExp : Tendsto (fun t : ℝ => exp (-(4 * t))) atTop (𝓝 0) := by
     have hbase : Tendsto (fun t : ℝ => (-4 : ℝ) * t) atTop atBot := tendsto_id.const_mul_atTop_of_neg (by norm_num)
-    simpa only [neg_mul, Function.comp_def] using Real.tendsto_exp_atBot.comp hbase
-  have hsmall : ∀ᶠ t in atTop, b * Real.exp (-(4 * t)) < a ^ 2 - (a / 2) ^ 2 := by
-    have hlim : Tendsto (fun t : ℝ => b * Real.exp (-(4 * t))) atTop (𝓝 0) := by
+    simpa [comp_def] using tendsto_exp_atBot.comp hbase
+  have hsmall : ∀ᶠ t in atTop, b * exp (-(4 * t)) < a ^ 2 - (a / 2) ^ 2 := by
+    have hlim : Tendsto (fun t : ℝ => b * exp (-(4 * t))) atTop (𝓝 0) := by
       simpa only [mul_zero] using hExp.const_mul b
     exact (tendsto_order.1 hlim).2 _ (by nlinarith only [sq_pos_of_pos ha])
   filter_upwards [hfloor, hsmall, eventually_ge_atTop (0 : ℝ)] with t hfloor hsmall ht
-  let e := Real.exp (-(4 * t))
-  have he : 0 ≤ e := (Real.exp_pos _).le
+  let e := exp (-(4 * t))
+  have he : 0 ≤ e := (exp_pos _).le
   have hg : (Vᵀ * W t) * (Vᵀ * W t)ᵀ = compress V (M t * M t) +
       compress V (defect (1 / 2) (W t) (M t)) := by
-    simp only [compress, defect, show 2 * (1 / 2 : ℝ) = 1 by norm_num, one_smul,
-      Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc]
-    abel
+    simp [compress, defect, show 2 * (1 / 2 : ℝ) = 1 by norm_num, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc] <;> abel
   have hd : compress V (defect (1 / 2) (W t) (M t)) = e • D₀ := by
-    simp only [h.endpoint_defect_eq hA ht, e, D₀, compress, Matrix.mul_smul, Matrix.smul_mul]
+    simp only [h.endpoint_defect_eq hA ht, e, D₀, compress, Matrix.mul_smul, smul_mul]
   have hrest : 0 ≤ a ^ 2 - (a / 2) ^ 2 - e * b := by
     change b * e < a ^ 2 - (a / 2) ^ 2 at hsmall
     nlinarith only [hsmall]
   have hs := (hfloor.add (psd_scale hD he)).add
-    (psd_scale (Matrix.PosSemidef.one : (1 : Weight r r).PosSemidef) hrest)
+    (psd_scale (PosSemidef.one : (1 : Weight r r).PosSemidef) hrest)
   have hEq : compress V (M t * M t) - a ^ 2 • (1 : Weight r r) + e • (D₀ + b • 1) +
         (a ^ 2 - (a / 2) ^ 2 - e * b) • 1 = (Vᵀ * W t) * (Vᵀ * W t)ᵀ - (a / 2) ^ 2 • 1 := by
     rw [hg, hd, smul_add, smul_smul]
@@ -7565,7 +7167,7 @@ theorem IsSolution.exists_endpoint_slow_compact {A : Weight n n} (hA : A.PosDef)
       ∀ᶠ t in atTop, Vᵀ * W t ∈ K := by
   have hτ : 0 < (1 / 2 : ℝ) := by norm_num
   obtain ⟨a, ha, hsq⟩ := h.eventually_compressed_square_floor hτ le_rfl hA hK U V hV hKV hproj
-  have hAs : A.IsSymm := Matrix.isHermitian_iff_isSymm.mp hA.isHermitian
+  have hAs : A.IsSymm := isHermitian_iff_isSymm.mp hA.isHermitian
   have hGram := endpoint_gram_floor_of_compressed_square_floor hAs h V ha hsq
   obtain ⟨K₀, hK₀, hIn⟩ := h.exists_original_weight_compact hτ le_rfl hA.posSemidef
   let Y := fun p : State k n => Vᵀ * p.1
@@ -7650,7 +7252,7 @@ private theorem psdSquareRoot_data_of_floor {a : ℕ} {P : Weight a a} {c : ℝ}
       (psdSquareRoot P - Real.sqrt c • (1 : Weight a a)).PosSemidef := by
   have h := posDef_of_positive_matrix_floor hc hP
   have he := psdSquareRoot_sq h.posSemidef
-  refine ⟨psdSquareRoot_posDef h, he, root_floor_of_square_floor (psdSquareRoot_posSemidef P) (Real.sqrt_nonneg c) ?_⟩
+  refine ⟨psdSquareRoot_posDef h, he, root_floor_of_square_floor (psdSquareRoot_posSemidef P) (sqrt_nonneg c) ?_⟩
   rwa [he, Real.sq_sqrt hc.le]
 theorem strictSlowDomain_root_data {τ c : ℝ} (hτ : 0 < τ) (hc : 0 < c) {p : State r n}
     (hp : p ∈ strictSlowDomain τ c) :
@@ -7761,16 +7363,16 @@ open scoped BigOperators Matrix Topology
 namespace HebbianPCA
 variable {k n r d : ℕ}
 noncomputable local instance bundledEndpointConvergenceMatrixInstance1 {m n : Type*} [Fintype m] [Fintype n] : NormedAddCommGroup (Matrix m n ℝ) := Matrix.normedAddCommGroup
-noncomputable local instance bundledEndpointConvergenceMatrixInstance2 {m n : Type*} [Fintype m] [Fintype n] : NormedSpace ℝ (Matrix m n ℝ) := Matrix.normedSpace
+noncomputable local instance bundledEndpointConvergenceMatrixInstance2 {m n : Type*} [Fintype m] [Fintype n] : NormedSpace ℝ (Matrix m n ℝ) := normedSpace
 theorem idealEndpointLateral_eq_psdSquareRoot (X : Weight r n) :
     idealEndpointLateral X = psdSquareRoot (X * Xᵀ) := rfl
 private theorem endpoint_gram_posSemidef (X : Weight r n) : (X * Xᵀ).PosSemidef := by
-  simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using Matrix.posSemidef_self_mul_conjTranspose X
+  simpa using posSemidef_self_mul_conjTranspose X
 private theorem endpoint_lateral_sq (X : Weight r n) :
     idealEndpointLateral X * idealEndpointLateral X = X * Xᵀ := by
   rw [idealEndpointLateral_eq_psdSquareRoot, psdSquareRoot_sq (endpoint_gram_posSemidef X)]
 noncomputable def endpointEnergy (A : Weight n n) (X : Weight r n) : ℝ :=
-  (1 / 2 : ℝ) * Matrix.trace (X * A⁻¹ * Xᵀ) - Matrix.trace (idealEndpointLateral X)
+  (1 / 2 : ℝ) * trace (X * A⁻¹ * Xᵀ) - trace (idealEndpointLateral X)
 noncomputable def endpointResidual (A : Weight n n) (X : Weight r n) : Weight r n :=
   X * A⁻¹ - (idealEndpointLateral X)⁻¹ * X
 noncomputable def endpointResidualSize (A : Weight n n) (X : Weight r n) : ℝ :=
@@ -7778,14 +7380,14 @@ noncomputable def endpointResidualSize (A : Weight n n) (X : Weight r n) : ℝ :
 private theorem endpoint_trace_derivative {X : ℝ → Weight r r} {H : Weight r r}
     {s : Set ℝ} {t : ℝ}
     (hX : ∀ i j, HasDerivWithinAt (fun u => X u i j) (H i j) s t) :
-    HasDerivWithinAt (fun u => Matrix.trace (X u)) (Matrix.trace H) s t :=
-  HasDerivWithinAt.fun_sum (u := Finset.univ) fun i _ => hX i i
+    HasDerivWithinAt (fun u => trace (X u)) (trace H) s t :=
+  fun_sum (u := Finset.univ) fun i _ => hX i i
 theorem hasDerivWithinAt_endpointEnergy {A : Weight n n} (hA : A.PosDef)
     {X : ℝ → Weight r n} {J : Weight r n} {s : Set ℝ} {t : ℝ}
     (hGram : (X t * (X t)ᵀ).PosDef)
     (hX : ∀ i j, HasDerivWithinAt (fun u => X u i j) (J i j) s t) :
     HasDerivWithinAt (fun u => endpointEnergy A (X u))
-      (Matrix.trace (endpointResidual A (X t) * Jᵀ)) s t := by
+      (trace (endpointResidual A (X t) * Jᵀ)) s t := by
   let Y := X t
   let N := idealEndpointLateral Y
   have hN : N.PosDef := by
@@ -7793,7 +7395,7 @@ theorem hasDerivWithinAt_endpointEnergy {A : Weight n n} (hA : A.PosDef)
     exact psdSquareRoot_posDef hGram
   have hXA (i : Fin r) (j : Fin n) : HasDerivWithinAt (fun u => (X u * A⁻¹) i j)
       ((J * A⁻¹) i j) s t := by
-    simpa only [Matrix.mul_zero, add_zero] using hasDerivWithinAt_matrix_mul_apply
+    simpa using hasDerivWithinAt_matrix_mul_apply
       (Y' := (0 : Weight n n)) hX (fun a b => hasDerivWithinAt_const t s (A⁻¹ a b)) i j
   have hXT (i : Fin n) (j : Fin r) : HasDerivWithinAt (fun u => (X u)ᵀ i j) (Jᵀ i j) s t :=
     hX j i
@@ -7804,29 +7406,27 @@ theorem hasDerivWithinAt_endpointEnergy {A : Weight n n} (hA : A.PosDef)
     (hasDerivWithinAt_matrix_mul_apply hX hXT)
   have hAinv : A⁻¹ᵀ = A⁻¹ := by simpa using hA.inv.isHermitian.eq
   have hNinv : N⁻¹ᵀ = N⁻¹ := by simpa using hN.inv.isHermitian.eq
-  have hKineticPair : Matrix.trace (J * A⁻¹ * Yᵀ) = Matrix.trace (Y * A⁻¹ * Jᵀ) := by
-    rw [← Matrix.trace_transpose (J * A⁻¹ * Yᵀ)]
-    simp only [Matrix.transpose_mul, Matrix.transpose_transpose, hAinv, Matrix.mul_assoc]
-  have hRootPair : Matrix.trace (N⁻¹ * (J * Yᵀ)) = Matrix.trace ((N⁻¹ * Y) * Jᵀ) := by
-    rw [← Matrix.trace_transpose (N⁻¹ * (J * Yᵀ))]
-    simp only [Matrix.transpose_mul, Matrix.transpose_transpose, hNinv, Matrix.mul_assoc]
-    rw [← Matrix.mul_assoc Y Jᵀ N⁻¹, Matrix.trace_mul_comm _ N⁻¹]
-  have hSlope : (1 / 2 : ℝ) * Matrix.trace (J * A⁻¹ * Yᵀ + Y * A⁻¹ * Jᵀ) -
-      (1 / 2 : ℝ) * Matrix.trace (N⁻¹ * (J * Yᵀ + Y * Jᵀ)) =
-      Matrix.trace (endpointResidual A Y * Jᵀ) := by
-    rw [Matrix.trace_add, hKineticPair, Matrix.mul_add, Matrix.trace_add, hRootPair,
+  have hKineticPair : trace (J * A⁻¹ * Yᵀ) = trace (Y * A⁻¹ * Jᵀ) := by
+    rw [← trace_transpose (J * A⁻¹ * Yᵀ)]
+    simp only [transpose_mul, transpose_transpose, hAinv, Matrix.mul_assoc]
+  have hRootPair : trace (N⁻¹ * (J * Yᵀ)) = trace ((N⁻¹ * Y) * Jᵀ) := by
+    rw [← trace_transpose (N⁻¹ * (J * Yᵀ))]
+    simp only [transpose_mul, transpose_transpose, hNinv, Matrix.mul_assoc]
+    rw [← Matrix.mul_assoc Y Jᵀ N⁻¹, trace_mul_comm _ N⁻¹]
+  have hSlope : (1 / 2 : ℝ) * trace (J * A⁻¹ * Yᵀ + Y * A⁻¹ * Jᵀ) -
+      (1 / 2 : ℝ) * trace (N⁻¹ * (J * Yᵀ + Y * Jᵀ)) =
+      trace (endpointResidual A Y * Jᵀ) := by
+    rw [trace_add, hKineticPair, Matrix.mul_add, trace_add, hRootPair,
       ← Matrix.mul_assoc N⁻¹ Y Jᵀ]
-    simp only [endpointResidual, ← show N = idealEndpointLateral Y from rfl, Matrix.sub_mul,
-      Matrix.trace_sub]
-    ring
+    simp [endpointResidual, ← show N = idealEndpointLateral Y from rfl, Matrix.sub_mul] <;> ring
   have hout : HasDerivWithinAt (fun u => endpointEnergy A (X u))
-      ((1 / 2 : ℝ) * Matrix.trace (J * A⁻¹ * Yᵀ + Y * A⁻¹ * Jᵀ) -
-        (1 / 2 : ℝ) * Matrix.trace (N⁻¹ * (J * Yᵀ + Y * Jᵀ))) s t := by
+      ((1 / 2 : ℝ) * trace (J * A⁻¹ * Yᵀ + Y * A⁻¹ * Jᵀ) -
+        (1 / 2 : ℝ) * trace (N⁻¹ * (J * Yᵀ + Y * Jᵀ))) s t := by
     exact hKinetic.fun_sub hRoot
   rw [hSlope] at hout
   exact hout
 private theorem endpoint_residual_size_nonneg (A : Weight n n) (X : Weight r n) :
-    0 ≤ endpointResidualSize A X := Real.sqrt_nonneg _
+    0 ≤ endpointResidualSize A X := sqrt_nonneg _
 private theorem endpoint_residual_size_sq (A : Weight n n) (X : Weight r n) :
     endpointResidualSize A X ^ 2 = ∑ i, ∑ j, (endpointResidual A X i j) ^ 2 :=
   Real.sq_sqrt (by positivity)
@@ -7835,59 +7435,56 @@ private theorem endpoint_residual_entry_le (A : Weight n n) (X : Weight r n) (i 
   apply abs_le_of_sq_le_sq _ (endpoint_residual_size_nonneg A X)
   rw [endpoint_residual_size_sq]
   exact entry_sq_le_frobenius_sq _ i j
-private theorem endpoint_trace_cross_eq (L E : Weight r n) : Matrix.trace (L * Eᵀ) =
+private theorem endpoint_trace_cross_eq (L E : Weight r n) : trace (L * Eᵀ) =
     ∑ i, ∑ j, L i j * E i j := rfl
 private theorem endpoint_trace_weighted_lower {A : Weight n n} {a : ℝ}
     (hFloor : (A - a • (1 : Weight n n)).PosSemidef) (L : Weight r n) :
-    a * (∑ i, ∑ j, L i j ^ 2) ≤ Matrix.trace (L * A * Lᵀ) := by
+    a * (∑ i, ∑ j, L i j ^ 2) ≤ trace (L * A * Lᵀ) := by
   have h := (hFloor.mul_mul_conjTranspose_same L).trace_nonneg
-  simpa only [Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.mul_sub, Matrix.sub_mul,
-    Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, Matrix.trace_sub, Matrix.trace_smul,
-    smul_eq_mul, sub_nonneg, endpoint_trace_cross_eq L L, pow_two] using h
+  simpa [Matrix.mul_sub, Matrix.sub_mul, endpoint_trace_cross_eq L L, pow_two] using h
 private theorem endpoint_ideal_eq_neg_residual (A : Weight n n) (hA : A.PosDef) (X : Weight r n) :
     idealSlowFeedforward A X (idealEndpointLateral X) =
       (-2 : ℝ) • (endpointResidual A X * A) := by
   simp only [idealSlowFeedforward, endpointResidual, Matrix.sub_mul,
-    Matrix.nonsing_inv_mul_cancel_right A X hA.det_pos.ne'.isUnit]
+    nonsing_inv_mul_cancel_right A X hA.det_pos.ne'.isUnit]
   module
 private theorem endpoint_perturbed_energy_bound {A : Weight n n} (hA : A.PosDef) {a : ℝ}
     (ha : 0 < a) (hFloor : (A - a • (1 : Weight n n)).PosSemidef)
     {B : ℝ} (X E : Weight r n) {t : ℝ}
-    (hErr : ∀ i j, |E i j| ≤ B * Real.exp (-t)) :
+    (hErr : ∀ i j, |E i j| ≤ B * exp (-t)) :
     let J := idealSlowFeedforward A X (idealEndpointLateral X) + E
     let g := endpointResidualSize A X
     let b := (r : ℝ) * n * B
-    Matrix.trace (endpointResidual A X * Jᵀ) ≤
-      -(a * g ^ 2) + a * (b / (2 * a)) ^ 2 * Real.exp (-2 * t) := by
+    trace (endpointResidual A X * Jᵀ) ≤
+      -(a * g ^ 2) + a * (b / (2 * a)) ^ 2 * exp (-2 * t) := by
   let L := endpointResidual A X
   let g := endpointResidualSize A X
   let b := (r : ℝ) * n * B
-  let e := Real.exp (-t)
-  have hTrace : Matrix.trace (L * Eᵀ) ≤ b * g * e := by
+  let e := exp (-t)
+  have hTrace : trace (L * Eᵀ) ≤ b * g * e := by
     rw [endpoint_trace_cross_eq]
     calc
       _ ≤ ∑ i : Fin r, ∑ j : Fin n, g * (B * e) := by
-        apply Finset.sum_le_sum
+        apply sum_le_sum
         intro i _
-        apply Finset.sum_le_sum
+        apply sum_le_sum
         intro j _
         exact (le_abs_self _).trans (by
           rw [abs_mul]
           exact mul_le_mul (endpoint_residual_entry_le A X i j) (hErr i j) (abs_nonneg _)
             (endpoint_residual_size_nonneg A X))
       _ = _ := by
-        simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, b]
-        ring
-  have hWeighted : a * g ^ 2 ≤ Matrix.trace (L * A * Lᵀ) := by
+        simp [b] <;> ring
+  have hWeighted : a * g ^ 2 ≤ trace (L * A * Lᵀ) := by
     rw [endpoint_residual_size_sq]
     exact endpoint_trace_weighted_lower hFloor L
   have hAs : Aᵀ = A := by simpa using hA.isHermitian.eq
-  have hPair : Matrix.trace (L * (idealSlowFeedforward A X (idealEndpointLateral X) + E)ᵀ) =
-      -2 * Matrix.trace (L * A * Lᵀ) + Matrix.trace (L * Eᵀ) := by
+  have hPair : trace (L * (idealSlowFeedforward A X (idealEndpointLateral X) + E)ᵀ) =
+      -2 * trace (L * A * Lᵀ) + trace (L * Eᵀ) := by
     rw [endpoint_ideal_eq_neg_residual A hA X]
-    simp only [← show L = endpointResidual A X from rfl, Matrix.transpose_add, Matrix.transpose_smul,
-      Matrix.transpose_mul, hAs, Matrix.mul_add, Matrix.mul_smul, Matrix.trace_add,
-      Matrix.trace_smul, smul_eq_mul, Matrix.mul_assoc]
+    simp only [← show L = endpointResidual A X from rfl, transpose_add, transpose_smul,
+      transpose_mul, hAs, Matrix.mul_add, Matrix.mul_smul, trace_add,
+      trace_smul, smul_eq_mul, Matrix.mul_assoc]
   have hb' : 2 * a * (b / (2 * a)) = b := by field_simp
   have hYoung : b * g * e ≤ a * g ^ 2 + a * (b / (2 * a)) ^ 2 * e ^ 2 := by
     have hSq := mul_nonneg ha.le (sq_nonneg (g - (b / (2 * a)) * e))
@@ -7898,28 +7495,28 @@ private theorem endpoint_perturbed_energy_bound {A : Weight n n} (hA : A.PosDef)
       ring
     rw [heq] at hSq
     linarith only [hSq]
-  have he : e ^ 2 = Real.exp (-2 * t) := by
-    rw [show e = Real.exp (-t) from rfl, pow_two, ← Real.exp_add]
+  have he : e ^ 2 = exp (-2 * t) := by
+    rw [show e = exp (-t) from rfl, pow_two, ← exp_add]
     congr 1
     ring
-  change Matrix.trace (L * (idealSlowFeedforward A X (idealEndpointLateral X) + E)ᵀ) ≤
-    -(a * g ^ 2) + a * (b / (2 * a)) ^ 2 * Real.exp (-2 * t)
+  change trace (L * (idealSlowFeedforward A X (idealEndpointLateral X) + E)ᵀ) ≤
+    -(a * g ^ 2) + a * (b / (2 * a)) ^ 2 * exp (-2 * t)
   rw [hPair, ← he]
   linarith only [hWeighted, hTrace, hYoung]
 private theorem endpoint_perturbed_speed_bound {A : Weight n n} (hA : A.PosDef) {R B : ℝ}
     (hR : 0 ≤ R) (hB : 0 ≤ B) (hAentry : ∀ i j, |A i j| ≤ R) (X E : Weight r n) {t : ℝ}
-    (hErr : ∀ i j, |E i j| ≤ B * Real.exp (-t)) :
+    (hErr : ∀ i j, |E i j| ≤ B * exp (-t)) :
     ‖idealSlowFeedforward A X (idealEndpointLateral X) + E‖ ≤
-      (2 * (n : ℝ) * R + B) * (endpointResidualSize A X + Real.exp (-t)) := by
+      (2 * (n : ℝ) * R + B) * (endpointResidualSize A X + exp (-t)) := by
   let g := endpointResidualSize A X
-  let e := Real.exp (-t)
+  let e := exp (-t)
   let b := 2 * (n : ℝ) * R
   have hg := endpoint_residual_size_nonneg A X
-  have he := Real.exp_nonneg (-t)
+  have he := exp_nonneg (-t)
   have hb : 0 ≤ b := by dsimp [b]; positivity
   refine (Matrix.norm_le_iff (mul_nonneg (add_nonneg hb hB) (add_nonneg hg he))).2 fun i j => ?_
   rw [endpoint_ideal_eq_neg_residual A hA X]
-  simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, Real.norm_eq_abs]
+  simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, norm_eq_abs]
   calc
     _ ≤ |(-2 : ℝ) * (endpointResidual A X * A) i j| + |E i j| := abs_add_le _ _
     _ ≤ b * g + B * e := by
@@ -7950,10 +7547,10 @@ private theorem endpoint_crit_equations {A : Weight n n} (hA : A.PosDef) {X : We
     exact psdSquareRoot_posDef hGram
   have hZero' : X * A⁻¹ = N⁻¹ * X := sub_eq_zero.mp (endpoint_residual_eq_zero_of_size hZero)
   have hEq : (N⁻¹ * X) * A = X := by
-    rw [← hZero', Matrix.nonsing_inv_mul_cancel_right A X hA.det_pos.ne'.isUnit]
+    rw [← hZero', nonsing_inv_mul_cancel_right A X hA.det_pos.ne'.isUnit]
   refine ⟨hN, ?_, (endpoint_lateral_sq X).symm⟩
   calc
-    X * A = (N * (N⁻¹ * X)) * A := by rw [Matrix.mul_nonsing_inv_cancel_left N X hN.det_pos.ne'.isUnit]
+    X * A = (N * (N⁻¹ * X)) * A := by rw [mul_nonsing_inv_cancel_left N X hN.det_pos.ne'.isUnit]
     _ = N * X := by rw [Matrix.mul_assoc, hEq]
 private theorem continuousAt_endpoint_lateral {X : Weight r n} (hX : (X * Xᵀ).PosDef) :
     ContinuousAt (idealEndpointLateral : Weight r n → Weight r r) X := by
@@ -7973,9 +7570,9 @@ private theorem continuousAt_endpoint_polar {X : Weight r n} (hX : (X * Xᵀ).Po
   exact hProd.continuousAt.comp (hInv.prodMk continuous_id.continuousAt)
 private theorem continuousAt_endpoint_energy (A : Weight n n) {X : Weight r n}
     (hX : (X * Xᵀ).PosDef) : ContinuousAt (endpointEnergy A : Weight r n → ℝ) X := by
-  have hQuad : Continuous (fun Y : Weight r n => Matrix.trace (Y * A⁻¹ * Yᵀ)) :=
+  have hQuad : Continuous (fun Y : Weight r n => trace (Y * A⁻¹ * Yᵀ)) :=
     ((continuous_id.matrix_mul continuous_const).matrix_mul continuous_id.matrix_transpose).matrix_trace
-  have hTrace : Continuous (Matrix.trace : Weight r r → ℝ) := continuous_id.matrix_trace
+  have hTrace : Continuous (trace : Weight r r → ℝ) := continuous_id.matrix_trace
   exact (hQuad.continuousAt.const_mul (1 / 2 : ℝ)).sub
     (hTrace.continuousAt.comp (continuousAt_endpoint_lateral hX))
 private theorem continuousAt_endpoint_residual_size (A : Weight n n) {X : Weight r n}
@@ -7998,7 +7595,7 @@ private theorem endpoint_polar_data {X : Weight r n} (hX : (X * Xᵀ).PosDef) :
   refine ⟨hQQ, hXQ, ?_⟩
   change X * (Qᵀ * Q) = X
   rw [← Matrix.mul_assoc X Qᵀ Q, hXQ]
-  exact Matrix.mul_nonsing_inv_cancel_left N X hN.det_pos.ne'.isUnit
+  exact mul_nonsing_inv_cancel_left N X hN.det_pos.ne'.isUnit
 private theorem endpoint_energy_gap_near_critical {A : Weight n n} (hA : A.PosDef)
     {X₀ : Weight r n} (hX₀ : (X₀ * X₀ᵀ).PosDef) (hcrit : endpointResidualSize A X₀ = 0) :
     ∃ C : ℝ, ∀ᶠ X in 𝓝 X₀, (X * Xᵀ).PosDef →
@@ -8009,14 +7606,14 @@ private theorem endpoint_energy_gap_near_critical {A : Weight n n} (hA : A.PosDe
   have hRes : endpointResidual A X₀ = 0 := endpoint_residual_eq_zero_of_size hcrit
   have hQeq : Q X₀ * A = X₀ := by
     rw [show Q X₀ = X₀ * A⁻¹ from (sub_eq_zero.mp hRes).symm,
-      Matrix.nonsing_inv_mul_cancel_right A X₀ hA.det_pos.ne'.isUnit]
+      nonsing_inv_mul_cancel_right A X₀ hA.det_pos.ne'.isUnit]
   have hInv : Q X₀ * A * (1 - (Q X₀)ᵀ * Q X₀) = 0 := by
     rw [hQeq, Matrix.mul_sub, Matrix.mul_one, hpol.2.2, sub_self]
-  have hLevel : endpointEnergy A X₀ = -(1 / 2 : ℝ) * Matrix.trace (A * ((Q X₀)ᵀ * Q X₀)) := by
+  have hLevel : endpointEnergy A X₀ = -(1 / 2 : ℝ) * trace (A * ((Q X₀)ᵀ * Q X₀)) := by
     rw [endpointEnergy, endpoint_potential_square hA _ _ hpol.2.1]
-    change (1 / 2 : ℝ) * Matrix.trace (endpointResidual A X₀ * A * (endpointResidual A X₀)ᵀ) -
-      (1 / 2 : ℝ) * Matrix.trace (A * ((Q X₀)ᵀ * Q X₀)) = _
-    simp only [hRes, Matrix.zero_mul, Matrix.trace_zero, mul_zero, zero_sub, neg_mul]
+    change (1 / 2 : ℝ) * trace (endpointResidual A X₀ * A * (endpointResidual A X₀)ᵀ) -
+      (1 / 2 : ℝ) * trace (A * ((Q X₀)ᵀ * Q X₀)) = _
+    simp only [hRes, Matrix.zero_mul, trace_zero, mul_zero, zero_sub, neg_mul]
   obtain ⟨C, _, hC⟩ := eventually_endpoint_energy_gap_le_residual hA hpol.1 hInv
   have hNear := (continuousAt_endpoint_polar hX₀).tendsto.eventually hC
   refine ⟨C, ?_⟩
@@ -8041,7 +7638,7 @@ theorem IsSolution.projected_endpoint_converges {κ : ℝ} (hκ : 0 < κ)
   let J (t : ℝ) := Vᵀ * rhsW A (W t) (M t)
   let H : Weight r n → ℝ := endpointEnergy A
   let g : Weight r n → ℝ := endpointResidualSize A
-  let dH (t : ℝ) := Matrix.trace (endpointResidual A (X t) * (J t)ᵀ)
+  let dH (t : ℝ) := trace (endpointResidual A (X t) * (J t)ᵀ)
   let E (t : ℝ) := slowFeedforwardError A (X t) (Vᵀ * filters (W t) (M t)) (idealEndpointLateral (X t))
   let L := 2 * (n : ℝ) * R + B
   let D := a * (((r : ℝ) * (n : ℝ) * B) / (2 * a)) ^ 2
@@ -8069,33 +7666,20 @@ theorem IsSolution.projected_endpoint_converges {κ : ℝ} (hκ : 0 < κ)
   have hHder (t : ℝ) (ht : t ∈ Ici T) : HasDerivAt (fun u => H (X u)) (dH t) t :=
     (hasDerivWithinAt_endpointEnergy hA (hGram _ (hTK t ht)) (hDerEntries t ht)).hasDerivAt
       (Ici_mem_nhds (hTpos.trans_le ht))
-  have hE (t : ℝ) (ht : t ∈ Ici T) : ∀ i j, |E t i j| ≤ B * Real.exp (-t) :=
+  have hE (t : ℝ) (ht : t ∈ Ici T) : ∀ i j, |E t i j| ≤ B * exp (-t) :=
     (hT₀ t ((le_max_right _ _).trans ht)).2.2.2
   have hDiss (t : ℝ) (ht : t ∈ Ici T) :
-      dH t ≤ -(a * (g (X t)) ^ 2) + D * Real.exp (-2 * t) := by
-    change Matrix.trace (endpointResidual A (X t) * (J t)ᵀ) ≤ _
+      dH t ≤ -(a * (g (X t)) ^ 2) + D * exp (-2 * t) := by
+    change trace (endpointResidual A (X t) * (J t)ᵀ) ≤ _
     rw [hJ]
     exact endpoint_perturbed_energy_bound hA ha hAlo (X t) (E t) (hE t ht)
-  have hSpeed (t : ℝ) (ht : t ∈ Ici T) : ‖J t‖ ≤ L * (g (X t) + Real.exp (-t)) := by
+  have hSpeed (t : ℝ) (ht : t ∈ Ici T) : ‖J t‖ ≤ L * (g (X t) + exp (-t)) := by
     rw [hJ]
     exact endpoint_perturbed_speed_bound hA hR hB hAhi (X t) (E t) (hE t ht)
   have hHK : ContinuousOn H K := fun x hx =>
     (continuousAt_endpoint_energy A (hGram x hx)).continuousWithinAt
   have hgK : ContinuousOn g K := fun x hx =>
     (continuousAt_endpoint_residual_size A (hGram x hx)).continuousWithinAt
-  obtain ⟨upper, hUpper⟩ := hKcomp.bddAbove_image hgK
-  let speed := L * (max 0 upper + 1)
-  have hSpeed' (t : ℝ) (ht : t ∈ Ici T) : ‖J t‖ ≤ speed := by
-    apply (hSpeed t ht).trans
-    apply mul_le_mul_of_nonneg_left _ hL
-    exact add_le_add ((hUpper (mem_image_of_mem g (hTK t ht))).trans (le_max_right _ _))
-      (Real.exp_le_one_iff.mpr (neg_nonpos.mpr (hTpos.le.trans ht)))
-  have hLip : LipschitzOnWith ⟨speed, by dsimp [speed]; positivity⟩ X (Ici T) :=
-    (convex_Ici _).lipschitzOnWith_of_nnnorm_hasDerivWithin_le
-      (fun t ht => (hXder t ht).hasDerivWithinAt) (fun t ht => hSpeed' t ht)
-  have hUC : UniformContinuousOn (fun t => g (X t)) (Ici T) :=
-    (hKcomp.uniformContinuousOn_of_continuous hgK).comp hLip.uniformContinuousOn
-      (fun _ ht => hTK _ ht)
   have hLocal (p : Weight r n) (hp : p ∈ K) (hpg : g p = 0) :
       ∃ C : ℝ, ∀ᶠ t in atTop ⊓ comap X (𝓝 p), |H (X t) - H p| ≤ C * (g (X t)) ^ 2 := by
     obtain ⟨C, hC⟩ := endpoint_energy_gap_near_critical hA (hGram p hp) hpg
@@ -8104,9 +7688,9 @@ theorem IsSolution.projected_endpoint_converges {κ : ℝ} (hκ : 0 < κ)
     filter_upwards [hpX.eventually hC, hKtail.filter_mono inf_le_left] with t hNear ht
     exact hNear (hGram (X t) ht)
   obtain ⟨_, ⟨X₀, hXlim⟩, hglim⟩ := finiteLength_of_compact_gradient hKcomp
-    (x := X) (z := X) (dx := J) (H := H) (g := g) (b := 1)
-    ha zero_lt_one hD hL hTK hHK hgK hUC (fun t _ => endpoint_residual_size_nonneg A (X t))
-    hXder hHder (fun t ht => by simpa only [mul_one] using hDiss t ht)
+    (x := X) (dx := J) (H := H) (g := g) (b := 1)
+    ha zero_lt_one hD hL hTK hHK hgK (fun t _ => endpoint_residual_size_nonneg A (X t))
+    hXder hHder (fun t ht => by simpa using hDiss t ht)
     (fun t ht => by simpa only [neg_one_mul] using hSpeed t ht) hLocal
   have hX₀ : X₀ ∈ K := hKcomp.isClosed.mem_of_tendsto hXlim hKtail
   have hZero : g X₀ = 0 := tendsto_nhds_unique
@@ -8119,13 +7703,13 @@ theorem IsSolution.endpoint_limit_equilibrium_or_boundary {A C : Weight n n} (hA
     (∃ p : State k n, IsEquilibrium (1 / 2) A p ∧ Tendsto (fun t => (W t, M t)) atTop (𝓝 p)) ∨
     ∃ p : ExtendedCoordinates k n, Tendsto (extendedTrajectory (1 / 2) C W M) atTop (𝓝 p) ∧
       p.2 = 0 ∧ (symOf p.1.2).PosSemidef ∧ symOf p.1.2 ≠ 0 ∧
-      symOf p.1.2 * Matrix.of p.1.1 = 0 ∧ extendedField (2 * (1 / 2)) A p = 0 := by
+      symOf p.1.2 * of p.1.1 = 0 ∧ extendedField (2 * (1 / 2)) A p = 0 := by
   have hτ : 0 < (1 / 2 : ℝ) := by norm_num
   obtain ⟨K₀, hKpsd, hK, hDom⟩ := h.scaledInverse_tendsto hτ hA.posSemidef
   obtain ⟨r, d, U, V, κ, hκ, _, hV, _, hProj, hKV, hU⟩ := exists_kernel_range_frames hKpsd
   obtain ⟨X₀, N₀, hN, hEq, hGram, hXlim⟩ :=
     h.projected_endpoint_converges hκ hA hK hDom U V hU hV hKV hProj
-  have hAs := Matrix.isHermitian_iff_isSymm.mp hA.isHermitian
+  have hAs := isHermitian_iff_isSymm.mp hA.isHermitian
   have hM2 := h.projected_gram_limit_at_endpoint hAs V hGram hXlim
   rcases h.limit_equilibrium_or_boundary_of_projected_gram_limit hτ le_rfl hκ hA hC hCs
     hK hKpsd hDom U V hU hV hKV hProj hN hEq hGram hXlim hM2 with hInter | hBoundary
@@ -8169,20 +7753,20 @@ namespace HebbianPCA
 variable {a b d r n : ℕ}
 private theorem entry_sq_le_sum_sq (X : Weight a b) (i : Fin a) (j : Fin b) :
     X i j ^ 2 ≤ ∑ l, ∑ m, X l m ^ 2 :=
-  (Finset.single_le_sum (fun m _ => sq_nonneg (X i m)) (Finset.mem_univ j)).trans
-    (Finset.single_le_sum (fun l _ => Finset.sum_nonneg fun m _ => sq_nonneg (X l m))
+  (single_le_sum (fun m _ => sq_nonneg (X i m)) (Finset.mem_univ j)).trans
+    (single_le_sum (fun l _ => sum_nonneg fun m _ => sq_nonneg (X l m))
       (Finset.mem_univ i))
 private theorem matrix_mul_entry_norm_le (X : Weight a b) (Y : Weight b d) {x y : ℝ}
     (hx : ∀ i j, ‖X i j‖ ≤ x) (hy : ∀ i j, ‖Y i j‖ ≤ y) (i : Fin a) (j : Fin d) :
     ‖(X * Y) i j‖ ≤ (b : ℝ) * x * y := by
-  rw [Matrix.mul_apply]
+  rw [mul_apply]
   calc
     ‖∑ l, X i l * Y l j‖ ≤ ∑ l, ‖X i l * Y l j‖ := norm_sum_le _ _
-    _ ≤ ∑ _l : Fin b, x * y := Finset.sum_le_sum fun l _ => by
+    _ ≤ ∑ _l : Fin b, x * y := sum_le_sum fun l _ => by
       rw [norm_mul]
       exact mul_le_mul (hx i l) (hy l j) (norm_nonneg _) ((norm_nonneg _).trans (hx i l))
     _ = (b : ℝ) * x * y := by
-      simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_assoc]
+      simp only [sum_const, card_univ, card_fin, nsmul_eq_mul, mul_assoc]
 theorem strictSlowVelocity_norm_le (HY E : Weight r n) (A : Weight n n) (N S : Weight r r)
     {cA cN cS e : ℝ} (hcA : 0 ≤ cA) (he : 0 ≤ e)
     (hA : ∀ i j, ‖A i j‖ ≤ cA) (hN : ∀ i j, ‖N i j‖ ≤ cN)
@@ -8193,14 +7777,14 @@ theorem strictSlowVelocity_norm_le (HY E : Weight r n) (A : Weight n n) (N S : W
         Real.sqrt ((∑ i, ∑ j, HY i j ^ 2) + (∑ i, ∑ j, (N - S) i j ^ 2)) + e := by
   let g := Real.sqrt ((∑ i, ∑ j, HY i j ^ 2) + (∑ i, ∑ j, (N - S) i j ^ 2))
   let L := max (2 * (n : ℝ) * cA) (4 * (r : ℝ) * (cN + cS))
-  have hg : 0 ≤ g := Real.sqrt_nonneg _
+  have hg : 0 ≤ g := sqrt_nonneg _
   have hL : 0 ≤ L := (by positivity : 0 ≤ 2 * (n : ℝ) * cA).trans (le_max_left _ _)
   have hgY (i j) : ‖HY i j‖ ≤ g := by
-    rw [Real.norm_eq_abs, ← Real.sqrt_sq_eq_abs]
-    exact Real.sqrt_le_sqrt ((entry_sq_le_sum_sq HY i j).trans (le_add_of_nonneg_right (by positivity)))
+    rw [norm_eq_abs, ← sqrt_sq_eq_abs]
+    exact sqrt_le_sqrt ((entry_sq_le_sum_sq HY i j).trans (le_add_of_nonneg_right (by positivity)))
   have hgT (i j) : ‖(N - S) i j‖ ≤ g := by
-    rw [Real.norm_eq_abs, ← Real.sqrt_sq_eq_abs]
-    exact Real.sqrt_le_sqrt ((entry_sq_le_sum_sq (N - S) i j).trans (le_add_of_nonneg_left (by positivity)))
+    rw [norm_eq_abs, ← sqrt_sq_eq_abs]
+    exact sqrt_le_sqrt ((entry_sq_le_sum_sq (N - S) i j).trans (le_add_of_nonneg_left (by positivity)))
   have hSq : N * N - S * S = N * (N - S) + (N - S) * S := by noncomm_ring
   have hTotal : 0 ≤ L * g + e := by positivity
   change _ ≤ L * g + e
@@ -8214,7 +7798,7 @@ theorem strictSlowVelocity_norm_le (HY E : Weight r n) (A : Weight n n) (N S : W
     simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
     calc
       _ ≤ 2 * ‖(HY * A) i j‖ + ‖E i j‖ := by
-        simpa only [norm_mul, norm_neg, Real.norm_ofNat] using
+        simpa using
           norm_add_le ((-2 : ℝ) * (HY * A) i j) (E i j)
       _ ≤ 2 * ((n : ℝ) * g * cA) + e :=
         add_le_add (mul_le_mul_of_nonneg_left (matrix_mul_entry_norm_le HY A hgY hA i j) (by norm_num))
@@ -8243,7 +7827,7 @@ noncomputable local instance bundledDissipationBoundsMatrixInstance2 {m n : Type
 private theorem frobenius_norm_sq_eq_entries (X : Weight a b) : ‖X‖ ^ 2 = ∑ i, ∑ j, X i j ^ 2 := by
   have h : ‖X‖ = Real.sqrt (∑ i, ∑ j, X i j ^ 2) := by
     rw [Matrix.frobenius_norm_def, Real.sqrt_eq_rpow]
-    simp only [Real.rpow_two, Real.norm_eq_abs, sq_abs]
+    simp only [Real.rpow_two, norm_eq_abs, sq_abs]
   rw [h, Real.sq_sqrt (by positivity)]
 theorem inverse_difference_smul_frobenius_sq_le
     (c : ℝ) {N S : Weight r r} (hN : N.PosDef) (hS : S.PosDef) {bN bS : ℝ}
@@ -8252,13 +7836,13 @@ theorem inverse_difference_smul_frobenius_sq_le
     (∑ i, ∑ j, (c • (N⁻¹ - S⁻¹)) i j ^ 2) ≤
       c ^ 2 * bN * bS * (∑ i, ∑ j, (N - S) i j ^ 2) := by
   have hInv : N⁻¹ - S⁻¹ = -(N⁻¹ * (N - S) * S⁻¹) := by
-    simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.nonsing_inv_mul N hN.det_pos.ne'.isUnit,
-      one_mul, Matrix.mul_nonsing_inv_cancel_right S _ hS.det_pos.ne'.isUnit, neg_sub]
+    simp only [Matrix.mul_sub, Matrix.sub_mul, nonsing_inv_mul N hN.det_pos.ne'.isUnit,
+      one_mul, mul_nonsing_inv_cancel_right S _ hS.det_pos.ne'.isUnit, neg_sub]
   have hProd : ‖N⁻¹ * (N - S) * S⁻¹‖ ≤ ‖N⁻¹‖ * ‖N - S‖ * ‖S⁻¹‖ :=
-    (Matrix.frobenius_norm_mul (N⁻¹ * (N - S)) S⁻¹).trans
-      (mul_le_mul_of_nonneg_right (Matrix.frobenius_norm_mul N⁻¹ (N - S)) (norm_nonneg _))
+    (frobenius_norm_mul (N⁻¹ * (N - S)) S⁻¹).trans
+      (mul_le_mul_of_nonneg_right (frobenius_norm_mul N⁻¹ (N - S)) (norm_nonneg _))
   have hNorm : ‖c • (N⁻¹ - S⁻¹)‖ ≤ |c| * (‖N⁻¹‖ * ‖N - S‖ * ‖S⁻¹‖) := by
-    rw [hInv, norm_smul, norm_neg, Real.norm_eq_abs]
+    rw [hInv, norm_smul, norm_neg, norm_eq_abs]
     exact mul_le_mul_of_nonneg_left hProd (abs_nonneg _)
   rw [← frobenius_norm_sq_eq_entries] at hNcap hScap
   have hbN : 0 ≤ bN := (sq_nonneg _).trans hNcap
@@ -8266,8 +7850,7 @@ theorem inverse_difference_smul_frobenius_sq_le
   calc
     _ ≤ (|c| * (‖N⁻¹‖ * ‖N - S‖ * ‖S⁻¹‖)) ^ 2 := by gcongr
     _ = c ^ 2 * ‖N⁻¹‖ ^ 2 * ‖S⁻¹‖ ^ 2 * ‖N - S‖ ^ 2 := by
-      simp only [mul_pow, sq_abs]
-      ring
+      simp [mul_pow] <;> ring
     _ ≤ _ := by gcongr
 end Frobenius
 end HebbianPCA
@@ -8280,7 +7863,7 @@ variable {k n r d : ℕ}
 private theorem matrix_eq_zero_of_sum_sq {a b : ℕ} {X : Weight a b}
     (h : (∑ i, ∑ j, X i j ^ 2) = 0) : X = 0 := by
   have hRow := (Finset.sum_eq_zero_iff_of_nonneg
-    (fun i _ => Finset.sum_nonneg (fun j _ => sq_nonneg (X i j)))).mp h
+    (fun i _ => sum_nonneg (fun j _ => sq_nonneg (X i j)))).mp h
   ext i j
   rw [Matrix.zero_apply]
   exact sq_eq_zero_iff.mp ((Finset.sum_eq_zero_iff_of_nonneg (fun l _ => sq_nonneg (X i l))).mp
@@ -8305,10 +7888,10 @@ theorem tendsto_strictSlowResidual {α : Type*} {l : Filter α} {τ : ℝ} (A : 
   have hYA : Continuous (fun Y : Weight r n => Y * A⁻¹) := continuous_id.matrix_mul continuous_const
   have hNiY : Tendsto (fun t => ((N (z t))⁻¹, (z t).1)) l (𝓝 ((N p)⁻¹, p.1)) := by
     rw [nhds_prod_eq]
-    simpa only [Function.comp_apply] using hNi.prodMk hY
+    simpa using hNi.prodMk hY
   have hG : Tendsto (fun t => (z t).1 * A⁻¹ - (N (z t))⁻¹ * (z t).1) l
       (𝓝 (p.1 * A⁻¹ - (N p)⁻¹ * p.1)) := by
-    simpa only [Function.comp_apply] using
+    simpa using
       ((hYA.tendsto p.1).comp hY).sub ((hNY.tendsto ((N p)⁻¹, p.1)).comp hNiY)
   have hGap := hN.sub hS
   have hSquares {a b : ℕ} : Continuous (fun X : Weight a b => ∑ i, ∑ j, X i j ^ 2) :=
@@ -8348,9 +7931,9 @@ theorem strictSlowLimit_critical {τ : ℝ} (hτ : 0 < τ) {A : Weight n n} (hA 
   have hNsq : N * N = slowLateralSquare τ p := psdSquareRoot_sq hP.posSemidef
   have hXA : p.1 * A = N * p.1 := calc
     _ = (N * (N⁻¹ * p.1)) * A := by
-      rw [Matrix.mul_nonsing_inv_cancel_left N p.1 hN.det_pos.ne'.isUnit]
+      rw [mul_nonsing_inv_cancel_left N p.1 hN.det_pos.ne'.isUnit]
     _ = N * (p.1 * A⁻¹ * A) := by rw [Matrix.mul_assoc, hG]
-    _ = _ := by rw [Matrix.nonsing_inv_mul_cancel_right A p.1 hA.det_pos.ne'.isUnit]
+    _ = _ := by rw [nonsing_inv_mul_cancel_right A p.1 hA.det_pos.ne'.isUnit]
   refine ⟨hN, hXA, ?_, hTsq⟩
   change p.1 * p.1ᵀ = N * N
   calc
@@ -8448,7 +8031,7 @@ private theorem strictSlowResidual_zero_reference {τ c : ℝ} (hτ : 0 < τ) (h
     (hzero : strictSlowResidual τ A p = 0) :
     let Q := slowPolarFrame p
     Q * Qᵀ = 1 ∧ Q * A * (1 - Qᵀ * Q) = 0 ∧
-      strictSlowEnergy τ A p = -(1 / 2 : ℝ) * Matrix.trace (A * (Qᵀ * Q)) := by
+      strictSlowEnergy τ A p = -(1 / 2 : ℝ) * trace (A * (Qᵀ * Q)) := by
   let N := idealSlowLateral τ p.1 p.2
   let S := slowDefectRoot p
   let R := slowPolarRoot p
@@ -8473,20 +8056,20 @@ private theorem strictSlowResidual_zero_reference {τ c : ℝ} (hτ : 0 < τ) (h
     rw [psdSquareRoot, dif_pos hP, ← hh]
   have hQeq : Q = N⁻¹ * p.1 := by change R⁻¹ * p.1 = _; rw [hRN]
   have hQA : Q * A = p.1 := by
-    rw [hQeq, Matrix.mul_assoc, hYA, Matrix.nonsing_inv_mul_cancel_left N _ hN.det_pos.ne'.isUnit]
+    rw [hQeq, Matrix.mul_assoc, hYA, nonsing_inv_mul_cancel_left N _ hN.det_pos.ne'.isUnit]
   have hYinv : p.1 * A⁻¹ = Q := by
-    rw [← hQA, Matrix.mul_nonsing_inv_cancel_right A Q hA.det_pos.ne'.isUnit]
+    rw [← hQA, mul_nonsing_inv_cancel_right A Q hA.det_pos.ne'.isUnit]
   have hSupport : p.1 * (Qᵀ * Q) = p.1 := by
     rw [← Matrix.mul_assoc, hYQ]
     change R * (R⁻¹ * p.1) = p.1
-    rw [Matrix.mul_nonsing_inv_cancel_left R _ hR.det_pos.ne'.isUnit]
+    rw [mul_nonsing_inv_cancel_left R _ hR.det_pos.ne'.isUnit]
   have hZ : Q * A * (1 - Qᵀ * Q) = 0 := by rw [hQA, Matrix.mul_sub, Matrix.mul_one, hSupport, sub_self]
   refine ⟨hQ, hZ, ?_⟩
-  have hTraceK : Matrix.trace (p.1 * A⁻¹ * p.1ᵀ) = Matrix.trace R := by
-    rw [hYinv, ← Matrix.trace_transpose (Q * p.1ᵀ), Matrix.transpose_mul, Matrix.transpose_transpose, hYQ]
-  have hTraceP : Matrix.trace (A * (Qᵀ * Q)) = Matrix.trace R := by
-    rw [← Matrix.mul_assoc, Matrix.trace_mul_cycle A Qᵀ Q, hQA, hYQ]
-  change potential τ A p.1 N S = -(1 / 2 : ℝ) * Matrix.trace (A * (Qᵀ * Q))
+  have hTraceK : trace (p.1 * A⁻¹ * p.1ᵀ) = trace R := by
+    rw [hYinv, ← trace_transpose (Q * p.1ᵀ), transpose_mul, transpose_transpose, hYQ]
+  have hTraceP : trace (A * (Qᵀ * Q)) = trace R := by
+    rw [← Matrix.mul_assoc, trace_mul_cycle A Qᵀ Q, hQA, hYQ]
+  change potential τ A p.1 N S = -(1 / 2 : ℝ) * trace (A * (Qᵀ * Q))
   rw [hSN, ← hRN, hTraceP]
   unfold potential
   rw [hTraceK]
@@ -8499,7 +8082,7 @@ theorem strictSlow_local_energy_gap {τ c b : ℝ} (hτ : 0 < τ) (hhalf : τ < 
       |strictSlowEnergy τ A x - strictSlowEnergy τ A p| ≤ C * (strictSlowResidual τ A x) ^ 2 := by
   obtain ⟨hQ₀, hZ₀, hE₀⟩ := strictSlowResidual_zero_reference hτ hc hA (hD hp) hzero
   obtain ⟨C, hC, hNear⟩ := eventually_strict_energy_gap_le_residual hA hQ₀ hZ₀
-    (show 0 ≤ 2 * τ by positivity) (show 0 < 1 - 2 * τ by linarith) (Real.sqrt_pos.mpr hc) hb
+    (show 0 ≤ 2 * τ by positivity) (show 0 < 1 - 2 * τ by linarith) (sqrt_pos.mpr hc) hb
   have hQ : ContinuousOn slowPolarFrame K := (continuousOn_strictSlow_root_functions hτ hc hD).2.2.2.2.2.2
   have hP := (hQ p hp).eventually hNear
   let a := ((1 - 2 * τ) / 2) ^ 2 * b * b
@@ -8555,17 +8138,17 @@ open scoped BigOperators Matrix Topology
 namespace HebbianPCA
 variable {k n r d : ℕ}
 noncomputable local instance bundledStrictConvergenceMatrixInstance1 {m n : Type*} [Fintype m] [Fintype n] : NormedAddCommGroup (Matrix m n ℝ) := Matrix.normedAddCommGroup
-noncomputable local instance bundledStrictConvergenceMatrixInstance2 {m n : Type*} [Fintype m] [Fintype n] : NormedSpace ℝ (Matrix m n ℝ) := Matrix.normedSpace
+noncomputable local instance bundledStrictConvergenceMatrixInstance2 {m n : Type*} [Fintype m] [Fintype n] : NormedSpace ℝ (Matrix m n ℝ) := normedSpace
 private theorem strict_slow_energy_continuousOn {τ c : ℝ} (hτ : 0 < τ) (hc : 0 < c)
     (A : Weight n n) {K : Set (State r n)} (hD : K ⊆ strictSlowDomain τ c) :
     ContinuousOn (strictSlowEnergy τ A) K := by
   obtain ⟨hN, hS, _, _, _, _, _⟩ := continuousOn_strictSlow_root_functions hτ hc hD
-  have hKinetic : Continuous (fun p : State r n => Matrix.trace (p.1 * A⁻¹ * p.1ᵀ)) :=
+  have hKinetic : Continuous (fun p : State r n => trace (p.1 * A⁻¹ * p.1ᵀ)) :=
     ((continuous_fst.matrix_mul continuous_const).matrix_mul
       continuous_fst.matrix_transpose).matrix_trace
-  have hTrace : Continuous (Matrix.trace : Weight r r → ℝ) := continuous_id.matrix_trace
-  change ContinuousOn (fun p : State r n => (1 / 2 : ℝ) * Matrix.trace (p.1 * A⁻¹ * p.1ᵀ) -
-      (2 * τ) * Matrix.trace (idealSlowLateral τ p.1 p.2) - (1 - 2 * τ) * Matrix.trace (slowDefectRoot p)) K
+  have hTrace : Continuous (trace : Weight r r → ℝ) := continuous_id.matrix_trace
+  change ContinuousOn (fun p : State r n => (1 / 2 : ℝ) * trace (p.1 * A⁻¹ * p.1ᵀ) -
+      (2 * τ) * trace (idealSlowLateral τ p.1 p.2) - (1 - 2 * τ) * trace (slowDefectRoot p)) K
   exact ((continuousOn_const.mul hKinetic.continuousOn).sub
     (continuousOn_const.mul (hTrace.comp_continuousOn hN))).sub
       (continuousOn_const.mul (hTrace.comp_continuousOn hS))
@@ -8582,13 +8165,13 @@ private theorem strict_slow_residual_continuousOn {τ c : ℝ} (hτ : 0 < τ) (h
     (((continuous_frobenius_sq r n).comp_continuousOn hGrad).add
       ((continuous_frobenius_sq r r).comp_continuousOn (hN.sub hS)))
 private theorem strict_slow_residual_nonneg (τ : ℝ) (A : Weight n n) (p : State r n) :
-    0 ≤ strictSlowResidual τ A p := Real.sqrt_nonneg _
+    0 ≤ strictSlowResidual τ A p := sqrt_nonneg _
 private theorem entry_norm_le_of_frobenius_sq {a b : ℕ} (X : Weight a b) {B : ℝ}
     (hB : (∑ i, ∑ j, X i j ^ 2) ≤ B) (i : Fin a) (j : Fin b) :
     ‖X i j‖ ≤ Real.sqrt B := by
-  rw [Real.norm_eq_abs, ← Real.sqrt_sq_eq_abs]
-  exact Real.sqrt_le_sqrt ((entry_sq_le_frobenius_sq X i j).trans hB)
-theorem IsSolution.strict_projected_finite_length {τ κ : ℝ}
+  rw [norm_eq_abs, ← sqrt_sq_eq_abs]
+  exact sqrt_le_sqrt ((entry_sq_le_frobenius_sq X i j).trans hB)
+theorem IsSolution.strict_projected_converges {τ κ : ℝ}
     (hτ : 0 < τ) (hhalf : τ < 1 / 2) (hκ : 0 < κ)
     {A : Weight n n} (hA : A.PosDef) {W : ℝ → Weight k n} {M : ℝ → Weight k k}
     (h : IsSolution τ A W M) {Klimit : Weight k k}
@@ -8597,8 +8180,7 @@ theorem IsSolution.strict_projected_finite_length {τ κ : ℝ}
     (U : Weight k d) (V : Weight k r) (hU : (Klimit - κ • (U * Uᵀ)).PosSemidef)
     (hV : Vᵀ * V = 1) (hKV : Klimit * V = 0) (hproj : U * Uᵀ + V * Vᵀ = 1) :
     let X := fun t => (Vᵀ * W t, compress V (normalizedDefect τ (W t) (M t)))
-    (∃ T : ℝ, MeasureTheory.IntegrableOn (fun t => ‖deriv X t‖) (Ioi T)) ∧
-      (∃ p : State r n, Tendsto X atTop (𝓝 p)) ∧
+    ∃ p : State r n, Tendsto X atTop (𝓝 p) ∧
       Tendsto (fun t => strictSlowResidual τ A (X t)) atTop (𝓝 0) := by
   obtain ⟨a, ha, hAlo⟩ := exists_posSemidef_sub_smul_one_of_posDef hA
   obtain ⟨aMax, haMax, hAhi⟩ := fixed_matrix_entry_abs_bound A
@@ -8633,12 +8215,12 @@ theorem IsSolution.strict_projected_finite_length {τ κ : ℝ}
       (hasDerivAt_pi.mpr fun i => hasDerivAt_pi.mpr fun j => hT i j)
   have hHd (t : ℝ) (ht : t ∈ Ici t₀) : HasDerivAt (H ∘ X) (dH t) t := (ht₀ t ht).2.2.2.2.2.1
   have hErr (t : ℝ) (ht : t ∈ Ici t₀) (i : Fin r) (j : Fin n) :
-      |E t i j| ≤ B * Real.exp (-β * t) := by
+      |E t i j| ≤ B * exp (-β * t) := by
     have hE := (ht₀ t ht).2.2.2.2.2.2 i j
-    change |E t i j| ≤ B * Real.exp (-(t / (2 * τ))) at hE
+    change |E t i j| ≤ B * exp (-(t / (2 * τ))) at hE
     have he : -(t / (2 * τ)) = -β * t := by simp only [β, div_eq_mul_inv]; ring
     rwa [he] at hE
-  have hDiss (t : ℝ) (ht : t ∈ Ici t₀) : dH t ≤ -(ρ * (g (X t)) ^ 2) + C * Real.exp (-(2 * β) * t) := by
+  have hDiss (t : ℝ) (ht : t ∈ Ici t₀) : dH t ≤ -(ρ * (g (X t)) ^ 2) + C * exp (-(2 * β) * t) := by
     have hN : (N t).PosDef := (ht₀ t ht).2.1
     have hS : (S t).PosDef := (ht₀ t ht).2.2.1
     have hTop := lateral_cap_of_frobenius_bound hN (hBounds _ (hXK t ht)).lateral
@@ -8646,73 +8228,39 @@ theorem IsSolution.strict_projected_finite_length {τ κ : ℝ}
     have hEst := strictSlowEnergyRate_le hε ha hAlo (X t).1 (E t) hN hS hInv (hErr t ht)
     change dH t ≤ -ρ * _ + _ at hEst
     rw [strictSlowResidual_sq]
-    have hExp : (Real.exp (-β * t)) ^ 2 = Real.exp (-(2 * β) * t) := by
-      rw [pow_two, ← Real.exp_add]
+    have hExp : (exp (-β * t)) ^ 2 = exp (-(2 * β) * t) := by
+      rw [pow_two, ← exp_add]
       congr 1
       ring
     rw [mul_pow, hExp, ← mul_assoc, neg_mul] at hEst
     exact hEst
-  have hSpeed (t : ℝ) (ht : t ∈ Ici t₀) : ‖J t‖ ≤ L * (g (X t) + Real.exp (-β * t)) := by
+  have hSpeed (t : ℝ) (ht : t ∈ Ici t₀) : ‖J t‖ ≤ L * (g (X t) + exp (-β * t)) := by
     obtain hCap := hBounds _ (hXK t ht)
     have hNcap : ∀ i j, ‖N t i j‖ ≤ Real.sqrt b :=
       entry_norm_le_of_frobenius_sq (N t) hCap.lateral
     have hScap : ∀ i j, ‖S t i j‖ ≤ Real.sqrt b :=
       entry_norm_le_of_frobenius_sq (S t) hCap.defectRoot
     have hNorm := strictSlowVelocity_norm_le (strictSlowGradY A (X t).1 (N t)) (E t) A (N t) (S t)
-      haMax (mul_nonneg hB (Real.exp_nonneg _))
-      (fun i j => by simpa only [Real.norm_eq_abs] using hAhi i j) hNcap hScap
-      (fun i j => by simpa only [Real.norm_eq_abs] using hErr t ht i j)
-    have hJnorm : ‖J t‖ ≤ L₀ * g (X t) + B * Real.exp (-β * t) := by
+      haMax (mul_nonneg hB (exp_nonneg _))
+      (fun i j => by simpa only [norm_eq_abs] using hAhi i j) hNcap hScap
+      (fun i j => by simpa only [norm_eq_abs] using hErr t ht i j)
+    have hJnorm : ‖J t‖ ≤ L₀ * g (X t) + B * exp (-β * t) := by
       dsimp only [J]
       rw [idealSlowFeedforward_eq_neg_gradient hA]
       exact hNorm
     refine hJnorm.trans ?_
     calc
-      _ ≤ L * g (X t) + L * Real.exp (-β * t) :=
+      _ ≤ L * g (X t) + L * exp (-β * t) :=
         add_le_add (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right hB)
           (strict_slow_residual_nonneg τ A (X t)))
-          (mul_le_mul_of_nonneg_right (le_add_of_nonneg_left hL₀) (Real.exp_nonneg _))
+          (mul_le_mul_of_nonneg_right (le_add_of_nonneg_left hL₀) (exp_nonneg _))
       _ = _ := by rw [mul_add]
   have hcH : ContinuousOn H K := strict_slow_energy_continuousOn hτ hc A hD
   have hcg : ContinuousOn g K := strict_slow_residual_continuousOn hτ hc A hD
-  obtain ⟨pMax, _, hMax⟩ := hKc.exists_isMaxOn ⟨_, hXK t₀ self_mem_Ici⟩ hcg
-  let speed := L * (g pMax + Real.exp (-β * t₀))
-  have hspeed : 0 ≤ speed := mul_nonneg hL
-    (add_nonneg (strict_slow_residual_nonneg τ A pMax) (Real.exp_nonneg _))
-  have hLip : LipschitzOnWith ⟨speed, hspeed⟩ X (Ici t₀) := by
-    apply (convex_Ici t₀).lipschitzOnWith_of_nnnorm_hasDerivWithin_le
-      (fun t ht => (hJ t ht).hasDerivWithinAt)
-    intro t ht
-    change ‖J t‖ ≤ speed
-    exact (hSpeed t ht).trans (mul_le_mul_of_nonneg_left
-      (add_le_add (hMax (hXK t ht))
-        (Real.exp_le_exp.mpr (mul_le_mul_of_nonpos_left ht (neg_nonpos.mpr hβ.le)))) hL)
-  have hUC : UniformContinuousOn (g ∘ X) (Ici t₀) :=
-    (hKc.uniformContinuousOn_of_continuous hcg).comp hLip.uniformContinuousOn
-      (fun _ ht => hXK _ ht)
-  obtain ⟨⟨t₁, hLen⟩, hLim, hZero⟩ := finiteLength_of_compact_gradient hKc
-    (x := X) (z := X) (dx := J) (H := H) (g := g) (b := β) hρ hβ hC hL hXK hcH hcg hUC
+  obtain ⟨_, ⟨p, hLim⟩, hZero⟩ := finiteLength_of_compact_gradient hKc
+    (x := X) (dx := J) (H := H) (g := g) (b := β) hρ hβ hC hL hXK hcH hcg
     (fun t _ => strict_slow_residual_nonneg τ A (X t)) hJ hHd hDiss hSpeed
     (strictSlow_energy_gap_along_tail hτ hhalf hc hb hA hD hBounds hKtail)
-  refine ⟨⟨max t₀ t₁, ?_⟩, hLim, hZero⟩
-  apply (hLen.mono_set (Ioi_subset_Ioi (le_max_right t₀ t₁))).congr_fun _ measurableSet_Ioi
-  intro t ht
-  change ‖J t‖ = ‖deriv X t‖
-  exact congrArg norm (hJ t ((le_max_left t₀ t₁).trans (le_of_lt ht))).deriv.symm
-theorem IsSolution.strict_projected_converges {τ κ : ℝ}
-    (hτ : 0 < τ) (hhalf : τ < 1 / 2) (hκ : 0 < κ)
-    {A : Weight n n} (hA : A.PosDef) {W : ℝ → Weight k n} {M : ℝ → Weight k k}
-    (h : IsSolution τ A W M) {Klimit : Weight k k}
-    (hK : Tendsto (scaledInverse τ M) atTop (𝓝 Klimit))
-    (hdom : ∀ u, 1 ≤ u → (scaledInverse τ M u - Klimit).PosSemidef)
-    (U : Weight k d) (V : Weight k r) (hU : (Klimit - κ • (U * Uᵀ)).PosSemidef)
-    (hV : Vᵀ * V = 1) (hKV : Klimit * V = 0) (hproj : U * Uᵀ + V * Vᵀ = 1) :
-    ∃ p : State r n,
-      Tendsto (fun t => (Vᵀ * W t, compress V (normalizedDefect τ (W t) (M t)))) atTop (𝓝 p) ∧
-      Tendsto (fun t => strictSlowResidual τ A (Vᵀ * W t, compress V (normalizedDefect τ (W t) (M t))))
-        atTop (𝓝 0) := by
-  obtain ⟨_, ⟨p, hLim⟩, hZero⟩ :=
-    h.strict_projected_finite_length hτ hhalf hκ hA hK hdom U V hU hV hKV hproj
   exact ⟨p, hLim, hZero⟩
 end HebbianPCA
 end

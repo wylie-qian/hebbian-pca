@@ -74,12 +74,15 @@ Lean 4.19.0 / mathlib `c44e0c8ee63ca166450922a373c7409c5d26b00b`。论文有序�
 
 `proofs/aist-hebbian-antihebbian-global-stability.lean` 是可单独交给网站的证明。该文件仅导入网站提供的题面模块，导出精确类型的 `OMA.solution`。本分支沿用根工程的 Lean 4.19 锁定文件以便复现原证明；投稿文件应在网站工具链中检查。
 
-2026-12-02 使用官方工具提交前的本地验收结果如下。
+2026-12-02 用官方检查器验收了下列投稿文件。公开 PR 中的 Git blob 已下载复核，逐字节与本地验收版本相同。
 
 | 项目 | 结果 |
 | --- | --- |
 | 检查器 | `lefttosolve2/open-math-agents@5a687ee8957964c75e9cfa15f7cb806b75f10a30` 的 `tools/oma.sh check aist-hebbian-antihebbian-global-stability` |
 | 工具链 | Lean 4.33.1，formal-conjectures `9097e2f90e66d2f6244209cb1c07f7120d17ec53`，mathlib `0df444a360eaa60ab8c11dca51a86af692955474` |
 | 检查结论 | `accepted`。Lean 内核通过，公理依赖仅为 `propext`、`Classical.choice`、`Quot.sound`。 |
-| 被检查的文件 | 515,803 字节，UTF-8、LF，SHA-256 为 `54703d7179a89e2f72b8b8734a5567366467c1628c937203d3649e8084aa2f95` |
-| 投稿顺位 | 核验时，其他作者更早提交的 [PR #173689](https://github.com/lefttosolve2/open-math-agents/pull/173689) 也已通过检查，仍在等待合并。 |
+| 上游 CI | GitHub Actions 在上游仓库独立运行编译、公理审计，返回 `accepted`。[官方 CI](https://github.com/lefttosolve2/open-math-agents/actions/runs/46803918707/job/143197020267) · [官方 verdict 原件](sources/lefttosolve-verdict-178494.json) |
+| 被检查的文件 | 473,744 字节，UTF-8、LF，SHA-256 为 `db621ccbf6c9ea4f69acb4d9914d76e8473d427193d2ab5a8e85fbbc89d082e5` |
+| 公开投稿 | 2026-12-02 03:37:17 UTC 由 `wylie-qian` 提交到上游 `main`，PR 只包含本题 Lean 文件。[PR #178494](https://github.com/lefttosolve2/open-math-agents/pull/178494) · [公开提交 5a5d8fc](https://github.com/lefttosolve2/open-math-agents/pull/178494/commits/5a5d8fc94bd638116a1096c50c1127ab58a39f36) |
+| 投稿顺位 | `yiyuanli939` 已于 2026-12-01 20:28:17 UTC 提交同题证明并通过 CI。若其稿先合并，首解仍归该作者。[在先 PR #173689](https://github.com/lefttosolve2/open-math-agents/pull/173689) |
+| 最短证明资格 | `tools/prooflen.py` 对此稿计 337,017 字符，对在先稿计 360,242 字符，相差 23,225 字符（6.45%）。此稿满足以该版本为基准的替换门槛。最终记录由网站在合并后记载。[网站投稿与计分规则](https://lefttosolve.com/join.txt) |
