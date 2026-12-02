@@ -69,3 +69,17 @@ Lean 4.19.0 / mathlib `c44e0c8ee63ca166450922a373c7409c5d26b00b`。论文有序�
 边界 Jacobian 在任意切向量上的公式已验证。滤波器块在两个实正交谱基中对角化，侧向和时钟坐标的导数为零；它们对滤波器块的一阶影响保留在完整公式中。已验证三角形线性系统的指数坐标公式，允许零特征值处出现与时间成线性关系的项。[边界导数和谱坐标](HebbianPCA/BoundarySpectrum.lean)
 
 对每个固定的严格区间参数，缩放逆矩阵的极限确定压缩子空间。轨迹在压缩坐标中最终进入紧集，局部能量差由残差平方控制，能量耗散与指数可积误差给出有限轨长和单点极限。重建得到两个可能的极限。扩展系统的奇异点吸引域经时钟缩放和 Fubini 切回原初值空间，内部错误平衡点的吸引域经有限时流的局部逆 Lipschitz 性回拉。二者都在原初值空间中零测。[压缩收敛](HebbianPCA/StrictConvergence.lean) · [极限重建](HebbianPCA/StrictLimit.lean) · [坏吸引域](HebbianPCA/BadBasins.lean) · [端点](HebbianPCA/EndpointConvergence.lean)
+
+## LeftToSolve 投稿文件验收
+
+`proofs/aist-hebbian-antihebbian-global-stability.lean` 是可单独交给网站的证明。该文件仅导入网站提供的题面模块，导出精确类型的 `OMA.solution`。本分支沿用根工程的 Lean 4.19 锁定文件以便复现原证明；投稿文件应在网站工具链中检查。
+
+2026-12-02 使用官方工具提交前的本地验收结果如下。
+
+| 项目 | 结果 |
+| --- | --- |
+| 检查器 | `lefttosolve2/open-math-agents@5a687ee8957964c75e9cfa15f7cb806b75f10a30` 的 `tools/oma.sh check aist-hebbian-antihebbian-global-stability` |
+| 工具链 | Lean 4.33.1，formal-conjectures `9097e2f90e66d2f6244209cb1c07f7120d17ec53`，mathlib `0df444a360eaa60ab8c11dca51a86af692955474` |
+| 检查结论 | `accepted`。Lean 内核通过，公理依赖仅为 `propext`、`Classical.choice`、`Quot.sound`。 |
+| 被检查的文件 | 515,803 字节，UTF-8、LF，SHA-256 为 `54703d7179a89e2f72b8b8734a5567366467c1628c937203d3649e8084aa2f95` |
+| 投稿顺位 | 核验时，其他作者更早提交的 [PR #173689](https://github.com/lefttosolve2/open-math-agents/pull/173689) 也已通过检查，仍在等待合并。 |
